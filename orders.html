@@ -3,5 +3,44 @@
 <main class="col-md-9 col-lg-10 p-4 p-lg-5"><div class="admin-topbar d-flex justify-content-end align-items-center gap-2">
 <a href="index.html" class="btn btn-outline-custom">Store</a>
 </div><h1 class="fw-bold">Orders</h1><p class="text-secondary">Order data from Node.js backend.</p><div class="table-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody id="rows"></tbody></table></div></div></main></div></div><script src="js/api.js"></script><script>
-async function load(){try{const o=await apiFetch('/orders');rows.innerHTML=o.map(x=>`<tr><td>#${x.id}</td><td>${x.customer}</td><td>${x.date}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td>${x.status}</td><td><select class="form-select" style="max-width:150px" onchange="status(${x.id},this.value)"><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Paid'?'selected':''}>Paid</option><option ${x.status==='Shipped'?'selected':''}>Shipped</option><option ${x.status==='Delivered'?'selected':''}>Delivered</option></select></td></tr>`).join('')}catch(e){showError(e)}}async function status(id,value){try{await apiFetch('/orders/'+id+'/status',{method:'PATCH',body:JSON.stringify({status:value})})}catch(e){showError(e)}}load();
+const API_BASE = 'http://localhost:5000';
+async function fetchJson(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(API_BASE + path, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
+async function load() {
+  try {
+    const o = await fetchJson('/api/orders');
+    rows.innerHTML = o.map(x => `<tr><td>${x.orderRef}</td><td>${x.customer}</td><td>${x.date}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td><span id="status-${x.id}">${x.status}</span></td><td><select id="select-${x.id}" class="form-select" style="max-width:150px" aria-label="Order ${x.orderRef} status" onchange="status('${x.id}', this.value)"><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Paid'?'selected':''}>Paid</option><option ${x.status==='Shipped'?'selected':''}>Shipped</option><option ${x.status==='Delivered'?'selected':''}>Delivered</option><option ${x.status==='Cancelled'?'selected':''}>Cancelled</option></select></td></tr>`).join('');
+  } catch (e) {
+    showError(e);
+  }
+}
+async function status(id, value) {
+  const select = document.getElementById('select-' + id);
+  const statusEl = document.getElementById('status-' + id);
+  const prev = statusEl ? statusEl.textContent : '';
+  if (select) select.disabled = true;
+  try {
+    const updated = await fetchJson('/api/orders/' + encodeURIComponent(id) + '/status', {
+      method: 'PATCH',
+      body: JSON.stringify({ status: value })
+    });
+    if (statusEl) statusEl.textContent = updated.status;
+  } catch (e) {
+    if (select && prev) select.value = prev;
+    showError(e);
+  } finally {
+    if (select) select.disabled = false;
+  }
+}
+load();
 </script><script src="js/admin-auth.js"></script><script>requireAdmin();</script></body></html>
