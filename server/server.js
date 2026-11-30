@@ -4,6 +4,11 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const ordersRouter = require('./routes/orders');
 const statsRouter = require('./routes/stats');
+const productsRouter = require('./routes/products');
+const customersRouter = require('./routes/customers');
+const settingsRouter = require('./routes/settings');
+const dashboardRouter = require('./routes/dashboard');
+const restocksRouter = require('./routes/restocks');
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5500', 'http://127.0.0.1:5500'];
 
@@ -23,6 +28,11 @@ app.use(express.json());
 
 app.use('/api/orders', ordersRouter);
 app.use('/api/stats', statsRouter);
+app.use('/api/products', productsRouter);
+app.use('/api/customers', customersRouter);
+app.use('/api/settings', settingsRouter);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api/restocks', restocksRouter);
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
