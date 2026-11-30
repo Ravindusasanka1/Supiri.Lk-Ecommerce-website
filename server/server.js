@@ -10,7 +10,7 @@ const settingsRouter = require('./routes/settings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
 
-const DEFAULT_CORS_ORIGINS = ['http://localhost:5500', 'http://127.0.0.1:5500'];
+const DEFAULT_CORS_ORIGINS = ['http://localhost:5500', 'http://127.0.0.1:5500', 'http://localhost:5501', 'http://127.0.0.1:5501'];
 
 function getAllowedOrigins() {
   const configured = (process.env.CORS_ORIGIN || '')
