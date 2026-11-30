@@ -130,6 +130,32 @@ const PRODUCTS = [
   }
 ];
 
+// Theme Toggle (Dark & Light Mode)
+function setupThemeToggle() {
+  const toggleBtn = document.getElementById('themeToggleBtn');
+  const root = document.documentElement;
+  const savedTheme = localStorage.getItem('supiriTheme') || 'light';
+
+  const applyTheme = (theme) => {
+    root.setAttribute('data-theme', theme);
+    localStorage.setItem('supiriTheme', theme);
+    if (toggleBtn) {
+      toggleBtn.innerHTML = theme === 'dark'
+        ? '<i class="bi bi-sun-fill text-gold"></i>'
+        : '<i class="bi bi-moon-stars"></i>';
+      toggleBtn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      toggleBtn.setAttribute('title', theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+    }
+  };
+
+  applyTheme(savedTheme);
+
+  toggleBtn?.addEventListener('click', () => {
+    const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme);
+  });
+}
+
 // Helper Utilities
 function money(v) {
   return 'Rs. ' + Number(v).toLocaleString('en-LK');
@@ -253,8 +279,6 @@ function renderCart() {
   document.querySelectorAll('.subtotal').forEach(e => e.textContent = money(subtotal));
   document.querySelectorAll('.delivery').forEach(e => e.textContent = subtotal === 0 ? 'Rs. 0' : (delivery === 0 ? 'FREE' : money(delivery)));
   document.querySelectorAll('.total').forEach(e => e.textContent = money(total));
-
-  // Delivery progress bar
 
   // Render Page / Offcanvas Cart HTML
   const containers = [document.getElementById('cartItems'), document.getElementById('offcanvasCartItems')].filter(Boolean);
@@ -1117,8 +1141,6 @@ function setupRestockModalEvents() {
   }
 }
 
-
-
 // Support UI shared across storefront pages.
 function setupSupiriSupportUI() {
   document.querySelectorAll('[data-open-contact]').forEach(el => {
@@ -1145,6 +1167,7 @@ function setupSupiriSupportUI() {
 
 // Global DOM Content Loaded Listener
 document.addEventListener('DOMContentLoaded', () => {
+  setupThemeToggle();
   updateCartBadge();
   renderCart();
   setupShop();

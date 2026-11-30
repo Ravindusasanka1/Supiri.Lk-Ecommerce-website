@@ -30,6 +30,7 @@ body {
   background: #ffffff;
   letter-spacing: .01em;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 a {
@@ -983,9 +984,158 @@ footer {
 
 .footer-copyright { width:100%; text-align:center; margin:0 auto; letter-spacing:.02em; }
 
-
 /* Final collection filter cleanup: remove the outer white-box border/shadow. */
 .filter-bar {
   border: 0 !important;
   box-shadow: none !important;
+}
+
+/* =========================================
+   Dark Mode Theme Overrides
+   ========================================= */
+[data-theme="dark"] {
+  --ink: #f4f1ea;
+  --ink-soft: #e2ddd3;
+  --cream: #181816;
+  --paper: #1e1e1c;
+  --gold: #d7b55a;
+  --gold-hover: #e5c670;
+  --gold-light: #2c271d;
+  --muted: #9e9990;
+  --line: #2e2d2a;
+  --soft: #222220;
+}
+
+[data-theme="dark"] body {
+  background-color: #121211;
+  color: var(--ink);
+}
+
+/* Surfaces & Cards */
+[data-theme="dark"] .product-card,
+[data-theme="dark"] .detail-page,
+[data-theme="dark"] .offcanvas-cart,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .supiri-modal,
+[data-theme="dark"] .stripe-modal-content,
+[data-theme="dark"] .restock-modal-content,
+[data-theme="dark"] .bg-white {
+  background-color: #181816 !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="dark"] .bg-light,
+[data-theme="dark"] .bg-paper {
+  background-color: #1f1f1d !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="dark"] .product-image,
+[data-theme="dark"] .detail-main-image,
+[data-theme="dark"] .thumb,
+[data-theme="dark"] .look-thumb {
+  background-color: #242422;
+}
+
+[data-theme="dark"] .category-card:hover {
+  background-color: #262522;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* Text & Borders */
+[data-theme="dark"] .text-dark {
+  color: var(--ink) !important;
+}
+
+[data-theme="dark"] .text-secondary,
+[data-theme="dark"] .text-muted,
+[data-theme="dark"] .detail-copy,
+[data-theme="dark"] .shop-item-count {
+  color: #a8a39a !important;
+}
+
+[data-theme="dark"] .border,
+[data-theme="dark"] .border-top,
+[data-theme="dark"] .border-bottom {
+  border-color: var(--line) !important;
+}
+
+/* Form Inputs & Filters */
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .input-group-text,
+[data-theme="dark"] .filter-bar .form-control,
+[data-theme="dark"] .filter-bar .form-select,
+[data-theme="dark"] .size-pill-filter,
+[data-theme="dark"] .color-option,
+[data-theme="dark"] .quantity-box button {
+  background-color: #1c1c1a !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme="dark"] .form-control::placeholder {
+  color: #78746c;
+}
+
+[data-theme="dark"] .size-pill-filter.active,
+[data-theme="dark"] .size-pill-filter:hover {
+  background-color: var(--gold) !important;
+  border-color: var(--gold) !important;
+  color: #121211 !important;
+}
+
+/* Buttons & Badges */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-dark-custom {
+  background-color: var(--gold);
+  border-color: var(--gold);
+  color: #121211 !important;
+}
+
+[data-theme="dark"] .btn-primary:hover,
+[data-theme="dark"] .btn-dark-custom:hover {
+  background-color: var(--gold-hover);
+  border-color: var(--gold-hover);
+  color: #121211 !important;
+}
+
+[data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .btn-outline-custom,
+[data-theme="dark"] .size-btn {
+  border-color: var(--line);
+  color: var(--ink) !important;
+}
+
+[data-theme="dark"] .btn-secondary:hover,
+[data-theme="dark"] .btn-outline-custom:hover,
+[data-theme="dark"] .size-btn.active {
+  background-color: var(--gold);
+  border-color: var(--gold);
+  color: #121211 !important;
+}
+
+[data-theme="dark"] .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+[data-theme="dark"] .accordion-button {
+  color: var(--ink);
+}
+
+[data-theme="dark"] .restock-alert-box {
+  background-color: #211f1a;
+  border-color: #3d3524;
+  border-left-color: var(--gold);
+}
+
+/* Keep Dark Cards (Order Summary, Result Card, Footer, Toast) Dark */
+[data-theme="dark"] .summary,
+[data-theme="dark"] .result-card,
+[data-theme="dark"] footer,
+[data-theme="dark"] #siteToast,
+[data-theme="dark"] .stripe-header,
+[data-theme="dark"] .restock-modal-header {
+  background-color: #171716 !important;
+  color: #ffffff !important;
 }
