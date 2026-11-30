@@ -14,11 +14,33 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const shippingAddressSchema = new mongoose.Schema(
+  {
+    line1: { type: String, trim: true },
+    line2: { type: String, trim: true },
+    city: { type: String, trim: true },
+    district: { type: String, trim: true },
+    postalCode: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: { type: String, enum: ORDER_STATUSES },
+    changedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     orderRef: { type: String, unique: true, required: true, trim: true },
+    customer: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
     customerName: { type: String, required: true, trim: true },
     customerEmail: { type: String, lowercase: true, trim: true },
+    customerPhone: { type: String, trim: true },
+    shippingAddress: shippingAddressSchema,
     items: [orderItemSchema],
     subtotal: { type: Number },
     deliveryFee: { type: Number, default: 350 },
@@ -28,9 +50,23 @@ const orderSchema = new mongoose.Schema(
       enum: ORDER_STATUSES,
       default: 'Pending',
     },
+    paymentMethod: {
+      type: String,
+      enum: ['Cash on Delivery', 'Card', 'Bank Transfer'],
+      default: 'Cash on Delivery',
+    },
+    paidAt: { type: Date },
+    shippedAt: { type: Date },
+    deliveredAt: { type: Date },
+    cancelledAt: { type: Date },
+    notes: { type: String, trim: true, maxlength: 500 },
+    statusHistory: { type: [statusHistorySchema], default: [] },
   },
   { timestamps: true }
 );
+
+orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ customer: 1, createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 Order.STATUSES = ORDER_STATUSES;
