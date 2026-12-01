@@ -29,5 +29,10 @@ function removeColor(i){colors.splice(i,1);renderColors()}
 function renderColors(){document.getElementById('colorList').innerHTML=colors.map((c,i)=>`<span class="color-chip"><span class="color-dot" style="background:${c.hex}"></span>${c.name}<button class="btn btn-sm p-0 ms-1" onclick="removeColor(${i})">&times;</button></span>`).join('')}
 async function saveProduct(){try{const body={name:pName.value.trim(),sku:pSku.value.trim(),category:pCategory.value,price:Number(pPrice.value||0),stock:Number(pStock.value||0),sizes:pSizes.value.split(',').map(x=>x.trim()).filter(Boolean),colors};if(!body.name||!body.sku)return alert('Product name and SKU are required.');const id=editId.value;if(id)await apiFetch('/products/'+id,{method:'PUT',body:JSON.stringify(body)});else await apiFetch('/products',{method:'POST',body:JSON.stringify(body)});bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();await load()}catch(e){showError(e)}}
 async function del(id){if(!confirm('Delete this product?'))return;try{await apiFetch('/products/'+id,{method:'DELETE'});load()}catch(e){showError(e)}}
-document.getElementById('search').addEventListener('input',()=>{page=1;render()});load();
-</script><script src="js/admin-auth.js"></script><script>requireAdmin();</script></body></html>
+document.getElementById('search').addEventListener('input',()=>{page=1;render()});
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/admin-auth.js"></script>
+<script>requireAdmin().then(function (ok) { if (ok) load(); });</script></body></html>
