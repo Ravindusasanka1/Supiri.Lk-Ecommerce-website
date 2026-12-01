@@ -9,7 +9,8 @@ async function fetchJson(path, options = {}) {
   if (options.body && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
-  const res = await fetch(API_BASE + path, { ...options, headers });
+  const auth = window.apiAuthHeaders ? await window.apiAuthHeaders() : {};
+  const res = await fetch(API_BASE + path, { ...options, headers: { ...headers, ...auth } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || data.message || `Request failed (${res.status})`);

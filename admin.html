@@ -7,7 +7,8 @@ let recentOrders=[],recentPage=1;function renderRecentOrders(){const pg=paginate
 
 const ANALYTICS_API = 'http://localhost:5000';
 async function fetchJson(path) {
-  const res = await fetch(ANALYTICS_API + path);
+  const auth = window.apiAuthHeaders ? await window.apiAuthHeaders() : {};
+  const res = await fetch(ANALYTICS_API + path, { headers: { ...auth } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || data.message || `Request failed (${res.status})`);

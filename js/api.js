@@ -2,9 +2,20 @@
 (function () {
   const API_BASE = (window.SUPIRI_API_BASE || "http://localhost:5000").replace(/\/+$/, "");
 
+  async function authHeaders() {
+    if (typeof firebase === 'undefined' || !firebase.auth) return {};
+    const user = firebase.auth().currentUser;
+    if (!user) return {};
+    try {
+      return { Authorization: 'Bearer ' + (await user.getIdToken()) };
+    } catch (err) {
+      return {};
+    }
+  }
+
   async function apiFetch(url, options = {}) {
     const method = (options.method || "GET").toUpperCase();
-    const headers = { Accept: "application/json", ...(options.headers || {}) };
+    const headers = { Accept: 'application/json', ...(await authHeaders()), ...(options.headers || {}) };
     let body = options.body;
 
     if (body !== undefined && body !== null && typeof body !== "string") {
@@ -55,6 +66,7 @@
   }
 
   window.apiFetch = apiFetch;
+  window.apiAuthHeaders = authHeaders;
 })();
 
 function showError(err){console.error(err);alert(err.message||"Something went wrong");}
