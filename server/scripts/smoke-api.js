@@ -114,6 +114,44 @@ async function run() {
         productsList.every((p) => typeof p.id === 'number')
     );
 
+    // Search (?q=) on products
+    const firstProductName = productsList[0] ? productsList[0].name : '';
+    const searchProduct = await request('/api/products?q=' + encodeURIComponent(firstProductName));
+    const searchProductRows = Array.isArray(searchProduct.data) ? searchProduct.data : [];
+    check(
+      'GET /api/products?q=<name> returns 200 with matching rows',
+      Boolean(firstProductName) &&
+        searchProduct.status === 200 &&
+        searchProductRows.length >= 1 &&
+        searchProductRows.every((row) =>
+          JSON.stringify(row).toLowerCase().includes(firstProductName.toLowerCase())
+        )
+    );
+
+    const noMatchProducts = await request('/api/products?q=zzzznomatchzzz');
+    check(
+      'GET /api/products?q=zzzznomatchzzz returns 200 empty array',
+      noMatchProducts.status === 200 &&
+        Array.isArray(noMatchProducts.data) &&
+        noMatchProducts.data.length === 0
+    );
+
+    const regexEscapedProducts = await request('/api/products?q=.*');
+    check(
+      'GET /api/products?q=.* escapes regex and returns 200 empty array',
+      regexEscapedProducts.status === 200 &&
+        Array.isArray(regexEscapedProducts.data) &&
+        regexEscapedProducts.data.length === 0
+    );
+
+    const emptyQueryProducts = await request('/api/products?q=');
+    check(
+      'GET /api/products?q= returns same count as no q',
+      emptyQueryProducts.status === 200 &&
+        Array.isArray(emptyQueryProducts.data) &&
+        emptyQueryProducts.data.length === productsList.length
+    );
+
     const createProduct = await request('/api/products', {
       method: 'POST',
       body: {
@@ -209,6 +247,16 @@ async function run() {
             typeof c.orders === 'number' &&
             typeof c.totalSpent === 'number'
         )
+    );
+
+    const firstCustomerName = customersList[0] ? customersList[0].name : '';
+    const searchCustomer = await request('/api/customers?q=' + encodeURIComponent(firstCustomerName));
+    check(
+      'GET /api/customers?q=<name> returns 200 with at least 1 row',
+      Boolean(firstCustomerName) &&
+        searchCustomer.status === 200 &&
+        Array.isArray(searchCustomer.data) &&
+        searchCustomer.data.length >= 1
     );
 
     // Settings
@@ -330,6 +378,17 @@ async function run() {
             typeof o.amount === 'number' &&
             typeof o.status === 'string'
         )
+    );
+
+    const firstOrderRef = ordersList[0] ? ordersList[0].orderRef : '';
+    const searchOrder = await request('/api/orders?q=' + encodeURIComponent(firstOrderRef));
+    check(
+      'GET /api/orders?q=<orderRef> returns 200 with exactly 1 row',
+      Boolean(firstOrderRef) &&
+        searchOrder.status === 200 &&
+        Array.isArray(searchOrder.data) &&
+        searchOrder.data.length === 1 &&
+        searchOrder.data[0].orderRef === firstOrderRef
     );
 
     const getStats = await request('/api/stats');
