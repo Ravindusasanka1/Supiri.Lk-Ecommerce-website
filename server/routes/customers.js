@@ -1,4 +1,3 @@
-// TODO(EER-62): verify Firebase ID token before exposing this route to the admin UI
 const express = require('express');
 const Customer = require('../models/Customer');
 const { toLegacyCustomer } = require('../utils/serializers');
