@@ -104,6 +104,47 @@ async function run() {
       }
     }
 
+    // Hardening checks (helmet headers, strict CORS allowlist)
+    const hardenedRes = await fetch(API_URL + '/api/dashboard', {
+      headers: { Authorization: 'Bearer ' + ID_TOKEN },
+    });
+    check(
+      'GET /api/dashboard sets x-content-type-options: nosniff',
+      hardenedRes.status === 200 &&
+        hardenedRes.headers.get('x-content-type-options') === 'nosniff'
+    );
+    check(
+      'GET /api/dashboard omits x-powered-by header',
+      hardenedRes.headers.get('x-powered-by') === null
+    );
+
+    const allowedOriginRes = await fetch(API_URL + '/api/dashboard', {
+      headers: {
+        Authorization: 'Bearer ' + ID_TOKEN,
+        Origin: 'http://127.0.0.1:5501',
+      },
+    });
+    check(
+      'Allowed Origin http://127.0.0.1:5501 returns matching access-control-allow-origin',
+      allowedOriginRes.status === 200 &&
+        allowedOriginRes.headers.get('access-control-allow-origin') === 'http://127.0.0.1:5501'
+    );
+
+    const evilOriginRes = await fetch(API_URL + '/api/dashboard', {
+      headers: {
+        Authorization: 'Bearer ' + ID_TOKEN,
+        Origin: 'http://evil.example',
+      },
+    });
+    const evilOriginData = await evilOriginRes.json().catch(() => null);
+    check(
+      'Disallowed Origin http://evil.example returns 403 Origin not allowed',
+      evilOriginRes.status === 403 &&
+        evilOriginRes.headers.get('access-control-allow-origin') === null &&
+        evilOriginData &&
+        evilOriginData.error === 'Origin not allowed'
+    );
+
     // Products
     const listProducts = await request('/api/products');
     const productsList = Array.isArray(listProducts.data) ? listProducts.data : [];
