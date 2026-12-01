@@ -1,7 +1,34 @@
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+const { auth } = require('../firebase');
+
 const API_URL = (process.env.API_URL || 'http://localhost:5000').replace(/\/+$/, '');
 
+let ID_TOKEN = null;
 let passed = 0;
 let failed = 0;
+
+async function exchangeUidForIdToken(uid) {
+  const customToken = await auth.createCustomToken(uid);
+  const key = process.env.FIREBASE_API_KEY;
+  if (!key) throw new Error('FIREBASE_API_KEY is required to run the authenticated smoke test');
+  const res = await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + key,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+    }
+  );
+  const data = await res.json();
+  if (!data.idToken) throw new Error('Token exchange failed: ' + JSON.stringify(data));
+  return data.idToken;
+}
+
+async function signInForTests() {
+  const email = process.env.ADMIN_TEST_EMAIL || 's23010233@ousl.lk';
+  const user = await auth.getUserByEmail(email);
+  return exchangeUidForIdToken(user.uid);
+}
 
 function check(name, condition) {
   if (condition) {
@@ -18,6 +45,7 @@ async function request(path, options = {}) {
   if (options.body !== undefined && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
+  if (options.token !== null && ID_TOKEN) headers.Authorization = 'Bearer ' + ID_TOKEN;
   const res = await fetch(API_URL + path, {
     method: options.method || 'GET',
     headers,
@@ -32,6 +60,50 @@ async function run() {
   let createdRestockId = null;
 
   try {
+    ID_TOKEN = await signInForTests();
+
+    // Auth middleware checks
+    const savedToken = ID_TOKEN;
+    ID_TOKEN = null;
+    const noToken = await request('/api/dashboard', { token: null });
+    ID_TOKEN = savedToken;
+    check(
+      'GET /api/dashboard with no token returns 401',
+      noToken.status === 401 && noToken.data && noToken.data.error === 'Authentication required'
+    );
+
+    const badToken = await request('/api/dashboard', {
+      token: null,
+      headers: { Authorization: 'Bearer not-a-real-token' },
+    });
+    check(
+      'GET /api/dashboard with invalid token returns 401',
+      badToken.status === 401 && badToken.data && badToken.data.error === 'Invalid or expired token'
+    );
+
+    let tempUser = null;
+    try {
+      tempUser = await auth.createUser({
+        email: `smoke-nonadmin-${Date.now()}@example.com`,
+        password: 'TempPassword!123',
+      });
+      const nonAdminToken = await exchangeUidForIdToken(tempUser.uid);
+      const nonAdminRes = await request('/api/dashboard', {
+        token: null,
+        headers: { Authorization: 'Bearer ' + nonAdminToken },
+      });
+      check(
+        'GET /api/dashboard with non-admin token returns 403',
+        nonAdminRes.status === 403 && nonAdminRes.data && nonAdminRes.data.error === 'Admin access required'
+      );
+    } finally {
+      if (tempUser) {
+        try {
+          await auth.deleteUser(tempUser.uid);
+        } catch (_) {}
+      }
+    }
+
     // Products
     const listProducts = await request('/api/products');
     const productsList = Array.isArray(listProducts.data) ? listProducts.data : [];

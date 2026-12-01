@@ -9,6 +9,7 @@ const customersRouter = require('./routes/customers');
 const settingsRouter = require('./routes/settings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
+const requireAdmin = require('./middleware/requireAdmin');
 
 const DEFAULT_CORS_ORIGINS = ['http://localhost:5500', 'http://127.0.0.1:5500', 'http://localhost:5501', 'http://127.0.0.1:5501'];
 
@@ -23,16 +24,20 @@ function getAllowedOrigins() {
 const app = express();
 const allowedOrigins = getAllowedOrigins();
 
-app.use(cors({ origin: allowedOrigins }));
+app.use(cors({
+  origin: allowedOrigins,
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+}));
 app.use(express.json());
 
-app.use('/api/orders', ordersRouter);
-app.use('/api/stats', statsRouter);
-app.use('/api/products', productsRouter);
-app.use('/api/customers', customersRouter);
-app.use('/api/settings', settingsRouter);
-app.use('/api/dashboard', dashboardRouter);
-app.use('/api/restocks', restocksRouter);
+app.use('/api/orders', requireAdmin, ordersRouter);
+app.use('/api/stats', requireAdmin, statsRouter);
+app.use('/api/products', requireAdmin, productsRouter);
+app.use('/api/customers', requireAdmin, customersRouter);
+app.use('/api/settings', requireAdmin, settingsRouter);
+app.use('/api/dashboard', requireAdmin, dashboardRouter);
+app.use('/api/restocks', requireAdmin, restocksRouter);
 
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
