@@ -12,5 +12,9 @@ function renderRestock(){const pg=paginate(restockAlerts,restockPage,10);restock
 async function load(){try{const [p,s]=await Promise.all([apiFetch('/products'),apiFetch('/settings')]);const alerts=JSON.parse(localStorage.getItem('supiriRestockAlerts')||'[]');document.getElementById('stats').innerHTML=`<div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold">${p.length}</div><div class="text-secondary">Products</div></div></div><div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold">${p.reduce((a,x)=>a+Number(x.stock),0)}</div><div class="text-secondary">Units in Stock</div></div></div><div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold text-danger">${p.filter(x=>x.stock<=s.threshold).length}</div><div class="text-secondary">Low Stock</div></div></div><div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold text-gold">${alerts.length}</div><div class="text-secondary">Restock Alerts</div></div></div>`;stockItems=p;stockThreshold=s.threshold;restockAlerts=alerts;renderStock();renderRestock();}catch(e){showError(e)}}
 async function updateStock(id){try{await apiFetch('/products/'+id+'/stock',{method:'PATCH',body:JSON.stringify({stock:Number(document.getElementById('q'+id).value)})});load()}catch(e){showError(e)}}
 function clearRestockAlerts(){if(confirm('Clear all restock alert subscriptions?')){localStorage.removeItem('supiriRestockAlerts');load();}}
-load();
-</script><script src="js/admin-auth.js"></script><script>requireAdmin();</script></body></html>
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/admin-auth.js"></script>
+<script>requireAdmin().then(function (ok) { if (ok) load(); });</script></body></html>
