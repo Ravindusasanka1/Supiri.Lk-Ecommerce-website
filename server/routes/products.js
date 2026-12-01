@@ -1,6 +1,7 @@
 const express = require('express');
 const Product = require('../models/Product');
 const { toLegacyProduct } = require('../utils/serializers');
+const { readSearchTerm, textFilter } = require('../utils/search');
 
 const router = express.Router();
 
@@ -22,7 +23,10 @@ function handleProductError(res, err) {
 
 router.get('/', async (req, res) => {
   try {
-    const products = await Product.find().sort({ legacyId: 1 });
+    const term = readSearchTerm(req);
+    const products = await Product.find(
+      textFilter(term, ['name', 'sku', 'category', 'description', 'tag', 'sizes', 'colors.name'])
+    ).sort({ legacyId: 1 });
     return res.status(200).json(products.map(toLegacyProduct));
   } catch (err) {
     return res.status(500).json({ error: err.message });

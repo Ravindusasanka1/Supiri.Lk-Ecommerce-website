@@ -1,5 +1,6 @@
 const express = require('express');
 const Order = require('../models/Order');
+const { escapeRegex, readSearchTerm } = require('../utils/search');
 
 const router = express.Router();
 
@@ -33,7 +34,33 @@ function toLegacyOrder(order) {
 
 router.get('/', async (req, res) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 });
+    const term = readSearchTerm(req);
+    if (!term) {
+      const orders = await Order.find().sort({ createdAt: -1 });
+      return res.status(200).json(orders.map(toLegacyOrder));
+    }
+
+    const rx = new RegExp(escapeRegex(term), 'i');
+    const orders = await Order.aggregate([
+      {
+        $addFields: {
+          searchDate: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          searchAmount: { $toString: '$totalAmount' },
+        },
+      },
+      {
+        $match: {
+          $or: [
+            { orderRef: rx },
+            { customerName: rx },
+            { status: rx },
+            { searchDate: rx },
+            { searchAmount: rx },
+          ],
+        },
+      },
+      { $sort: { createdAt: -1 } },
+    ]);
     return res.status(200).json(orders.map(toLegacyOrder));
   } catch (err) {
     return res.status(500).json({ error: err.message });

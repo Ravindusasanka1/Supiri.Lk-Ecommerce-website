@@ -15,11 +15,20 @@
 <div class="col-md-6"><label class="form-label">Stock</label><input id="pStock" type="number" min="0" class="form-control"></div><div class="col-md-6"><label class="form-label">Sizes</label><input id="pSizes" class="form-control" placeholder="S, M, L, XL"></div>
 <div class="col-12"><label class="form-label fw-semibold">Product Colours</label><div class="row g-2"><div class="col-md-5"><input id="colorName" class="form-control" placeholder="e.g. Black"></div><div class="col-md-3"><input id="colorHex" type="color" class="form-control form-control-color w-100" value="#000000"></div><div class="col-md-4"><button class="btn btn-outline-secondary w-100" onclick="addColor()">+ Add Colour</button></div></div><div id="colorList" class="mt-2"></div></div>
 </div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-dark-custom" onclick="saveProduct()">Save Product</button></div></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="js/api.js"></script><script src="js/table.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="js/api.js"></script><script src="js/table.js"></script><script src="js/debounce.js"></script>
 <script>
-let products=[], colors=[], page=1;
-async function load(){try{products=await apiFetch('/products');render()}catch(e){showError(e)}}
-function render(){const q=(document.getElementById('search').value||'').toLowerCase();const filtered=products.filter(p=>JSON.stringify(p).toLowerCase().includes(q));const pg=paginate(filtered,page,10);page=pg.page;document.getElementById('rows').innerHTML=pg.items.length?pg.items.map(p=>{
+let products=[], colors=[], page=1, requestSeq=0;
+function currentQuery(){ return (document.getElementById('search').value || '').trim(); }
+async function load(){
+  const seq = ++requestSeq;
+  try {
+    const q = currentQuery();
+    const data = await apiFetch('/products' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    if (seq !== requestSeq) return;
+    products = data; render();
+  } catch (e) { if (seq === requestSeq) showError(e); }
+}
+function render(){const pg=paginate(products,page,10);page=pg.page;document.getElementById('rows').innerHTML=pg.items.length?pg.items.map(p=>{
 const cs=(p.colors||[]).map(c=>`<span class="color-chip"><span class="color-dot" style="background:${c.hex}"></span>${c.name}</span>`).join('');
 return `<tr><td><b>${p.name}</b><br><small class="text-secondary">${(p.sizes||[]).join(', ')}</small></td><td>${p.sku}</td><td>${p.category}</td><td>Rs. ${Number(p.price).toLocaleString()}</td><td>${cs||'<span class="text-muted">No colours</span>'}</td><td>${p.stock}</td><td><button class="btn btn-sm btn-outline-custom" onclick="edit(${p.id})">Edit</button> <button class="btn btn-sm btn-outline-danger" onclick="del(${p.id})">Delete</button></td></tr>`}).join(''):'<tr><td colspan="7" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('productsPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{page=n;render()}})}
 function newProduct(){document.getElementById('modalTitle').textContent='Add Product';document.getElementById('editId').value='';['pName','pSku','pPrice','pStock','pSizes'].forEach(id=>document.getElementById(id).value='');document.getElementById('pCategory').value='Shirts';colors=[];renderColors()}
@@ -29,7 +38,8 @@ function removeColor(i){colors.splice(i,1);renderColors()}
 function renderColors(){document.getElementById('colorList').innerHTML=colors.map((c,i)=>`<span class="color-chip"><span class="color-dot" style="background:${c.hex}"></span>${c.name}<button class="btn btn-sm p-0 ms-1" onclick="removeColor(${i})">&times;</button></span>`).join('')}
 async function saveProduct(){try{const body={name:pName.value.trim(),sku:pSku.value.trim(),category:pCategory.value,price:Number(pPrice.value||0),stock:Number(pStock.value||0),sizes:pSizes.value.split(',').map(x=>x.trim()).filter(Boolean),colors};if(!body.name||!body.sku)return alert('Product name and SKU are required.');const id=editId.value;if(id)await apiFetch('/products/'+id,{method:'PUT',body:JSON.stringify(body)});else await apiFetch('/products',{method:'POST',body:JSON.stringify(body)});bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();await load()}catch(e){showError(e)}}
 async function del(id){if(!confirm('Delete this product?'))return;try{await apiFetch('/products/'+id,{method:'DELETE'});load()}catch(e){showError(e)}}
-document.getElementById('search').addEventListener('input',()=>{page=1;render()});
+const handleSearch = debounce(function () { page = 1; load(); }, 300);
+document.getElementById('search').addEventListener('input', handleSearch);
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
