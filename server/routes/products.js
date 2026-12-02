@@ -2,8 +2,11 @@ const express = require('express');
 const Product = require('../models/Product');
 const { toLegacyProduct } = require('../utils/serializers');
 const { readSearchTerm, textFilter } = require('../utils/search');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/schemas');
 
 const router = express.Router();
+const productIdOptions = { params: { status: 404, message: 'Product not found' } };
 
 function handleProductError(res, err) {
   if (err.name === 'ValidationError') {
@@ -21,7 +24,7 @@ function handleProductError(res, err) {
   return res.status(500).json({ error: err.message });
 }
 
-router.get('/', async (req, res) => {
+router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
   try {
     const term = readSearchTerm(req);
     const products = await Product.find(
@@ -33,15 +36,9 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validate({ body: schemas.createProduct }), async (req, res) => {
   try {
-    const body = req.body || {};
-    const name = typeof body.name === 'string' ? body.name.trim() : '';
-    const sku = typeof body.sku === 'string' ? body.sku.trim().toUpperCase() : '';
-
-    if (!name || !sku) {
-      return res.status(400).json({ error: 'Product name and SKU are required' });
-    }
+    const { name, sku, category, price, stock, sizes, colors } = req.body;
 
     const existing = await Product.findOne({ sku });
     if (existing) {
@@ -49,17 +46,17 @@ router.post('/', async (req, res) => {
     }
 
     const highest = await Product.findOne().sort({ legacyId: -1 }).select('legacyId').lean();
-    const legacyId = (highest && Number.isFinite(highest.legacyId) ? highest.legacyId : 0) + 1;
+    const legacyId = ((highest && highest.legacyId) || 0) + 1;
 
     const product = await Product.create({
       legacyId,
       name,
       sku,
-      category: body.category,
-      price: Number(body.price || 0),
-      stock: Number(body.stock || 0),
-      sizes: Array.isArray(body.sizes) ? body.sizes : [],
-      colors: Array.isArray(body.colors) ? body.colors : [],
+      category,
+      price,
+      stock,
+      sizes: sizes || [],
+      colors: colors || [],
     });
 
     return res.status(201).json(toLegacyProduct(product));
@@ -68,106 +65,95 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
-  try {
-    const legacyId = Number(req.params.id);
-    if (!Number.isFinite(legacyId)) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
+router.put(
+  '/:id',
+  validate({ params: schemas.productIdParam, body: schemas.updateProduct }, productIdOptions),
+  async (req, res) => {
+    try {
+      const legacyId = req.params.id;
 
-    const product = await Product.findOne({ legacyId });
-    if (!product) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    const body = req.body || {};
-
-    if (Object.prototype.hasOwnProperty.call(body, 'sku')) {
-      const nextSku = typeof body.sku === 'string' ? body.sku.trim().toUpperCase() : '';
-      const duplicate = await Product.findOne({ sku: nextSku, _id: { $ne: product._id } });
-      if (duplicate) {
-        return res.status(400).json({ error: 'SKU already exists' });
+      const product = await Product.findOne({ legacyId });
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
       }
-      product.sku = nextSku;
-    }
 
-    if (Object.prototype.hasOwnProperty.call(body, 'name')) {
-      product.name = body.name;
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'category')) {
-      product.category = body.category;
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'price')) {
-      product.price = Number(body.price);
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'stock')) {
-      product.stock = Number(body.stock);
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'sizes')) {
-      product.sizes = Array.isArray(body.sizes) ? body.sizes : [];
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'colors')) {
-      product.colors = Array.isArray(body.colors) ? body.colors : [];
-    }
+      const body = req.body;
 
-    await product.save();
-    return res.status(200).json(toLegacyProduct(product));
-  } catch (err) {
-    return handleProductError(res, err);
+      if (Object.prototype.hasOwnProperty.call(body, 'sku')) {
+        const duplicate = await Product.findOne({ sku: body.sku, _id: { $ne: product._id } });
+        if (duplicate) {
+          return res.status(400).json({ error: 'SKU already exists' });
+        }
+        product.sku = body.sku;
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'name')) {
+        product.name = body.name;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'category')) {
+        product.category = body.category;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'price')) {
+        product.price = body.price;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'stock')) {
+        product.stock = body.stock;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'sizes')) {
+        product.sizes = body.sizes;
+      }
+      if (Object.prototype.hasOwnProperty.call(body, 'colors')) {
+        product.colors = body.colors;
+      }
+
+      await product.save();
+      return res.status(200).json(toLegacyProduct(product));
+    } catch (err) {
+      return handleProductError(res, err);
+    }
   }
-});
+);
 
-router.delete('/:id', async (req, res) => {
-  try {
-    const legacyId = Number(req.params.id);
-    if (!Number.isFinite(legacyId)) {
-      return res.status(404).json({ error: 'Product not found' });
+router.delete(
+  '/:id',
+  validate({ params: schemas.productIdParam }, productIdOptions),
+  async (req, res) => {
+    try {
+      const legacyId = req.params.id;
+
+      const deleted = await Product.findOneAndDelete({ legacyId });
+      if (!deleted) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+
+      return res.status(200).json({ ok: true });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
     }
-
-    const deleted = await Product.findOneAndDelete({ legacyId });
-    if (!deleted) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    return res.status(200).json({ ok: true });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
   }
-});
+);
 
-router.patch('/:id/stock', async (req, res) => {
-  try {
-    const body = req.body || {};
-    const rawStock = body.stock;
-    const parsedStock = Number(rawStock);
+router.patch(
+  '/:id/stock',
+  validate({ params: schemas.productIdParam, body: schemas.updateStock }, productIdOptions),
+  async (req, res) => {
+    try {
+      const legacyId = req.params.id;
 
-    if (
-      rawStock === undefined ||
-      rawStock === null ||
-      rawStock === '' ||
-      !Number.isFinite(parsedStock)
-    ) {
-      return res.status(400).json({ error: 'stock must be a number' });
+      const product = await Product.findOne({ legacyId });
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+
+      product.stock = Math.max(0, req.body.stock);
+      await product.save();
+
+      return res.status(200).json(toLegacyProduct(product));
+    } catch (err) {
+      return handleProductError(res, err);
     }
-
-    const legacyId = Number(req.params.id);
-    if (!Number.isFinite(legacyId)) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    const product = await Product.findOne({ legacyId });
-    if (!product) {
-      return res.status(404).json({ error: 'Product not found' });
-    }
-
-    product.stock = Math.max(0, parsedStock);
-    await product.save();
-
-    return res.status(200).json(toLegacyProduct(product));
-  } catch (err) {
-    return handleProductError(res, err);
   }
-});
+);
 
 module.exports = router;
 
