@@ -68,3 +68,26 @@ npm run verify:mail
 The check renders both templates, escapes customer-supplied HTML, parses SMTP
 settings and sends through the preview transport without needing a database.
 
+To send a real message with the SMTP credentials in `server/.env` (no MongoDB,
+Firebase or admin token needed):
+
+```bash
+cd server
+npm run test:email -- you@example.com
+```
+
+A successful run prints `{ ok: true, status: 'Sent', provider: 'smtp', ... }` and
+the message arrives in the inbox. If `provider` says `json`, `SMTP_HOST` is
+still empty and nothing was actually delivered.
+
+> **Windows / antivirus note:** If SMTP fails with `SELF_SIGNED_CERT_IN_CHAIN`,
+> Avast, ESET or Kaspersky is inspecting TLS. Trust the Windows certificate
+> store in the same terminal before running the server or the test:
+>
+> ```powershell
+> $env:NODE_OPTIONS="--use-system-ca"
+> ```
+>
+> Certificate validation stays on; Node simply uses the operating system's trust
+> store, which already contains the antivirus root certificate.
+
