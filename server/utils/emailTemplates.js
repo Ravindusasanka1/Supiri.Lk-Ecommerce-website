@@ -276,6 +276,72 @@ function restockEmail(alert, product) {
   };
 }
 
+function adminNewOrderEmail(order) {
+  const ref = order.orderRef || 'New order';
+  const customer = order.customerName || 'A customer';
+  const email = order.customerEmail || 'not provided';
+  const phone = order.customerPhone || 'not provided';
+  const address = addressLines(order.shippingAddress).join(', ') || 'not provided';
+  const placed = new Date(order.createdAt || Date.now()).toUTCString();
+  const link = storeUrl() + '/orders.html';
+
+  const row = (label, value) => `<tr>
+      <td style="padding:4px 12px 4px 0;font-family:Helvetica,Arial,sans-serif;font-size:12px;color:${BRAND.muted};">${escapeHtml(label)}</td>
+      <td style="padding:4px 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:${BRAND.ink};">${escapeHtml(value)}</td>
+    </tr>`;
+
+  const body = `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border:1px solid ${BRAND.line};">
+      <tr><td style="padding:14px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          ${row('Order', ref)}
+          ${row('Placed', placed)}
+          ${row('Status', order.status || 'Pending')}
+          ${row('Payment', order.paymentMethod || 'not provided')}
+        </table>
+      </td></tr>
+    </table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border:1px solid ${BRAND.line};">
+      <tr><td style="padding:14px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          ${row('Customer', customer)}
+          ${row('Email', email)}
+          ${row('Phone', phone)}
+          ${row('Ship to', address)}
+        </table>
+      </td></tr>
+    </table>
+    ${orderItemsTable(order.items)}
+    ${orderTotals(order)}`;
+
+  return {
+    subject: `New order ${ref} - ${formatMoney(order.totalAmount)}`,
+    html: layout({
+      heading: 'New order received',
+      intro: `${customer} just placed order ${ref}.`,
+      body,
+      ctaLabel: 'Open admin orders',
+      ctaUrl: link,
+      footnote: 'You are receiving this because admin order alerts are enabled in Settings.',
+    }),
+    text: [
+      'New order received',
+      '',
+      `Order: ${ref}`,
+      `Placed: ${placed}`,
+      `Status: ${order.status || 'Pending'}`,
+      `Total: ${formatMoney(order.totalAmount)}`,
+      '',
+      `Customer: ${customer}`,
+      `Email: ${email}`,
+      `Phone: ${phone}`,
+      `Ship to: ${address}`,
+      '',
+      `Open admin orders: ${link}`,
+    ].join('\n'),
+  };
+}
+
 module.exports = {
   STORE_NAME,
   ORDER_STATUS_EMAILS,
@@ -283,4 +349,5 @@ module.exports = {
   formatMoney,
   orderStatusEmail,
   restockEmail,
+  adminNewOrderEmail,
 };

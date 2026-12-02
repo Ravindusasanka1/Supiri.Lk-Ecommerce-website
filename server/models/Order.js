@@ -68,6 +68,23 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
 
+orderSchema.pre('save', function markNew(next) {
+  this.$locals.wasNew = this.isNew;
+  next();
+});
+
+orderSchema.post('save', function notifyAdminOfNewOrder(doc) {
+  if (!doc.$locals.wasNew) return;
+  const { notifyAdminNewOrder } = require('../utils/notify');
+  Promise.resolve(notifyAdminNewOrder(doc))
+    .then((result) => {
+      if (!result.ok && result.status === 'Failed') {
+        console.error('Admin new-order email failed:', result.error);
+      }
+    })
+    .catch((err) => console.error('Admin new-order email failed:', err.message));
+});
+
 const Order = mongoose.model('Order', orderSchema);
 Order.STATUSES = ORDER_STATUSES;
 
