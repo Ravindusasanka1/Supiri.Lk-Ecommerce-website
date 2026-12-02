@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const { toLegacyProduct } = require('../utils/serializers');
 const { readSearchTerm, textFilter } = require('../utils/search');
 const { toPublicError, logServerError } = require('../utils/errors');
+const { notifyRestockSubscribers } = require('../utils/notify');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -152,8 +153,24 @@ router.patch(
         return res.status(404).json({ error: 'Product not found' });
       }
 
+      const previousStock = product.stock;
       product.stock = Math.max(0, req.body.stock);
       await product.save();
+
+      // A manual restock (0 -> available) is the signal customers subscribed
+      // to. Email failures are logged, never allowed to fail the stock update.
+      if (previousStock <= 0 && product.stock > 0) {
+        try {
+          const result = await notifyRestockSubscribers(product);
+          if (result.total > 0) {
+            console.log(
+              `[mail] restock ${product.name}: ${result.sent} sent, ${result.failed} failed, ${result.skipped} skipped`
+            );
+          }
+        } catch (mailErr) {
+          logServerError('PATCH /api/products/:id/stock email', mailErr);
+        }
+      }
 
       return res.status(200).json(toLegacyProduct(product));
     } catch (err) {
