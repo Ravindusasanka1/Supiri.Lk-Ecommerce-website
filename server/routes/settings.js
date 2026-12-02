@@ -1,6 +1,8 @@
 const express = require('express');
 const Settings = require('../models/Settings');
 const { toLegacySettings } = require('../utils/serializers');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/schemas');
 
 const router = express.Router();
 
@@ -13,10 +15,10 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.put('/', async (req, res) => {
+router.put('/', validate({ body: schemas.updateSettings }), async (req, res) => {
   try {
     const settings = await Settings.getSingleton();
-    const body = req.body || {};
+    const body = req.body;
 
     if (Object.prototype.hasOwnProperty.call(body, 'storeName')) {
       settings.storeName = body.storeName;
@@ -25,27 +27,19 @@ router.put('/', async (req, res) => {
       settings.adminEmail = body.adminEmail;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'deliveryFee')) {
-      const fee = Number(body.deliveryFee);
-      if (body.deliveryFee === '' || body.deliveryFee === null || Number.isNaN(fee)) {
-        return res.status(400).json({ error: 'deliveryFee must be a number' });
-      }
-      settings.deliveryFee = fee;
+      settings.deliveryFee = body.deliveryFee;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'threshold')) {
-      const threshold = Number(body.threshold);
-      if (body.threshold === '' || body.threshold === null || Number.isNaN(threshold)) {
-        return res.status(400).json({ error: 'threshold must be a number' });
-      }
-      settings.threshold = threshold;
+      settings.threshold = body.threshold;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'emailAlerts')) {
-      settings.emailAlerts = Boolean(body.emailAlerts);
+      settings.emailAlerts = body.emailAlerts;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'maintenance')) {
-      settings.maintenance = Boolean(body.maintenance);
+      settings.maintenance = body.maintenance;
     }
     if (Object.prototype.hasOwnProperty.call(body, 'guestCheckout')) {
-      settings.guestCheckout = Boolean(body.guestCheckout);
+      settings.guestCheckout = body.guestCheckout;
     }
 
     await settings.save();

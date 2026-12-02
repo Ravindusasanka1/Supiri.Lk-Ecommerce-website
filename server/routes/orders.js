@@ -1,10 +1,11 @@
 const express = require('express');
 const Order = require('../models/Order');
 const { escapeRegex, readSearchTerm } = require('../utils/search');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/schemas');
 
 const router = express.Router();
-
-const ALLOWED_STATUSES = Order.STATUSES;
+const orderIdOptions = { params: { status: 404, message: 'Order not found' } };
 
 // Cancelled is only allowed from Pending or Paid; Delivered and Cancelled are terminal states.
 function isTransitionAllowed(currentStatus, nextStatus) {
@@ -32,7 +33,7 @@ function toLegacyOrder(order) {
   };
 }
 
-router.get('/', async (req, res) => {
+router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
   try {
     const term = readSearchTerm(req);
     if (!term) {
@@ -67,38 +68,36 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.patch('/:id/status', async (req, res) => {
-  try {
-    const nextStatus = req.body && req.body.status;
+router.patch(
+  '/:id/status',
+  validate({ params: schemas.objectIdParam, body: schemas.orderStatus }, orderIdOptions),
+  async (req, res) => {
+    try {
+      const nextStatus = req.body.status;
 
-    if (typeof nextStatus !== 'string' || !ALLOWED_STATUSES.includes(nextStatus)) {
-      return res.status(400).json({
-        error: `Invalid status. Allowed values: ${ALLOWED_STATUSES.join(', ')}`,
-      });
+      const order = await Order.findById(req.params.id);
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      if (!isTransitionAllowed(order.status, nextStatus)) {
+        return res.status(400).json({
+          error: `Cannot change order status from ${order.status} to ${nextStatus}`,
+        });
+      }
+
+      order.status = nextStatus;
+      await order.save();
+
+      return res.status(200).json(toLegacyOrder(order));
+    } catch (err) {
+      if (err.name === 'CastError') {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+      return res.status(500).json({ error: err.message });
     }
-
-    const order = await Order.findById(req.params.id);
-    if (!order) {
-      return res.status(404).json({ error: 'Order not found' });
-    }
-
-    if (!isTransitionAllowed(order.status, nextStatus)) {
-      return res.status(400).json({
-        error: `Cannot change order status from ${order.status} to ${nextStatus}`,
-      });
-    }
-
-    order.status = nextStatus;
-    await order.save();
-
-    return res.status(200).json(toLegacyOrder(order));
-  } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(404).json({ error: 'Order not found' });
-    }
-    return res.status(500).json({ error: err.message });
   }
-});
+);
 
 module.exports = router;
 

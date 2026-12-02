@@ -2,10 +2,12 @@ const express = require('express');
 const Customer = require('../models/Customer');
 const { toLegacyCustomer } = require('../utils/serializers');
 const { readSearchTerm, textFilter } = require('../utils/search');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/schemas');
 
 const router = express.Router();
 
-router.get('/', async (req, res) => {
+router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
   try {
     const term = readSearchTerm(req);
     const customers = await Customer.find(
