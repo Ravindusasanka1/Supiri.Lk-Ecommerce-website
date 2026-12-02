@@ -2,13 +2,14 @@ const express = require('express');
 const Product = require('../models/Product');
 const { toLegacyProduct } = require('../utils/serializers');
 const { readSearchTerm, textFilter } = require('../utils/search');
+const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
 const router = express.Router();
 const productIdOptions = { params: { status: 404, message: 'Product not found' } };
 
-function handleProductError(res, err) {
+function handleProductError(res, err, context = 'products route') {
   if (err.name === 'ValidationError') {
     const message = Object.values(err.errors)
       .map((e) => e.message)
@@ -21,7 +22,9 @@ function handleProductError(res, err) {
     }
     return res.status(400).json({ error: 'Duplicate key error' });
   }
-  return res.status(500).json({ error: err.message });
+  logServerError(context, err);
+  const { status, message } = toPublicError(err);
+  return res.status(status).json({ error: message });
 }
 
 router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
@@ -32,7 +35,9 @@ router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
     ).sort({ legacyId: 1 });
     return res.status(200).json(products.map(toLegacyProduct));
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('GET /api/products', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -61,7 +66,7 @@ router.post('/', validate({ body: schemas.createProduct }), async (req, res) => 
 
     return res.status(201).json(toLegacyProduct(product));
   } catch (err) {
-    return handleProductError(res, err);
+    return handleProductError(res, err, 'POST /api/products');
   }
 });
 
@@ -109,7 +114,7 @@ router.put(
       await product.save();
       return res.status(200).json(toLegacyProduct(product));
     } catch (err) {
-      return handleProductError(res, err);
+      return handleProductError(res, err, 'PUT /api/products/:id');
     }
   }
 );
@@ -128,7 +133,9 @@ router.delete(
 
       return res.status(200).json({ ok: true });
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      logServerError('DELETE /api/products/:id', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
     }
   }
 );
@@ -150,7 +157,7 @@ router.patch(
 
       return res.status(200).json(toLegacyProduct(product));
     } catch (err) {
-      return handleProductError(res, err);
+      return handleProductError(res, err, 'PATCH /api/products/:id/stock');
     }
   }
 );
