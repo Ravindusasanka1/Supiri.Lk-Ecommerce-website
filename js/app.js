@@ -235,6 +235,190 @@ function changeQty(index, delta) {
   }
 }
 
+// Wishlist Operations
+const WISHLIST_KEY = 'supiriWishlist';
+
+function getWishlist() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WISHLIST_KEY) || '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveWishlist(list) {
+  localStorage.setItem(WISHLIST_KEY, JSON.stringify(list));
+  updateWishlistBadge();
+  syncWishlistButtons();
+  renderWishlist();
+}
+
+function isInWishlist(id) {
+  return getWishlist().some(item => String(item.id) === String(id));
+}
+
+function addToWishlist(id) {
+  const p = PRODUCTS.find(x => x.id == id);
+  if (!p || isInWishlist(p.id)) return false;
+
+  const list = getWishlist();
+  list.push({
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    price: p.price,
+    image: p.colors?.[0]?.image || 'assets/products/user-images/oxford-white.jpg',
+    addedAt: new Date().toISOString()
+  });
+  saveWishlist(list);
+  return true;
+}
+
+function removeFromWishlist(id) {
+  const list = getWishlist().filter(item => String(item.id) !== String(id));
+  saveWishlist(list);
+}
+
+function toggleWishlist(id) {
+  const p = PRODUCTS.find(x => x.id == id);
+  if (!p) return;
+
+  if (isInWishlist(p.id)) {
+    removeFromWishlist(p.id);
+    showToast(`Removed <strong>${p.name}</strong> from your wishlist`);
+  } else {
+    addToWishlist(p.id);
+    showToast(`Saved <strong>${p.name}</strong> to your wishlist`);
+  }
+}
+
+function moveWishlistItemToCart(id) {
+  const p = PRODUCTS.find(x => x.id == id);
+  if (!p) {
+    removeFromWishlist(id);
+    return;
+  }
+  const size = (p.size && p.size[0]) || 'M';
+  const color = (p.colors && p.colors[0]?.name) || 'Black';
+  removeFromWishlist(p.id);
+  addToCart(p.id, size, color, 1);
+}
+
+function updateWishlistBadge() {
+  const count = getWishlist().length;
+  document.querySelectorAll('.wishlist-count').forEach(el => {
+    el.textContent = count;
+    el.classList.toggle('d-none', count === 0);
+  });
+}
+
+// Keeps every heart button in sync after a change (cards are re-rendered by filters).
+function syncWishlistButtons() {
+  document.querySelectorAll('[data-wishlist-toggle]').forEach(btn => {
+    const active = isInWishlist(btn.dataset.wishlistToggle);
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.setAttribute('title', active ? 'Remove from wishlist' : 'Save to wishlist');
+    const icon = btn.querySelector('i');
+    if (icon) icon.className = active ? 'bi bi-heart-fill' : 'bi bi-heart';
+  });
+}
+
+function setupWishlistUI() {
+  if (document.body.dataset.wishlistBound === '1') return;
+  document.body.dataset.wishlistBound = '1';
+
+  document.addEventListener('click', e => {
+    const moveBtn = e.target.closest('[data-wishlist-move]');
+    if (moveBtn) {
+      e.preventDefault();
+      moveWishlistItemToCart(moveBtn.dataset.wishlistMove);
+      return;
+    }
+
+    const removeBtn = e.target.closest('[data-wishlist-remove]');
+    if (removeBtn) {
+      e.preventDefault();
+      const p = PRODUCTS.find(x => x.id == removeBtn.dataset.wishlistRemove);
+      removeFromWishlist(removeBtn.dataset.wishlistRemove);
+      showToast(`Removed <strong>${p ? p.name : 'item'}</strong> from your wishlist`);
+      return;
+    }
+
+    const toggleBtn = e.target.closest('[data-wishlist-toggle]');
+    if (toggleBtn) {
+      e.preventDefault();
+      toggleWishlist(toggleBtn.dataset.wishlistToggle);
+    }
+  });
+
+  syncWishlistButtons();
+  updateWishlistBadge();
+}
+
+// Renders the saved products grid on wishlist.html
+function renderWishlist() {
+  const box = document.getElementById('wishlistGrid');
+  if (!box) return;
+
+  const list = getWishlist();
+  const countEl = document.getElementById('wishlistCount');
+  if (countEl) {
+    countEl.textContent = `${list.length} saved item${list.length === 1 ? '' : 's'}`;
+  }
+
+  if (!list.length) {
+    box.innerHTML = `
+      <div class="col-12 text-center py-5">
+        <i class="bi bi-heart display-4 text-muted mb-3 d-block"></i>
+        <h5 class="serif">Your wishlist is empty</h5>
+        <p class="small text-secondary mb-4">Tap the heart on any piece you love and it will be saved here.</p>
+        <a href="shop.html" class="btn btn-dark-custom btn-sm px-4 py-2">Explore Collection</a>
+      </div>
+    `;
+    return;
+  }
+
+  box.innerHTML = list.map(item => {
+    const product = PRODUCTS.find(p => p.id == item.id);
+    const swatches = (product?.colors || [])
+      .map(c => `<span class="mini-swatch" style="background:${c.hex}" title="${c.name}"></span>`)
+      .join('');
+
+    return `
+      <div class="col-12 col-sm-6 col-lg-4">
+        <article class="product-card wishlist-card">
+          <div class="product-image">
+            <a href="product.html?id=${item.id}" class="product-image-link">
+              <img src="${item.image || 'assets/products/user-images/oxford-white.jpg'}" alt="${item.name}">
+            </a>
+            <button type="button" class="wishlist-btn active" data-wishlist-toggle="${item.id}" aria-pressed="true" aria-label="Remove ${item.name} from wishlist" title="Remove from wishlist">
+              <i class="bi bi-heart-fill"></i>
+            </button>
+          </div>
+          <div class="product-info">
+            <div class="small text-secondary text-uppercase" style="letter-spacing:0.15em; font-size:0.65rem;">${item.category || ''}</div>
+            <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+              <h6 class="mb-0 fw-semibold" style="font-size: 0.95rem;"><a href="product.html?id=${item.id}">${item.name}</a></h6>
+              <span class="product-price">${money(item.price)}</span>
+            </div>
+            <div class="product-swatches">${swatches}</div>
+            <div class="d-flex gap-2 mt-3">
+              <button type="button" class="btn btn-dark-custom btn-sm flex-grow-1 py-2" data-wishlist-move="${item.id}">
+                Move to Cart <i class="bi bi-bag-plus ms-1"></i>
+              </button>
+              <button type="button" class="btn btn-outline-custom btn-sm px-3" data-wishlist-remove="${item.id}" aria-label="Remove ${item.name} from wishlist" title="Remove from wishlist">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    `;
+  }).join('');
+}
+
 function openOffcanvasCart() {
   const offcanvasEl = document.getElementById('offcanvasCart');
   if (offcanvasEl && window.bootstrap) {
@@ -385,12 +569,15 @@ function renderProductCards(list = PRODUCTS, targetId = 'productGrid') {
   target.innerHTML = list.map(p => `
     <div class="col-12 col-sm-6 col-lg-4">
       <article class="product-card">
-        <a href="product.html?id=${p.id}">
-          <div class="product-image">
-            ${p.tag ? `<span class="badge badge-gold position-absolute top-0 start-0 mt-3 ms-3 z-2">${p.tag}</span>` : ''}
+        <div class="product-image">
+          ${p.tag ? `<span class="badge badge-gold position-absolute top-0 start-0 mt-3 ms-3 z-2">${p.tag}</span>` : ''}
+          <a href="product.html?id=${p.id}" class="product-image-link">
             <img src="${p.colors[0]?.image || 'assets/products/user-images/oxford-white.jpg'}" alt="${p.name}">
-          </div>
-        </a>
+          </a>
+          <button type="button" class="wishlist-btn ${isInWishlist(p.id) ? 'active' : ''}" data-wishlist-toggle="${p.id}" aria-pressed="${isInWishlist(p.id) ? 'true' : 'false'}" aria-label="Save ${p.name} to wishlist" title="${isInWishlist(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}">
+            <i class="bi ${isInWishlist(p.id) ? 'bi-heart-fill' : 'bi-heart'}"></i>
+          </button>
+        </div>
         <div class="product-info">
           <div class="small text-secondary text-uppercase" style="letter-spacing:0.15em; font-size:0.65rem;">${p.category}</div>
           <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
@@ -579,6 +766,14 @@ function loadProductDetail() {
       addToCart(p.id, activeSize, activeColor, currentQty);
     }
   });
+
+  // Wishlist Button
+  const wishlistBtn = document.getElementById('wishlistProduct');
+  if (wishlistBtn) {
+    wishlistBtn.dataset.wishlistToggle = p.id;
+    wishlistBtn.setAttribute('aria-label', `Save ${p.name} to wishlist`);
+    syncWishlistButtons();
+  }
 
   // Render Shop The Look Section
   renderShopTheLook(p);
@@ -1147,6 +1342,9 @@ function setupSupiriSupportUI() {
 document.addEventListener('DOMContentLoaded', () => {
   updateCartBadge();
   renderCart();
+  updateWishlistBadge();
+  setupWishlistUI();
+  renderWishlist();
   setupShop();
   loadProductDetail();
   setupSmartSizeFinder();
