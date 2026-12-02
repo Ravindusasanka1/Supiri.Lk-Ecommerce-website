@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const RestockAlert = require('../models/RestockAlert');
 const { toLegacyRestock } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
+const { notifyRestockAlert } = require('../utils/notify');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -70,6 +71,7 @@ router.patch(
         return res.status(404).json({ error: 'Restock alert not found' });
       }
 
+      const previousStatus = alert.status;
       alert.status = nextStatus;
       if (nextStatus === 'Notified') {
         alert.notifiedAt = new Date();
@@ -78,6 +80,18 @@ router.patch(
       }
 
       await alert.save();
+
+      // "Notified" is the admin's confirmation that the customer was emailed.
+      // Only send on the first transition so re-saving the same state is quiet.
+      if (nextStatus === 'Notified' && previousStatus !== 'Notified') {
+        try {
+          const product = await Product.findById(alert.product);
+          await notifyRestockAlert(alert, product);
+        } catch (mailErr) {
+          logServerError('PATCH /api/restocks/:id/status email', mailErr);
+        }
+      }
+
       return res.status(200).json(toLegacyRestock(alert));
     } catch (err) {
       if (err.name === 'CastError') {
