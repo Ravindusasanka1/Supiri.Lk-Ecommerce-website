@@ -1073,7 +1073,7 @@ function setupRestockModalEvents() {
 
   if (form && !__restockEventsBound) {
     __restockEventsBound = true;
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
       const pId = document.getElementById('restockProductId')?.value || 1;
       const size = document.getElementById('restockSizeValue')?.value || 'S';
@@ -1086,7 +1086,9 @@ function setupRestockModalEvents() {
         return;
       }
 
-      // Save subscription in localStorage
+      // Keep a local copy so the confirmation still works when the API is not
+      // running, then register the subscription on the server so the restock
+      // email can actually be delivered (EER-115).
       const alerts = JSON.parse(localStorage.getItem('supiriRestockAlerts') || '[]');
       const newAlert = {
         id: Date.now(),
@@ -1101,6 +1103,27 @@ function setupRestockModalEvents() {
       };
       alerts.push(newAlert);
       localStorage.setItem('supiriRestockAlerts', JSON.stringify(alerts));
+
+      const apiBase = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+      try {
+        const response = await fetch(apiBase + '/api/notifications/restock-subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId: Number(pId),
+            productName: pName,
+            size,
+            color,
+            channel: 'Email',
+            contact: email
+          })
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const saved = await response.json();
+        if (saved && saved.id) newAlert.id = saved.id;
+      } catch (err) {
+        console.warn('[restock] saved locally only - server unavailable:', err.message);
+      }
 
       // Close modal
       const modalEl = document.getElementById('restockModal');
