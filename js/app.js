@@ -569,12 +569,15 @@ function renderProductCards(list = PRODUCTS, targetId = 'productGrid') {
   target.innerHTML = list.map(p => `
     <div class="col-12 col-sm-6 col-lg-4">
       <article class="product-card">
-        <a href="product.html?id=${p.id}">
-          <div class="product-image">
-            ${p.tag ? `<span class="badge badge-gold position-absolute top-0 start-0 mt-3 ms-3 z-2">${p.tag}</span>` : ''}
+        <div class="product-image">
+          ${p.tag ? `<span class="badge badge-gold position-absolute top-0 start-0 mt-3 ms-3 z-2">${p.tag}</span>` : ''}
+          <a href="product.html?id=${p.id}" class="product-image-link">
             <img src="${p.colors[0]?.image || 'assets/products/user-images/oxford-white.jpg'}" alt="${p.name}">
-          </div>
-        </a>
+          </a>
+          <button type="button" class="wishlist-btn ${isInWishlist(p.id) ? 'active' : ''}" data-wishlist-toggle="${p.id}" aria-pressed="${isInWishlist(p.id) ? 'true' : 'false'}" aria-label="Save ${p.name} to wishlist" title="${isInWishlist(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}">
+            <i class="bi ${isInWishlist(p.id) ? 'bi-heart-fill' : 'bi-heart'}"></i>
+          </button>
+        </div>
         <div class="product-info">
           <div class="small text-secondary text-uppercase" style="letter-spacing:0.15em; font-size:0.65rem;">${p.category}</div>
           <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
