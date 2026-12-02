@@ -145,6 +145,125 @@ async function run() {
         evilOriginData.error === 'Origin not allowed'
     );
 
+    // Input validation checks (EER-74)
+    const missingCategory = await request('/api/products', {
+      method: 'POST',
+      body: { name: 'No Category', sku: 'VAL-01', price: 100 },
+    });
+    check('POST /api/products without category returns 400', missingCategory.status === 400);
+
+    const badCategory = await request('/api/products', {
+      method: 'POST',
+      body: { name: 'Bad Cat', sku: 'VAL-02', category: 'Shoes', price: 100 },
+    });
+    check('POST /api/products with invalid category Shoes returns 400', badCategory.status === 400);
+
+    const negPrice = await request('/api/products', {
+      method: 'POST',
+      body: { name: 'Neg Price', sku: 'VAL-03', category: 'Shirts', price: -1 },
+    });
+    check('POST /api/products with price -1 returns 400', negPrice.status === 400);
+
+    const badSku = await request('/api/products', {
+      method: 'POST',
+      body: { name: 'Bad SKU', sku: 'bad sku', category: 'Shirts', price: 100 },
+    });
+    check('POST /api/products with sku "bad sku" returns 400', badSku.status === 400);
+
+    const badStockCreate = await request('/api/products', {
+      method: 'POST',
+      body: { name: 'Bad Stock', sku: 'VAL-05', category: 'Shirts', price: 100, stock: 'lots' },
+    });
+    check('POST /api/products with stock "lots" returns 400', badStockCreate.status === 400);
+
+    const emptyPutProduct = await request('/api/products/1', {
+      method: 'PUT',
+      body: {},
+    });
+    check('PUT /api/products/1 with empty body returns 400', emptyPutProduct.status === 400);
+
+    const badPutPrice = await request('/api/products/1', {
+      method: 'PUT',
+      body: { price: 'abc' },
+    });
+    check('PUT /api/products/1 with non-numeric price returns 400', badPutPrice.status === 400);
+
+    const badPutProductId = await request('/api/products/abc', {
+      method: 'PUT',
+      body: { price: 1 },
+    });
+    check('PUT /api/products/abc returns 404', badPutProductId.status === 404);
+
+    const badSettingsEmail = await request('/api/settings', {
+      method: 'PUT',
+      body: { adminEmail: 'nope' },
+    });
+    check('PUT /api/settings with invalid adminEmail returns 400', badSettingsEmail.status === 400);
+
+    const negDeliveryFee = await request('/api/settings', {
+      method: 'PUT',
+      body: { deliveryFee: -5 },
+    });
+    check('PUT /api/settings with deliveryFee -5 returns 400', negDeliveryFee.status === 400);
+
+    const emptyPutSettings = await request('/api/settings', {
+      method: 'PUT',
+      body: {},
+    });
+    check('PUT /api/settings with empty body returns 400', emptyPutSettings.status === 400);
+
+    const bogusRestockStatus = await request('/api/restocks?status=Bogus');
+    check('GET /api/restocks?status=Bogus returns 400', bogusRestockStatus.status === 400);
+
+    const longSearchQuery = await request('/api/products?q=' + 'a'.repeat(101));
+    check('GET /api/products?q=<101 chars> returns 400', longSearchQuery.status === 400);
+
+    const badOrderStatus = await request('/api/orders/000000000000000000000000/status', {
+      method: 'PATCH',
+      body: { status: 'Nope' },
+    });
+    check(
+      'PATCH /api/orders/:id/status with invalid status returns 400',
+      badOrderStatus.status === 400
+    );
+
+    const badOrderId = await request('/api/orders/not-an-id/status', {
+      method: 'PATCH',
+      body: { status: 'Paid' },
+    });
+    check('PATCH /api/orders/not-an-id/status returns 404', badOrderId.status === 404);
+
+    const badRestockProductId = await request('/api/restocks', {
+      method: 'POST',
+      body: { productId: 'abc', size: 'M', contact: 'x' },
+    });
+    check(
+      'POST /api/restocks with non-numeric productId returns 400',
+      badRestockProductId.status === 400
+    );
+
+    const badRestockChannel = await request('/api/restocks', {
+      method: 'POST',
+      body: { productId: 1, size: 'M', contact: 'smoke@example.com', channel: 'Carrier Pigeon' },
+    });
+    check(
+      'POST /api/restocks with invalid channel returns 400',
+      badRestockChannel.status === 400
+    );
+
+    check(
+      'Validation error response includes non-empty error string and details array with field/message',
+      Boolean(badCategory.data) &&
+        typeof badCategory.data.error === 'string' &&
+        badCategory.data.error.length > 0 &&
+        Array.isArray(badCategory.data.details) &&
+        badCategory.data.details.length > 0 &&
+        typeof badCategory.data.details[0].field === 'string' &&
+        badCategory.data.details[0].field.length > 0 &&
+        typeof badCategory.data.details[0].message === 'string' &&
+        badCategory.data.details[0].message.length > 0
+    );
+
     // Products
     const listProducts = await request('/api/products');
     const productsList = Array.isArray(listProducts.data) ? listProducts.data : [];
@@ -237,11 +356,17 @@ async function run() {
 
     const updateProduct = await request(`/api/products/${createdProductId}`, {
       method: 'PUT',
-      body: { price: 1200 },
+      body: { price: 1200, hacked: 'yes' },
     });
     check(
       'PUT /api/products/:id updates price to 1200 with 200',
       updateProduct.status === 200 && updateProduct.data && updateProduct.data.price === 1200
+    );
+    check(
+      'PUT /api/products/:id strips unknown fields (no hacked property)',
+      updateProduct.status === 200 &&
+        updateProduct.data &&
+        !Object.prototype.hasOwnProperty.call(updateProduct.data, 'hacked')
     );
 
     const updateStock = await request(`/api/products/${createdProductId}/stock`, {

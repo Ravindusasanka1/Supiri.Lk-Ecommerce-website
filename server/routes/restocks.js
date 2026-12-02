@@ -2,20 +2,17 @@ const express = require('express');
 const Product = require('../models/Product');
 const RestockAlert = require('../models/RestockAlert');
 const { toLegacyRestock } = require('../utils/serializers');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/schemas');
 
 const router = express.Router();
+const restockIdOptions = { params: { status: 404, message: 'Restock alert not found' } };
 
-router.get('/', async (req, res) => {
+router.get('/', validate({ query: schemas.restockQuery }), async (req, res) => {
   try {
     const filter = {};
     if (req.query.status !== undefined) {
-      const status = String(req.query.status);
-      if (!RestockAlert.STATUSES.includes(status)) {
-        return res.status(400).json({
-          error: `Invalid status. Allowed values: ${RestockAlert.STATUSES.join(', ')}`,
-        });
-      }
-      filter.status = status;
+      filter.status = req.query.status;
     }
 
     const alerts = await RestockAlert.find(filter).sort({ requestedAt: -1 });
@@ -25,45 +22,23 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', validate({ body: schemas.createRestock }), async (req, res) => {
   try {
-    const body = req.body || {};
-    const rawProductId = body.productId;
-    const productId = Number(rawProductId);
+    const body = req.body;
 
-    if (
-      rawProductId === undefined ||
-      rawProductId === null ||
-      rawProductId === '' ||
-      !Number.isFinite(productId)
-    ) {
-      return res.status(400).json({ error: 'productId must be a number' });
-    }
-
-    const product = await Product.findOne({ legacyId: productId });
+    const product = await Product.findOne({ legacyId: body.productId });
     if (!product) {
       return res.status(404).json({ error: 'Product not found' });
-    }
-
-    const size = typeof body.size === 'string' ? body.size.trim() : '';
-    if (!size) {
-      return res.status(400).json({ error: 'size is required' });
-    }
-
-    const contact = typeof body.contact === 'string' ? body.contact.trim() : '';
-    if (!contact) {
-      return res.status(400).json({ error: 'contact is required' });
     }
 
     const alert = await RestockAlert.create({
       product: product._id,
       productId: product.legacyId,
-      productName:
-        (typeof body.productName === 'string' && body.productName.trim()) || product.name,
-      size,
-      color: (typeof body.color === 'string' && body.color.trim()) || 'Standard',
+      productName: body.productName || product.name,
+      size: body.size,
+      color: body.color || 'Standard',
       channel: body.channel || 'Email',
-      contact,
+      contact: body.contact,
     });
 
     return res.status(201).json(toLegacyRestock(alert));
@@ -78,36 +53,35 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.patch('/:id/status', async (req, res) => {
-  try {
-    const nextStatus = req.body && req.body.status;
-    if (typeof nextStatus !== 'string' || !RestockAlert.STATUSES.includes(nextStatus)) {
-      return res.status(400).json({
-        error: `Invalid status. Allowed values: ${RestockAlert.STATUSES.join(', ')}`,
-      });
-    }
+router.patch(
+  '/:id/status',
+  validate({ params: schemas.objectIdParam, body: schemas.restockStatus }, restockIdOptions),
+  async (req, res) => {
+    try {
+      const nextStatus = req.body.status;
 
-    const alert = await RestockAlert.findById(req.params.id);
-    if (!alert) {
-      return res.status(404).json({ error: 'Restock alert not found' });
-    }
+      const alert = await RestockAlert.findById(req.params.id);
+      if (!alert) {
+        return res.status(404).json({ error: 'Restock alert not found' });
+      }
 
-    alert.status = nextStatus;
-    if (nextStatus === 'Notified') {
-      alert.notifiedAt = new Date();
-    } else if (nextStatus === 'Cancelled') {
-      alert.cancelledAt = new Date();
-    }
+      alert.status = nextStatus;
+      if (nextStatus === 'Notified') {
+        alert.notifiedAt = new Date();
+      } else if (nextStatus === 'Cancelled') {
+        alert.cancelledAt = new Date();
+      }
 
-    await alert.save();
-    return res.status(200).json(toLegacyRestock(alert));
-  } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(404).json({ error: 'Restock alert not found' });
+      await alert.save();
+      return res.status(200).json(toLegacyRestock(alert));
+    } catch (err) {
+      if (err.name === 'CastError') {
+        return res.status(404).json({ error: 'Restock alert not found' });
+      }
+      return res.status(500).json({ error: err.message });
     }
-    return res.status(500).json({ error: err.message });
   }
-});
+);
 
 // Declare bare DELETE / before DELETE /:id so Clear All matches first.
 router.delete('/', async (req, res) => {
@@ -119,20 +93,24 @@ router.delete('/', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
-  try {
-    const deleted = await RestockAlert.findByIdAndDelete(req.params.id);
-    if (!deleted) {
-      return res.status(404).json({ error: 'Restock alert not found' });
+router.delete(
+  '/:id',
+  validate({ params: schemas.objectIdParam }, restockIdOptions),
+  async (req, res) => {
+    try {
+      const deleted = await RestockAlert.findByIdAndDelete(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Restock alert not found' });
+      }
+      return res.status(200).json({ ok: true });
+    } catch (err) {
+      if (err.name === 'CastError') {
+        return res.status(404).json({ error: 'Restock alert not found' });
+      }
+      return res.status(500).json({ error: err.message });
     }
-    return res.status(200).json({ ok: true });
-  } catch (err) {
-    if (err.name === 'CastError') {
-      return res.status(404).json({ error: 'Restock alert not found' });
-    }
-    return res.status(500).json({ error: err.message });
   }
-});
+);
 
 module.exports = router;
 
