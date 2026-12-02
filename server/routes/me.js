@@ -2,6 +2,7 @@ const express = require('express');
 const Customer = require('../models/Customer');
 const Order = require('../models/Order');
 const { toLegacyOrder } = require('../utils/serializers');
+const { toPublicError, logServerError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -28,7 +29,9 @@ router.get('/orders', async (req, res) => {
 
     return res.status(200).json(orders.map(toLegacyOrder));
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('GET /api/customers/me/orders', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
