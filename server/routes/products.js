@@ -5,6 +5,7 @@ const { readSearchTerm, textFilter } = require('../utils/search');
 const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
+const { notifyRestockSubscribers } = require('../utils/notify');
 
 const router = express.Router();
 const productIdOptions = { params: { status: 404, message: 'Product not found' } };
@@ -152,8 +153,17 @@ router.patch(
         return res.status(404).json({ error: 'Product not found' });
       }
 
+      const previousStock = Number(product.stock) || 0;
       product.stock = Math.max(0, req.body.stock);
       await product.save();
+
+      if (previousStock <= 0 && product.stock > 0) {
+        try {
+          await notifyRestockSubscribers(product);
+        } catch (mailErr) {
+          logServerError('PATCH /api/products/:id/stock email', mailErr);
+        }
+      }
 
       return res.status(200).json(toLegacyProduct(product));
     } catch (err) {
