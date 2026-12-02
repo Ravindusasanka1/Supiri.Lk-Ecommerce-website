@@ -6,7 +6,8 @@
 
 const { sendMail } = require('../services/email');
 const RestockAlert = require('../models/RestockAlert');
-const { orderStatusEmail, restockEmail } = require('./emailTemplates');
+const Settings = require('../models/Settings');
+const { orderStatusEmail, restockEmail, adminNewOrderEmail } = require('./emailTemplates');
 
 /**
  * Send an order status update email to the order's customer.
@@ -137,8 +138,39 @@ async function notifyRestockSubscribers(product) {
   return { sent, failed, skipped, total: alerts.length };
 }
 
+/**
+ * Notify the store admin when a new order is created.
+ * Never throws; returns { ok, status, error? }.
+ * @param {object} order
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
+ */
+async function notifyAdminNewOrder(order) {
+  try {
+    if (!order) {
+      return { ok: false, status: 'Skipped', error: 'Order is required' };
+    }
+    if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
+      return { ok: false, status: 'Skipped', error: 'SMTP is not configured' };
+    }
+    const settings = await Settings.getSingleton();
+    if (settings.emailAlerts === false) {
+      return { ok: false, status: 'Skipped', error: 'Admin email alerts are disabled' };
+    }
+    const to = String(settings.adminEmail || '').trim();
+    if (!to.includes('@')) {
+      return { ok: false, status: 'Skipped', error: 'Settings has no admin email' };
+    }
+    const mail = adminNewOrderEmail(order);
+    await sendMail({ to, subject: mail.subject, html: mail.html, text: mail.text });
+    return { ok: true, status: 'Sent' };
+  } catch (err) {
+    return { ok: false, status: 'Failed', error: err.message };
+  }
+}
+
 module.exports = {
   notifyOrderStatus,
   notifyRestockAlert,
   notifyRestockSubscribers,
+  notifyAdminNewOrder,
 };
