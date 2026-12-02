@@ -14,6 +14,7 @@ const restocksRouter = require('./routes/restocks');
 const meRouter = require('./routes/me');
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
+const { toPublicError, logServerError } = require('./utils/errors');
 
 function getAllowedOrigins() {
   const configured = (process.env.CORS_ORIGIN || '')
@@ -69,8 +70,9 @@ app.use((err, req, res, next) => {
   if (err && typeof err.message === 'string' && err.message.startsWith('CORS origin not allowed')) {
     return res.status(403).json({ error: 'Origin not allowed' });
   }
-  console.error('Unhandled error:', err);
-  return res.status(500).json({ error: 'Internal server error' });
+  logServerError('unhandled route error', err);
+  const { status, message } = toPublicError(err);
+  return res.status(status).json({ error: message });
 });
 
 const PORT = process.env.PORT || 5000;

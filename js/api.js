@@ -1,3 +1,15 @@
+// Never show raw driver, TLS or stack text in the admin UI.
+const TECHNICAL_ERROR_TEXT = /(ssl|tls|mongodb|mongoose|mongo[a-z]*error|econnrefused|etimedout|enotfound|eai_again|getaddrinfo|topology|server selection|\bat .+:\d+:\d+|stack trace)/i;
+
+function safeErrorMessage(err, fallback) {
+  const raw = err && err.message ? String(err.message).trim() : '';
+  if (!raw) return fallback || 'Something went wrong. Please try again.';
+  if (TECHNICAL_ERROR_TEXT.test(raw)) {
+    return fallback || 'The server is having trouble right now. Please try again in a moment.';
+  }
+  return raw;
+}
+
 // Admin pages read and write the Express API in server/. There is no localStorage data store any more.
 (function () {
   const API_BASE = (window.SUPIRI_API_BASE || "http://localhost:5000").replace(/\/+$/, "");
@@ -56,17 +68,20 @@
     }
 
     if (!res.ok) {
-      throw new Error(
-        (data && (data.error || data.message)) ||
-          "Request failed (" + res.status + ")"
-      );
+      const serverMessage = data && (data.error || data.message);
+      const fallback =
+        res.status >= 500
+          ? 'The server is having trouble right now. Please try again in a moment.'
+          : 'Request failed (' + res.status + ').';
+      throw new Error(safeErrorMessage({ message: serverMessage }, fallback));
     }
 
     return data;
   }
 
   window.apiFetch = apiFetch;
+  window.safeErrorMessage = safeErrorMessage;
   window.apiAuthHeaders = authHeaders;
 })();
 
-function showError(err){console.error(err);alert(err.message||"Something went wrong");}
+function showError(err){console.error(err);alert(safeErrorMessage(err));}

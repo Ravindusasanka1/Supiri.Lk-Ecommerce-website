@@ -4,6 +4,7 @@ const Order = require('../models/Order');
 const Customer = require('../models/Customer');
 const Settings = require('../models/Settings');
 const { formatDate } = require('../utils/serializers');
+const { toPublicError, logServerError } = require('../utils/errors');
 
 const router = express.Router();
 
@@ -42,7 +43,9 @@ router.get('/', async (req, res) => {
       recentOrders,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('GET /api/dashboard', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 

@@ -2,6 +2,7 @@ const express = require('express');
 const Order = require('../models/Order');
 const { escapeRegex, readSearchTerm } = require('../utils/search');
 const { toLegacyOrder } = require('../utils/serializers');
+const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -50,7 +51,9 @@ router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
     ]);
     return res.status(200).json(orders.map(toLegacyOrder));
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('GET /api/orders', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -80,7 +83,9 @@ router.patch(
       if (err.name === 'CastError') {
         return res.status(404).json({ error: 'Order not found' });
       }
-      return res.status(500).json({ error: err.message });
+      logServerError('PATCH /api/orders/:id/status', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
     }
   }
 );
