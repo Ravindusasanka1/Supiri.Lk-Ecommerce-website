@@ -1055,3 +1055,7 @@ footer {
   background: var(--gold-hover) !important;
   border-color: var(--gold-hover) !important;
 }
+
+.wishlist-card .product-info {
+  padding-bottom: 1.25rem;
+}
