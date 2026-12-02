@@ -1033,3 +1033,25 @@ footer {
   border-color: var(--gold);
   color: #ffffff;
 }
+
+.wishlist-detail-btn {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.wishlist-detail-btn.active {
+  background: var(--gold) !important;
+  border-color: var(--gold) !important;
+  color: #ffffff !important;
+}
+
+.wishlist-detail-btn.active:hover {
+  background: var(--gold-hover) !important;
+  border-color: var(--gold-hover) !important;
+}

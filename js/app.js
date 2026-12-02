@@ -767,6 +767,14 @@ function loadProductDetail() {
     }
   });
 
+  // Wishlist Button
+  const wishlistBtn = document.getElementById('wishlistProduct');
+  if (wishlistBtn) {
+    wishlistBtn.dataset.wishlistToggle = p.id;
+    wishlistBtn.setAttribute('aria-label', `Save ${p.name} to wishlist`);
+    syncWishlistButtons();
+  }
+
   // Render Shop The Look Section
   renderShopTheLook(p);
 }
