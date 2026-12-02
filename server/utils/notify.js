@@ -5,7 +5,8 @@
  */
 
 const { sendMail } = require('../services/email');
-const { orderStatusEmail } = require('./emailTemplates');
+const RestockAlert = require('../models/RestockAlert');
+const { orderStatusEmail, restockEmail } = require('./emailTemplates');
 
 /**
  * Send an order status update email to the order's customer.
@@ -49,4 +50,95 @@ async function notifyOrderStatus(order, status) {
   }
 }
 
-module.exports = { notifyOrderStatus };
+/**
+ * Send a restock notification email for a single alert and mark it Notified.
+ * @param {object} alert
+ * @param {object|null} product
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
+ */
+async function notifyRestockAlert(alert, product) {
+  if (!alert) {
+    return { ok: false, status: 'Skipped', error: 'Restock alert is required' };
+  }
+  if (alert.channel !== 'Email') {
+    return { ok: false, status: 'Skipped', error: 'Channel is not Email' };
+  }
+
+  const to = String(alert.contact || '').trim();
+  if (!to.includes('@')) {
+    return { ok: false, status: 'Skipped', error: 'Alert has no email contact' };
+  }
+
+  if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
+    return { ok: false, status: 'Skipped', error: 'SMTP is not configured' };
+  }
+
+  const mail = restockEmail(alert, product);
+
+  try {
+    await sendMail({
+      to,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+    });
+  } catch (err) {
+    return { ok: false, status: 'Failed', error: err.message };
+  }
+
+  if (alert.status !== 'Notified') {
+    alert.status = 'Notified';
+    alert.notifiedAt = new Date();
+    try {
+      await alert.save();
+    } catch (saveErr) {
+      console.error('Failed to mark restock alert as Notified:', saveErr.message);
+    }
+  }
+
+  return { ok: true, status: 'Sent' };
+}
+
+/**
+ * Notify all active email restock subscribers for a newly restocked product.
+ * @param {object} product
+ * @returns {Promise<{ sent: number, failed: number, skipped: number, total: number }>}
+ */
+async function notifyRestockSubscribers(product) {
+  const empty = { sent: 0, failed: 0, skipped: 0, total: 0 };
+  if (!product || Number(product.stock) <= 0) {
+    return empty;
+  }
+  if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
+    return empty;
+  }
+
+  const alerts = await RestockAlert.find({
+    product: product._id,
+    status: 'Active',
+    channel: 'Email',
+  });
+
+  let sent = 0;
+  let failed = 0;
+  let skipped = 0;
+
+  for (const alert of alerts) {
+    const result = await notifyRestockAlert(alert, product);
+    if (result.ok) {
+      sent += 1;
+    } else if (result.status === 'Failed') {
+      failed += 1;
+    } else {
+      skipped += 1;
+    }
+  }
+
+  return { sent, failed, skipped, total: alerts.length };
+}
+
+module.exports = {
+  notifyOrderStatus,
+  notifyRestockAlert,
+  notifyRestockSubscribers,
+};
