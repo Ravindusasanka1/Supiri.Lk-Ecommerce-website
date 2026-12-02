@@ -1,4 +1,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
+const mongoose = require('mongoose');
+const Customer = require('../models/Customer');
+const Order = require('../models/Order');
 const { auth } = require('../firebase');
 
 const API_URL = (process.env.API_URL || 'http://localhost:5000').replace(/\/+$/, '');
@@ -45,7 +48,8 @@ async function request(path, options = {}) {
   if (options.body !== undefined && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
-  if (options.token !== null && ID_TOKEN) headers.Authorization = 'Bearer ' + ID_TOKEN;
+  const token = options.token === undefined ? ID_TOKEN : options.token;
+  if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(API_URL + path, {
     method: options.method || 'GET',
     headers,
@@ -562,6 +566,77 @@ async function run() {
       'GET /api/stats returns 200 with revenue 29940',
       getStats.status === 200 && getStats.data && getStats.data.revenue === 29940
     );
+
+    // ---- EER-92: customer self-service order history ----
+    await mongoose.connect(process.env.MONGO_URI);
+    const stamp = Date.now();
+    const emailA = 'e92-a-' + stamp + '@example.com';
+    const emailB = 'e92-b-' + stamp + '@example.com';
+    const cleanup = { users: [], customers: [], orders: [] };
+
+    try {
+      // A: linked by firebaseUid, with two orders - one via the customer ref, one via email only
+      const userA = await auth.createUser({ email: emailA, password: 'Smoke-' + stamp });
+      cleanup.users.push(userA.uid);
+      const customerA = await Customer.create({ name: 'E92 Customer A', email: emailA, firebaseUid: userA.uid });
+      cleanup.customers.push(customerA._id);
+
+      const orderRefA1 = 'QA-E92-A1-' + stamp;
+      const orderRefA2 = 'QA-E92-A2-' + stamp;
+      await Order.create({ orderRef: orderRefA1, customer: customerA._id, customerName: 'E92 Customer A', customerEmail: emailA, totalAmount: 1111, status: 'Paid', createdAt: new Date(stamp - 1000) });
+      await Order.create({ orderRef: orderRefA2, customerName: 'E92 Customer A', customerEmail: emailA, totalAmount: 2222, status: 'Pending', createdAt: new Date(stamp) });
+      cleanup.orders.push(orderRefA1, orderRefA2);
+
+      // B: no firebaseUid, matched by the token's email
+      const userB = await auth.createUser({ email: emailB, password: 'Smoke-' + stamp });
+      cleanup.users.push(userB.uid);
+      const customerB = await Customer.create({ name: 'E92 Customer B', email: emailB });
+      cleanup.customers.push(customerB._id);
+      const orderRefB = 'QA-E92-B-' + stamp;
+      await Order.create({ orderRef: orderRefB, customerName: 'E92 Customer B', customerEmail: emailB, totalAmount: 3333, status: 'Shipped' });
+      cleanup.orders.push(orderRefB);
+
+      const tokenA = await exchangeUidForIdToken(userA.uid);
+      const tokenB = await exchangeUidForIdToken(userB.uid);
+
+      const noToken = await request('/api/customers/me/orders', { token: null });
+      check('GET /api/customers/me/orders with no token returns 401', noToken.status === 401);
+
+      const badToken = await request('/api/customers/me/orders', { token: 'not-a-real-token' });
+      check('GET /api/customers/me/orders with an invalid token returns 401', badToken.status === 401);
+
+      const noProfile = await request('/api/customers/me/orders', { token: ID_TOKEN });
+      check(
+        'GET /api/customers/me/orders for a user without a customer record returns 404',
+        noProfile.status === 404 && noProfile.data && noProfile.data.error === 'No customer account found for this user'
+      );
+
+      const mineA = await request('/api/customers/me/orders', { token: tokenA });
+      const rowsA = Array.isArray(mineA.data) ? mineA.data : [];
+      check('GET /api/customers/me/orders returns 200 for a linked customer', mineA.status === 200 && Array.isArray(mineA.data));
+      check('It returns exactly the linked customer two orders', rowsA.length === 2);
+      check('It finds an order linked by customer id', rowsA.some((o) => o.orderRef === orderRefA1));
+      check('It finds an order linked only by customerEmail', rowsA.some((o) => o.orderRef === orderRefA2));
+      check('It never returns another customer order', !rowsA.some((o) => o.orderRef === 'SUP-1024'));
+      check('It is sorted newest first', rowsA.length === 2 && rowsA[0].orderRef === orderRefA2);
+      check(
+        'Rows keep the legacy order shape',
+        rowsA.every((o) => typeof o.id === 'string' && typeof o.orderRef === 'string' && typeof o.customer === 'string' && typeof o.amount === 'number' && typeof o.status === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date))
+      );
+
+      const mineB = await request('/api/customers/me/orders', { token: tokenB });
+      check(
+        'A customer without firebaseUid is matched by the token email',
+        mineB.status === 200 && Array.isArray(mineB.data) && mineB.data.length === 1 && mineB.data[0].orderRef === orderRefB
+      );
+    } finally {
+      await Order.deleteMany({ orderRef: { $in: cleanup.orders } });
+      await Customer.deleteMany({ _id: { $in: cleanup.customers } });
+      for (const uid of cleanup.users) {
+        await auth.deleteUser(uid).catch(() => {});
+      }
+      await mongoose.disconnect();
+    }
   } catch (err) {
     failed += 1;
     console.log(`FAIL: Unexpected error during smoke test: ${err.message}`);
