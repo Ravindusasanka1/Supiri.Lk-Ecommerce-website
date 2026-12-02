@@ -80,6 +80,22 @@ function toLegacyRestock(a) {
   };
 }
 
+function toLegacyNotification(n) {
+  return {
+    id: String(n._id),
+    to: n.to,
+    subject: n.subject,
+    type: n.type,
+    status: n.status,
+    provider: n.provider,
+    orderId: n.order ? String(n.order) : null,
+    restockAlertId: n.restockAlert ? String(n.restockAlert) : null,
+    productName: n.productName || '',
+    date: formatDateTime(n.sentAt || n.createdAt),
+    error: n.error || '',
+  };
+}
+
 function toLegacyOrder(o) {
   return {
     id: String(o._id),
@@ -98,6 +114,7 @@ module.exports = {
   toLegacyCustomer,
   toLegacySettings,
   toLegacyRestock,
+  toLegacyNotification,
   toLegacyOrder,
 };
 

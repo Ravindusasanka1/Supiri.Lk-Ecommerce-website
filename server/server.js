@@ -11,10 +11,12 @@ const customersRouter = require('./routes/customers');
 const settingsRouter = require('./routes/settings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
+const notificationsRouter = require('./routes/notifications');
 const meRouter = require('./routes/me');
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
 const { toPublicError, logServerError } = require('./utils/errors');
+const { isMailConfigured } = require('./utils/mailer');
 
 function getAllowedOrigins() {
   const configured = (process.env.CORS_ORIGIN || '')
@@ -65,6 +67,9 @@ app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
+// Restock subscriptions are public (the storefront form has no login); the
+// admin-only endpoints inside the router add requireAdmin themselves.
+app.use('/api/notifications', notificationsRouter);
 
 app.use((err, req, res, next) => {
   if (err && typeof err.message === 'string' && err.message.startsWith('CORS origin not allowed')) {
@@ -87,6 +92,11 @@ async function start() {
   try {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB');
+    console.log(
+      isMailConfigured()
+        ? 'Email delivery: SMTP configured'
+        : 'Email delivery: preview mode (set SMTP_HOST to send real mail)'
+    );
     // Only add app.set('trust proxy', 1) when running behind a reverse proxy;
     // enabling it otherwise lets clients spoof X-Forwarded-For and bypass rate limiting.
     app.listen(PORT, () => {

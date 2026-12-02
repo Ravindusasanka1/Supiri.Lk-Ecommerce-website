@@ -3,6 +3,7 @@ const Joi = require('joi');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const RestockAlert = require('../models/RestockAlert');
+const EmailNotification = require('../models/EmailNotification');
 
 // Numeric legacy product id / Mongo ObjectId, validated as path params.
 const productIdParam = Joi.object({ id: Joi.number().integer().min(1).required() });
@@ -81,6 +82,34 @@ const restockStatus = Joi.object({
   status: Joi.string().valid(...RestockAlert.STATUSES).required(),
 });
 
+// Email notifications ------------------------------------------------------
+const notificationQuery = Joi.object({
+  limit: Joi.number().integer().min(1).max(100).default(50),
+  status: Joi.string().valid(...EmailNotification.STATUSES),
+  type: Joi.string().valid(...EmailNotification.TYPES),
+});
+
+const sendOrderUpdate = Joi.object({
+  orderId: Joi.string().pattern(/^[0-9a-fA-F]{24}$/),
+  orderRef: Joi.string().trim().min(1).max(40),
+  status: Joi.string().valid(...Order.STATUSES),
+  to: Joi.string().trim().email().max(160),
+})
+  .or('orderId', 'orderRef')
+  .label('request body');
+
+const sendRestockNotice = Joi.object({
+  alertId: Joi.string().pattern(/^[0-9a-fA-F]{24}$/),
+  productId: Joi.number().integer().min(1),
+  size: Joi.string().trim().min(1).max(20),
+})
+  .or('alertId', 'productId')
+  .label('request body');
+
+const sendTestEmail = Joi.object({
+  to: Joi.string().trim().email().max(160).required(),
+});
+
 module.exports = {
   productIdParam,
   objectIdParam,
@@ -93,5 +122,9 @@ module.exports = {
   restockQuery,
   createRestock,
   restockStatus,
+  notificationQuery,
+  sendOrderUpdate,
+  sendRestockNotice,
+  sendTestEmail,
 };
 
