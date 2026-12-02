@@ -11,6 +11,8 @@ const customersRouter = require('./routes/customers');
 const settingsRouter = require('./routes/settings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
+const meRouter = require('./routes/me');
+const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
 
 function getAllowedOrigins() {
@@ -56,6 +58,8 @@ app.use('/api', rateLimit({
 app.use('/api/orders', requireAdmin, ordersRouter);
 app.use('/api/stats', requireAdmin, statsRouter);
 app.use('/api/products', requireAdmin, productsRouter);
+// Customer self-service: any signed-in user, scoped to their own data (EER-92).
+app.use('/api/customers/me', requireAuth, meRouter);
 app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);

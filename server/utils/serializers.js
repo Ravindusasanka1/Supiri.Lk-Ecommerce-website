@@ -80,6 +80,17 @@ function toLegacyRestock(a) {
   };
 }
 
+function toLegacyOrder(o) {
+  return {
+    id: String(o._id),
+    orderRef: o.orderRef,
+    customer: o.customerName,
+    date: formatDate(o.createdAt),
+    amount: o.totalAmount,
+    status: o.status,
+  };
+}
+
 module.exports = {
   formatDate,
   formatDateTime,
@@ -87,5 +98,6 @@ module.exports = {
   toLegacyCustomer,
   toLegacySettings,
   toLegacyRestock,
+  toLegacyOrder,
 };
 

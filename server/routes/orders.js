@@ -1,6 +1,7 @@
 const express = require('express');
 const Order = require('../models/Order');
 const { escapeRegex, readSearchTerm } = require('../utils/search');
+const { toLegacyOrder } = require('../utils/serializers');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -16,21 +17,6 @@ function isTransitionAllowed(currentStatus, nextStatus) {
     return currentStatus === 'Pending' || currentStatus === 'Paid';
   }
   return true;
-}
-
-function toLegacyOrder(order) {
-  const date = order.createdAt
-    ? new Date(order.createdAt).toISOString().slice(0, 10)
-    : '';
-
-  return {
-    id: String(order._id),
-    orderRef: order.orderRef,
-    customer: order.customerName,
-    date,
-    amount: order.totalAmount,
-    status: order.status,
-  };
 }
 
 router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
