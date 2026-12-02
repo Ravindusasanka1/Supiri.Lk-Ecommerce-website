@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const { escapeRegex, readSearchTerm } = require('../utils/search');
 const { toLegacyOrder } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
+const { notifyOrderStatus } = require('../utils/notify');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -77,6 +78,14 @@ router.patch(
 
       order.status = nextStatus;
       await order.save();
+
+      // The status is already stored, so a mailbox outage must not fail the
+      // request - sendMail records the failure instead of throwing.
+      try {
+        await notifyOrderStatus(order, nextStatus);
+      } catch (mailErr) {
+        logServerError('PATCH /api/orders/:id/status email', mailErr);
+      }
 
       return res.status(200).json(toLegacyOrder(order));
     } catch (err) {
