@@ -2,6 +2,7 @@ const express = require('express');
 const Product = require('../models/Product');
 const RestockAlert = require('../models/RestockAlert');
 const { toLegacyRestock } = require('../utils/serializers');
+const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -18,7 +19,9 @@ router.get('/', validate({ query: schemas.restockQuery }), async (req, res) => {
     const alerts = await RestockAlert.find(filter).sort({ requestedAt: -1 });
     return res.status(200).json(alerts.map(toLegacyRestock));
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('GET /api/restocks', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -49,7 +52,9 @@ router.post('/', validate({ body: schemas.createRestock }), async (req, res) => 
         .join(', ');
       return res.status(400).json({ error: message });
     }
-    return res.status(500).json({ error: err.message });
+    logServerError('POST /api/restocks', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -78,7 +83,9 @@ router.patch(
       if (err.name === 'CastError') {
         return res.status(404).json({ error: 'Restock alert not found' });
       }
-      return res.status(500).json({ error: err.message });
+      logServerError('PATCH /api/restocks/:id/status', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
     }
   }
 );
@@ -89,7 +96,9 @@ router.delete('/', async (req, res) => {
     const result = await RestockAlert.deleteMany({});
     return res.status(200).json({ ok: true, deleted: result.deletedCount });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('DELETE /api/restocks', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -107,7 +116,9 @@ router.delete(
       if (err.name === 'CastError') {
         return res.status(404).json({ error: 'Restock alert not found' });
       }
-      return res.status(500).json({ error: err.message });
+      logServerError('DELETE /api/restocks/:id', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
     }
   }
 );

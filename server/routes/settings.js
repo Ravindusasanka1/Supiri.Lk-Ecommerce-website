@@ -1,6 +1,7 @@
 const express = require('express');
 const Settings = require('../models/Settings');
 const { toLegacySettings } = require('../utils/serializers');
+const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
@@ -11,7 +12,9 @@ router.get('/', async (req, res) => {
     const settings = await Settings.getSingleton();
     return res.status(200).json(toLegacySettings(settings));
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    logServerError('GET /api/settings', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
@@ -51,7 +54,9 @@ router.put('/', validate({ body: schemas.updateSettings }), async (req, res) => 
         .join(', ');
       return res.status(400).json({ error: message });
     }
-    return res.status(500).json({ error: err.message });
+    logServerError('PUT /api/settings', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
   }
 });
 
