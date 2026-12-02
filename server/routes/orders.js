@@ -5,6 +5,7 @@ const { toLegacyOrder } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
+const { notifyOrderStatus } = require('../utils/notify');
 
 const router = express.Router();
 const orderIdOptions = { params: { status: 404, message: 'Order not found' } };
@@ -77,6 +78,12 @@ router.patch(
 
       order.status = nextStatus;
       await order.save();
+
+      try {
+        await notifyOrderStatus(order, nextStatus);
+      } catch (mailErr) {
+        logServerError('PATCH /api/orders/:id/status email', mailErr);
+      }
 
       return res.status(200).json(toLegacyOrder(order));
     } catch (err) {
