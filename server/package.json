@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "seed": "node seed.js",
-    "verify:errors": "node scripts/verify-errors.js"
+    "verify:errors": "node scripts/verify-errors.js",
+    "verify:mail": "node scripts/verify-mail.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
