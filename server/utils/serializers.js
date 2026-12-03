@@ -74,11 +74,38 @@ function toLegacyOrder(o) {
   };
 }
 
+function toAddressDTO(a) {
+  return {
+    id: String(a._id),
+    label: a.label || '',
+    line1: a.line1 || '',
+    line2: a.line2 || '',
+    city: a.city || '',
+    district: a.district || '',
+    postalCode: a.postalCode || '',
+    phone: a.phone || '',
+    isDefault: Boolean(a.isDefault),
+  };
+}
+
+function toCustomerProfileDTO(c, reqUser) {
+  return {
+    name: (c && c.name) || '',
+    email: (c && c.email) || '',
+    phone: (c && c.phone) || '',
+    emailVerified: Boolean(reqUser && reqUser.emailVerified),
+    memberSince: c && c.createdAt ? formatDate(c.createdAt) : '',
+    addresses: c && Array.isArray(c.addresses) ? c.addresses.map(toAddressDTO) : [],
+  };
+}
+
 module.exports = {
   formatDate,
   formatDateTime,
   toProductDTO,
   toLegacyCustomer,
+  toAddressDTO,
+  toCustomerProfileDTO,
   toLegacySettings,
   toLegacyRestock,
   toLegacyOrder,

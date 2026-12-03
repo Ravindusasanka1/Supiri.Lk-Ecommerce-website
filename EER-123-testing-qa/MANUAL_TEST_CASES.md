@@ -42,11 +42,18 @@ customer routes need a customer ID token.
 | TC-27 | EER-102 | Category `?cat=` preserved with size filter | 1. Open `shop.html?cat=Trousers`<br>2. Click `32` | Grid filters to Trousers in size `32`; URL becomes `?cat=Trousers&size=32` |
 | TC-28 | EER-102 | Homepage `#productGrid` unaffected | 1. Open `index.html` | Full product grid renders without errors despite having no size pills |
 | TC-29 | EER-102 | Size pill `aria-pressed` accessibility | 1. Inspect `.size-pill-filter` buttons before and after clicking a pill | Active pill has `aria-pressed="true"`, all other pills have `aria-pressed="false"` |
+| TC-30 | EER-104 | Account page loads profile & addresses | 1. Log in as a verified customer<br>2. Open `account.html` (or click `View My Account` in `#authModal`) | Profile shows name, email with `Verified` badge, phone, `Member since`, order history, and saved addresses |
+| TC-31 | EER-104 | Edit profile name and phone | 1. Click `Edit Profile`<br>2. Update name and phone (e.g. `077 123 4567`)<br>3. Save and reload | Toast confirms update; updated name and `+94...` phone persist after reload |
+| TC-32 | EER-106 | Add two addresses (first becomes default) | 1. Click `+ Add Address` and save Home address<br>2. Add Work address without `Set as default` | First address shows `Default` badge; second does not |
+| TC-33 | EER-106 | Edit, set default, and delete address | 1. Edit second address<br>2. Click `Set as default` on second<br>3. Delete second address | Updates persist; deleting the default promotes the remaining address to `Default` |
+| TC-34 | EER-106 | Address validation & isolation | 1. Enter invalid phone/postal code<br>2. Request another customer's address ID | Inline 400 validation error shown; cross-account address edit/delete returns `404` |
+| TC-35 | EER-104 | Signed-out & unverified states | 1. Visit `account.html` signed out<br>2. Sign in as an unverified user | Signed-out shows login prompt button without errors; unverified shows verify banner, resend button, and disables profile/address edits |
 
 ## C. Automated suites
 
-| API smoke | `cd server` then `node scripts/smoke-api.js` | `62 passed, 0 failed` |
+| API smoke | `cd server` then `node scripts/smoke-api.js` | `65 passed, 0 failed` |
 | Error leak | `cd server` then `node scripts/verify-errors.js` | `12 passed, 0 failed` |
+| Account unit | `cd server` then `npm run test:account` | `9 passed, 0 failed` |
 | Email service | `cd server` then `node scripts/test-email.js` | Prints an Ethereal preview URL |
 
 ## D. Not implemented - excluded on purpose

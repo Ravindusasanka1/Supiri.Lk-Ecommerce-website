@@ -57,6 +57,7 @@ function setupCustomerAuth() {
       </div>
       <h6 class="text-uppercase small fw-bold" id="ordersTitle">My orders</h6>
       <div id="myOrders" class="small mb-4"></div>
+      <a href="account.html" class="btn btn-outline-custom w-100 py-2 mb-2" id="viewMyAccountLink">View My Account</a>
       <button type="button" class="btn btn-dark-custom w-100 py-3" id="logoutBtn">Log Out</button>
     </div>`);
   const el = (id) => document.getElementById(id);
@@ -148,23 +149,27 @@ function setupCustomerAuth() {
   }));
 
   /** Loads the signed-in customer's orders. The server decides whose orders from the Firebase token. */
-  async function loadMyOrders(user) {
-    const list = el('myOrders');
+  async function loadMyOrders(user, targetEl) {
+    const list = targetEl || el('myOrders');
+    if (!list) return [];
     list.textContent = 'Loading…';
     try {
       const res = await fetch(`${AUTH_API}/api/customers/me/orders`, {
         headers: { Authorization: `Bearer ${await user.getIdToken()}` },
       });
-      if (res.status === 404) { list.textContent = 'No orders yet.'; return; }
+      if (res.status === 404) { list.textContent = 'No orders yet.'; return []; }
       if (!res.ok) throw new Error('request failed');
       const orders = await res.json();
       list.innerHTML = orders.length
         ? orders.map((o) => `<div class="d-flex justify-content-between border-bottom py-2"><span>${escapeHtml(o.orderRef)}<br><span class="text-secondary">${escapeHtml(o.date)}</span></span><span class="text-end">Rs. ${Number(o.amount).toLocaleString('en-LK')}<br><span class="text-secondary">${escapeHtml(o.status)}</span></span></div>`).join('')
         : 'No orders yet.';
+      return orders;
     } catch (err) {
       list.textContent = 'Your orders could not be loaded right now.';
+      return [];
     }
   }
+  window.loadCustomerOrders = loadMyOrders;
 
   /** Redraws the popup and the header account button for a signed-in or signed-out visitor. */
   function render(user) {
