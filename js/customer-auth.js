@@ -121,7 +121,7 @@ function setupCustomerAuth() {
     });
   });
 
-  // "Forgot password?" is the only link inside the login form.
+  // "Forgot password?" link sends password reset email via Firebase (EER-89).
   loginForm.querySelector('a').addEventListener('click', (e) => {
     e.preventDefault();
     const email = el('loginEmail').value.trim();
