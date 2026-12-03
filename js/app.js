@@ -352,7 +352,7 @@ function renderCart() {
   const cart = getCart();
   const resolved = cart.map(resolveCartItem);
   const subtotal = resolved.reduce((sum, item) => sum + (item.unavailable ? 0 : item.price * item.qty), 0);
-  const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
+  const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
   const total = subtotal + delivery;
 
   // Update text totals across page & offcanvas
@@ -907,6 +907,39 @@ function setupSmartSizeFinder() {
 // This site never sees, sends or stores card numbers, expiry dates or CVCs.
 const PAYMENT_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
 
+/** fetch with a short timeout, so a dead API never blocks the storefront from rendering. */
+async function fetchWithTimeout(url, ms = 4000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Delivery rules. The server is the source of truth; these defaults are used until
+// /api/settings/public answers, or when the API is unreachable (offline demo).
+let DELIVERY_FEE = 350;
+let FREE_DELIVERY_FROM = 10000;
+
+/** Loads the live delivery fee so the cart shows the same total that checkout will charge. */
+async function loadPublicSettings() {
+  try {
+    const res = await fetchWithTimeout(PAYMENT_API + '/api/settings/public');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Number.isFinite(Number(data.deliveryFee)) && Number(data.deliveryFee) >= 0) {
+      DELIVERY_FEE = Number(data.deliveryFee);
+    }
+    if (Number.isFinite(Number(data.freeDeliveryFrom)) && Number(data.freeDeliveryFrom) >= 0) {
+      FREE_DELIVERY_FROM = Number(data.freeDeliveryFrom);
+    }
+  } catch (_) {
+    // Keep the defaults; the storefront must still work without the API.
+  }
+}
+
 /**
  * Makes text safe to put inside HTML, so a product name or customer name
  * containing <script> is shown as text instead of running as code (prevents XSS).
@@ -922,7 +955,7 @@ function escapeHtml(v) {
 function cartTotals(cart) {
   const resolved = cart.map(resolveCartItem);
   const subtotal = resolved.reduce((sum, item) => sum + (item.unavailable ? 0 : item.price * item.qty), 0);
-  const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
+  const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
   return { subtotal, delivery, total: subtotal + delivery };
 }
 
@@ -1402,6 +1435,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderCart();
   updateWishlistBadge();
   setupWishlistUI();
+  renderWishlist();
+
+  // The API is optional: on a static preview this fails fast and the built-in fee is used.
+  await loadPublicSettings();
+
+  renderCart();
   renderWishlist();
   setupShop();
   loadProductDetail();

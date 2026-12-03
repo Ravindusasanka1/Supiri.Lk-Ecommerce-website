@@ -152,7 +152,12 @@
    */
   function normalizeProduct(raw) {
     var src = raw && typeof raw === 'object' ? raw : {};
-    var rawId = src.id !== undefined && src.id !== null ? src.id : src.legacyId;
+    // Prefer the numeric legacyId: a Mongoose document's `id` virtual is the Mongo _id string,
+    // which would turn into 0. Client objects only have `id`, so fall back to it.
+    var rawId =
+      src.legacyId !== undefined && src.legacyId !== null && src.legacyId !== ''
+        ? src.legacyId
+        : src.id;
     var idNum = Number(rawId);
     var priceNum = Number(src.price);
     var stockNum = Number(src.stock);

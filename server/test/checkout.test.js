@@ -23,6 +23,16 @@ test('prices come from the database, not the browser', () => {
   assert.strictEqual(priceCart(products, [line({ qty: 3 })]).deliveryFee, 0); // free from Rs. 10,000
 });
 
+test('the admin delivery fee from Settings is applied', () => {
+  const r = priceCart(products, [line({ qty: 1 })], { deliveryFee: 500 });
+  assert.strictEqual(r.deliveryFee, 500);
+  assert.strictEqual(r.totalAmount, 5490);
+  // The free-delivery threshold still wins over a custom fee.
+  assert.strictEqual(priceCart(products, [line({ qty: 3 })], { deliveryFee: 500 }).deliveryFee, 0);
+  // Invalid values fall back to the default instead of charging something odd.
+  assert.strictEqual(priceCart(products, [line({ qty: 1 })], { deliveryFee: -1 }).deliveryFee, 350);
+});
+
 test('rejects tampered or impossible carts', () => {
   const bad = [[], null, [line({ id: 99 })], [line({ id: 2 })], [line({ size: 'S' })], [line({ size: 'XXL' })],
     [line({ color: 'Pink' })], [line({ qty: 0 })], [line({ qty: -5 })], [line({ qty: 1.5 })], [line({ qty: 999 })],

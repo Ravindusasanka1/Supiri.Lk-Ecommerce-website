@@ -93,7 +93,8 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
     }
     const meta = { orderId: String(order._id), orderRef: order.orderRef };
 
-    // Ask Stripe to create the hosted payment page. The session expires after 30 minutes.
+    // Ask Stripe to create the hosted payment page. Stripe requires at least 30
+    // minutes, so we ask for 31 to leave room for network/processing delay.
     // The idempotency key makes sure a retried request can never create two payments for one order.
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -102,7 +103,7 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
       client_reference_id: order.orderRef,
       metadata: meta,
       payment_intent_data: { metadata: meta },
-      expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+      expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       success_url: `${frontendUrl}/checkout-success.html?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${frontendUrl}/cart.html?checkout=cancelled`,
     }, { idempotencyKey: `checkout-${order._id}` });

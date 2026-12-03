@@ -14,7 +14,7 @@ async function load(){
     all = data; render();
   } catch (e) { if (seq === requestSeq) showError(e); }
 }
-function render(){const pg=paginate(all,page,10);page=pg.page;rows.innerHTML=pg.items.length?pg.items.map(x=>`<tr><td>${x.name}</td><td>${x.email}</td><td>${x.phone}</td><td>${x.orders}</td><td>Rs. ${Number(x.totalSpent).toLocaleString()}</td></tr>`).join(''):'<tr><td colspan="5" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('customersPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{page=n;render()}})}
+function render(){const pg=paginate(all,page,10);page=pg.page;rows.innerHTML=pg.items.length?pg.items.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.email)}</td><td>${escapeHtml(x.phone)}</td><td>${x.orders}</td><td>Rs. ${Number(x.totalSpent).toLocaleString()}</td></tr>`).join(''):'<tr><td colspan="5" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('customersPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{page=n;render()}})}
 const handleSearch = debounce(function () { page = 1; load(); }, 300);
 document.getElementById('search').addEventListener('input', handleSearch);
 </script>

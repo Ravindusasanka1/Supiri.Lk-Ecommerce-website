@@ -85,3 +85,9 @@ function safeErrorMessage(err, fallback) {
 })();
 
 function showError(err){console.error(err);alert(safeErrorMessage(err));}
+
+// Escapes untrusted text before it is placed inside innerHTML (admin tables).
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+window.escapeHtml = escapeHtml;

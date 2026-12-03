@@ -1,0 +1,14 @@
+{
+  "name": "eer123-cross-browser-qa",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cross-browser and responsive test harness for Supiri.Lk (EER-123)",
+  "scripts": {
+    "serve": "node static-server.js",
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
