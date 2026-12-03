@@ -121,7 +121,7 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
  * POST /api/payments/create-intent (flow B)
  *
  * Request body (same as /api/checkout/session):
- *   { items: [{ id, size, color, qty }], customer: { name, email, phone, address, city } }
+ *   { items: [{ id, size, color, qty }], customer: { name, email, phone, address, address2?, city, district, postalCode } }
  *
  * Response 201:
  *   { clientSecret, orderRef, amount, currency }

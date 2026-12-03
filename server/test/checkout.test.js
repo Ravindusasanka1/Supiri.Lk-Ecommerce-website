@@ -6,7 +6,7 @@ process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret';
 process.env.FRONTEND_URL = 'http://127.0.0.1:5501';
 
-const { priceCart, validateCustomer, amountMatchesOrder, STRIPE_SESSION_ID } = require('../utils/checkout');
+const { priceCart, validateCustomer, normaliseSriLankanPhone, amountMatchesOrder, STRIPE_SESSION_ID } = require('../utils/checkout');
 const { stripeWebhook } = require('../routes/checkout');
 const { stripe } = require('../services/stripe');
 
@@ -31,10 +31,40 @@ test('rejects tampered or impossible carts', () => {
 });
 
 test('validates delivery details', () => {
-  const ok = { name: 'Kamal Perera', email: 'Kamal@Example.com', phone: '077 123 4567', address: 'No. 45, Galle Road', city: 'Colombo' };
+  const ok = { name: 'Kamal Perera', email: 'Kamal@Example.com', phone: '077 123 4567', address: 'No. 45, Galle Road', city: 'Colombo', district: 'Colombo', postalCode: '00300' };
   assert.strictEqual(validateCustomer(ok).email, 'kamal@example.com');
-  assert.strictEqual(validateCustomer({ ...ok, name: '<script>Kamal' }).name, 'scriptKamal');
-  for (const k of ['name', 'email', 'phone', 'address', 'city']) assert.throws(() => validateCustomer({ ...ok, [k]: 'x' }), k);
+  assert.strictEqual(validateCustomer({ ...ok, name: '<script>Kamal Perera' }).name, 'scriptKamal Perera');
+  for (const k of ['name', 'email', 'phone', 'address', 'city', 'district', 'postalCode']) assert.throws(() => validateCustomer({ ...ok, [k]: 'x' }), k);
+});
+
+test('blocks fake-looking addresses like the ones typed in testing', () => {
+  const ok = { name: 'Kamal Perera', email: 'kamal@example.com', phone: '0771234567', address: 'No. 45, Galle Road', city: 'Colombo', district: 'Colombo', postalCode: '00300' };
+  // Real-looking variations are accepted.
+  assert.strictEqual(validateCustomer({ ...ok, name: 'K. Perera' }).name, 'K. Perera');
+  assert.strictEqual(validateCustomer({ ...ok, city: 'Colombo 03' }).city, 'Colombo 03');
+  assert.strictEqual(validateCustomer({ ...ok, district: 'Nuwara Eliya', postalCode: '22200', city: 'Nuwara Eliya' }).district, 'Nuwara Eliya');
+  // Junk is rejected.
+  const bad = [
+    { name: 'hsajdsapiod' },                  // one word, not a full name
+    { name: 'Kamal 123' },                    // numbers in a name
+    { address: 'aaaaaaa' },                   // one key held down
+    { address: '12345' },                     // no street name
+    { city: '123' },                          // only numbers, no town name
+    { district: 'Narnia' },                   // not a Sri Lankan district
+    { postalCode: '1234' },                   // too short
+    { postalCode: 'ABCDE' },                  // not digits
+    { phone: '4654654525' },                  // not a Sri Lankan number
+    { phone: '+1 202 555 0100' },             // foreign number
+  ];
+  for (const change of bad) assert.throws(() => validateCustomer({ ...ok, ...change }), JSON.stringify(change));
+});
+
+test('phone numbers are stored in one standard +94 form', () => {
+  for (const typed of ['077 123 4567', '0771234567', '+94 77 123 4567', '94771234567', '077-123-4567']) {
+    assert.strictEqual(normaliseSriLankanPhone(typed), '+94771234567', typed);
+  }
+  assert.strictEqual(normaliseSriLankanPhone('011 234 5678'), '+94112345678'); // Colombo landline
+  assert.strictEqual(normaliseSriLankanPhone('0071234567'), null);
 });
 
 test('payment must match the order amount and currency', () => {

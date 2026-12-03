@@ -1008,6 +1008,41 @@ function cartTotals(cart) {
   return { subtotal, delivery, total: subtotal + delivery };
 }
 
+// The 25 districts of Sri Lanka for the checkout dropdown.
+// Copy of SL_DISTRICTS in server/utils/checkout.js: the server rejects any other value, so keep both lists the same.
+const SL_DISTRICTS = [
+  'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha', 'Hambantota',
+  'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar', 'Matale',
+  'Matara', 'Monaragala', 'Mullaitivu', 'Nuwara Eliya', 'Polonnaruwa', 'Puttalam', 'Ratnapura',
+  'Trincomalee', 'Vavuniya'
+];
+
+/**
+ * Checks the delivery details in the browser, with the same rules as the server
+ * (validateCustomer in server/utils/checkout.js), so the customer sees a clear message
+ * next to the wrong field straight away. The server still checks again, because
+ * anyone can skip this code and send data directly.
+ * @param {HTMLFormElement} form  The checkout form.
+ * @returns {boolean} true when every field looks real.
+ */
+function checkDeliveryDetails(form) {
+  const rules = {
+    name: [v => /^[\p{L}.'-]+(?: [\p{L}.'-]+)+$/u.test(v) && /\p{L}{2}/u.test(v), 'Enter your first name and surname, e.g. Kamal Perera.'],
+    phone: [v => /^(?:\+94|94|0)[1-9]\d{8}$/.test(v.replace(/[\s\-()]/g, '')), 'Enter a Sri Lankan number, e.g. 077 123 4567.'],
+    address: [v => v.length >= 5 && /\p{L}{3}/u.test(v) && !/^(.)\1+$/.test(v.replace(/\s/g, '')), 'Enter your house number and street, e.g. No. 45, Galle Road.'],
+    city: [v => /^\p{L}{2}[\p{L}\d .'-]*$/u.test(v), 'Enter your city or town, e.g. Kandy or Colombo 03.'],
+    district: [v => SL_DISTRICTS.includes(v), 'Choose your district.'],
+    postalCode: [v => /^\d{5}$/.test(v), 'Postal codes in Sri Lanka have 5 digits, e.g. 00300.']
+  };
+  for (const [field, [isOk, message]] of Object.entries(rules)) {
+    const input = form.elements[field];
+    const value = input.value.replace(/\s+/g, ' ').trim();
+    // setCustomValidity('') means "valid"; any other text makes the browser show that message.
+    input.setCustomValidity(isOk(value) ? '' : message);
+  }
+  return form.checkValidity();
+}
+
 /**
  * Adds the checkout pop-up (delivery details + order summary) to the page once.
  * It has no card fields on purpose: the card is typed on Stripe's page,
@@ -1042,17 +1077,34 @@ function ensureCheckoutModalHTML() {
                   <input id="coEmail" name="email" type="email" class="form-control stripe-input" placeholder="kamal@example.com" autocomplete="email" maxlength="120" required value="${escapeHtml(user.email || '')}">
                 </div>
                 <div class="mb-3">
-                  <label class="form-label small text-muted mb-1" for="coAddress">Delivery Address</label>
-                  <input id="coAddress" name="address" type="text" class="form-control stripe-input" placeholder="No. 45, Galle Road" autocomplete="street-address" minlength="5" maxlength="200" required>
+                  <label class="form-label small text-muted mb-1" for="coAddress">House No. &amp; Street</label>
+                  <input id="coAddress" name="address" type="text" class="form-control stripe-input" placeholder="No. 45, Galle Road" autocomplete="address-line1" minlength="5" maxlength="200" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted mb-1" for="coAddress2">Apartment, landmark <span class="fw-normal">(optional)</span></label>
+                  <input id="coAddress2" name="address2" type="text" class="form-control stripe-input" placeholder="Near the temple, 2nd floor" autocomplete="address-line2" maxlength="200">
                 </div>
                 <div class="row g-2 mb-3">
                   <div class="col-6">
-                    <label class="form-label small text-muted mb-1" for="coCity">City</label>
-                    <input id="coCity" name="city" type="text" class="form-control stripe-input" placeholder="Colombo" autocomplete="address-level2" minlength="2" maxlength="60" required>
+                    <label class="form-label small text-muted mb-1" for="coCity">City / Town</label>
+                    <input id="coCity" name="city" type="text" class="form-control stripe-input" placeholder="Colombo 03" autocomplete="address-level2" minlength="2" maxlength="60" required>
                   </div>
                   <div class="col-6">
-                    <label class="form-label small text-muted mb-1" for="coPhone">Phone Number</label>
-                    <input id="coPhone" name="phone" type="tel" class="form-control stripe-input" placeholder="077 123 4567" autocomplete="tel" pattern="\\+?[0-9 ]{9,15}" required>
+                    <label class="form-label small text-muted mb-1" for="coDistrict">District</label>
+                    <select id="coDistrict" name="district" class="form-select stripe-input" autocomplete="address-level1" required>
+                      <option value="">Choose...</option>
+                      ${SL_DISTRICTS.map(d => `<option>${d}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-5">
+                    <label class="form-label small text-muted mb-1" for="coPostal">Postal Code</label>
+                    <input id="coPostal" name="postalCode" type="text" class="form-control stripe-input" placeholder="00300" autocomplete="postal-code" inputmode="numeric" maxlength="5" required>
+                  </div>
+                  <div class="col-7">
+                    <label class="form-label small text-muted mb-1" for="coPhone">Mobile Number</label>
+                    <input id="coPhone" name="phone" type="tel" class="form-control stripe-input" placeholder="077 123 4567" autocomplete="tel" maxlength="16" required>
                   </div>
                 </div>
               </div>
@@ -1128,12 +1180,12 @@ function setupStripeCheckout() {
   // Submit: validate the form, send the cart to the server and redirect to Stripe.
   stripeForm.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!stripeForm.checkValidity()) {
+    if (!checkDeliveryDetails(stripeForm)) {
       stripeForm.reportValidity();
       return;
     }
     const f = new FormData(stripeForm);
-    const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'city'].map(k => [k, String(f.get(k) || '').trim()]));
+    const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'address2', 'city', 'district', 'postalCode'].map(k => [k, String(f.get(k) || '').trim()]));
     // Only ids, sizes, colours and quantities are sent. The server sets every price itself.
     const items = getCart().map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty }));
     const label = submitBtn.innerHTML;

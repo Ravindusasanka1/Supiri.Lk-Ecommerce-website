@@ -77,22 +77,66 @@ function priceCart(products, rawItems) {
  * @returns {Object} The cleaned details (email in lower case).
  * @throws {Error} With a message that is safe to show to the customer.
  */
+// The 25 administrative districts of Sri Lanka. The checkout form offers exactly this list,
+// and the server rejects anything else, so every order has a real district for the courier.
+// (js/app.js keeps a copy for the dropdown; update both together.)
+const SL_DISTRICTS = [
+  'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha', 'Hambantota',
+  'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar', 'Matale',
+  'Matara', 'Monaragala', 'Mullaitivu', 'Nuwara Eliya', 'Polonnaruwa', 'Puttalam', 'Ratnapura',
+  'Trincomalee', 'Vavuniya',
+];
+
+/**
+ * Turns a Sri Lankan phone number into one standard form: +94 followed by 9 digits.
+ * Accepts the ways people normally type it: "077 123 4567", "0771234567", "+94 77 123 4567", "94771234567".
+ * @param {string} raw  Phone number as typed.
+ * @returns {string|null} "+94771234567", or null if it is not a valid Sri Lankan number.
+ */
+function normaliseSriLankanPhone(raw) {
+  const digits = String(raw).replace(/[\s\-()]/g, '');
+  const m = digits.match(/^(?:\+94|94|0)([1-9]\d{8})$/);
+  return m ? '+94' + m[1] : null;
+}
+
+/**
+ * Checks and cleans the delivery details from the checkout form.
+ * This runs on the server because anyone can skip the browser form and send fake data directly.
+ * It cannot prove an address really exists (that would need a paid address-lookup service),
+ * but it blocks junk such as "asdasd", made-up districts, wrong postal codes and foreign numbers.
+ * @param {Object} raw  { name, email, phone, address, address2, city, district, postalCode }
+ * @returns {Object} The cleaned values (phone in +94 form).
+ * @throws {Error} With a message that is safe to show the customer.
+ */
 function validateCustomer(raw) {
-  // Turn any value into a trimmed string, strip dangerous characters and cut it to a maximum length.
-  const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
+  // Turn any value into a trimmed string, strip dangerous characters, squeeze repeated spaces and cut it to a maximum length.
+  const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
   const c = {
     name: clean(raw && raw.name, 80),
     email: clean(raw && raw.email, 120).toLowerCase(),
     phone: clean(raw && raw.phone, 20),
     address: clean(raw && raw.address, 200),
+    address2: clean(raw && raw.address2, 200),
     city: clean(raw && raw.city, 60),
+    district: clean(raw && raw.district, 40),
+    postalCode: clean(raw && raw.postalCode, 10),
   };
-  if (c.name.length < 2) throw new Error('Please enter your full name.');
+  // A "full name" means at least two parts made of letters, e.g. "Kamal Perera" or "K. Perera".
+  if (!/^[\p{L}.'-]+(?: [\p{L}.'-]+)+$/u.test(c.name) || !/\p{L}{2}/u.test(c.name)) {
+    throw new Error('Please enter your full name (first name and surname).');
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) throw new Error('Please enter a valid email address.');
-  // Sri Lankan numbers: 9-15 digits, spaces allowed, optional leading + (e.g. 077 123 4567 or +94771234567).
-  if (!/^\+?[0-9 ]{9,15}$/.test(c.phone)) throw new Error('Please enter a valid phone number.');
-  if (c.address.length < 5) throw new Error('Please enter your delivery address.');
-  if (c.city.length < 2) throw new Error('Please enter your city.');
+  c.phone = normaliseSriLankanPhone(c.phone);
+  if (!c.phone) throw new Error('Please enter a valid Sri Lankan phone number, e.g. 077 123 4567.');
+  // A street address needs some letters (a road or place name), and must not be one key repeated ("aaaaaa").
+  if (c.address.length < 5 || !/\p{L}{3}/u.test(c.address) || /^(.)\1+$/.test(c.address.replace(/\s/g, ''))) {
+    throw new Error('Please enter your house number and street, e.g. No. 45, Galle Road.');
+  }
+  // Starts with letters; numbers may follow, because Colombo areas are written like "Colombo 03".
+  if (!/^\p{L}{2}[\p{L}\d .'-]*$/u.test(c.city)) throw new Error('Please enter your city or town, e.g. Kandy or Colombo 03.');
+  if (!SL_DISTRICTS.includes(c.district)) throw new Error('Please choose your district from the list.');
+  // Sri Lankan postal codes are exactly 5 digits (e.g. Colombo 03 = 00300, Kandy = 20000).
+  if (!/^\d{5}$/.test(c.postalCode)) throw new Error('Please enter your 5-digit postal code.');
   return c;
 }
 
@@ -125,4 +169,4 @@ function amountMatchesOrder(amount, currency, order) {
 // Checking the format first stops junk or injection attempts reaching the database query.
 const STRIPE_SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
-module.exports = { priceCart, validateCustomer, amountMatchesOrder, toStripeAmount, STRIPE_SESSION_ID, DELIVERY_FEE };
+module.exports = { priceCart, validateCustomer, normaliseSriLankanPhone, SL_DISTRICTS, amountMatchesOrder, toStripeAmount, STRIPE_SESSION_ID, DELIVERY_FEE };

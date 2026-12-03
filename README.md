@@ -35,4 +35,4 @@ How it stays safe: the server sets every price from the Product collection, an o
 | `POST /api/webhooks/stripe` | Stripe | Signed events that mark orders Paid or Cancelled. Listen for `checkout.session.*` and `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`. |
 | `GET /api/payments` | Admin | Lists Stripe payments for `payments.html`. |
 
-Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }], customer: { name, email, phone, address, city } }`. Prices sent by the browser are ignored.
+Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }], customer: { name, email, phone, address, address2, city, district, postalCode } }` (`address2` is optional; `district` must be one of the 25 Sri Lankan districts, `postalCode` is 5 digits, phone must be a Sri Lankan number). Prices sent by the browser are ignored.

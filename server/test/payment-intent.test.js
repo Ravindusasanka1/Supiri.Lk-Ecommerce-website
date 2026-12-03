@@ -22,7 +22,7 @@ const { intentRouter } = require('../routes/checkout');
 
 // One product in the fake database: Rs. 4,990, 5 in stock.
 const PRODUCTS = [{ legacyId: 1, name: 'Oxford Casual Shirt', price: 4990, stock: 5, sizes: ['M', 'L'], colors: [{ name: 'White' }] }];
-const CUSTOMER = { name: 'Kamal Perera', email: 'kamal@example.com', phone: '0771234567', address: 'No. 45, Galle Road', city: 'Colombo' };
+const CUSTOMER = { name: 'Kamal Perera', email: 'kamal@example.com', phone: '0771234567', address: 'No. 45, Galle Road', city: 'Colombo', district: 'Colombo', postalCode: '00300' };
 
 let server;
 let baseUrl;
