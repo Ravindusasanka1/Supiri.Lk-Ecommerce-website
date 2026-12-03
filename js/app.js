@@ -889,8 +889,9 @@ function loadProductDetail() {
     syncWishlistButtons();
   }
 
-  // Render Shop The Look Section
+  // Render Shop The Look & Related Products Sections
   renderShopTheLook(p);
+  renderRelatedProducts(p);
 }
 
 // Dedicated "Shop The Look" Renderer
