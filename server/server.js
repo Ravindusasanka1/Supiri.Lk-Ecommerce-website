@@ -13,6 +13,7 @@ const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
 const meRouter = require('./routes/me');
 const paymentsRouter = require('./routes/payments');
+const adminsRouter = require('./routes/admins');
 const { router: checkoutRouter, intentRouter, stripeWebhook } = require('./routes/checkout');
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
@@ -69,6 +70,7 @@ app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
+app.use('/api/admins', requireAdmin, adminsRouter);
 // Public: customers create a PaymentIntent (POST /api/payments/create-intent).
 // It must be mounted BEFORE the admin payments router, or requireAdmin would block customers.
 app.use('/api/payments', intentRouter);
