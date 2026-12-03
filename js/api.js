@@ -41,7 +41,7 @@ function safeErrorMessage(err, fallback) {
       headers["Content-Type"] = "application/json";
     }
 
-    const fetchOptions = { method, headers };
+    const fetchOptions = { method, headers, credentials: 'include' };
     if (body !== undefined && body !== null) {
       fetchOptions.body = body;
     }
