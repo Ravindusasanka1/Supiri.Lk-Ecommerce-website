@@ -18,8 +18,8 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 - **Development & Project Management:** Visual Studio Code, Git, GitHub, Jira (Agile/Scrum)
 
 ### 💳 Stripe checkout setup
-1. In `server/.env` set `STRIPE_SECRET_KEY` (a `sk_test_...` key), `FRONTEND_URL` (where the storefront is served, e.g. `http://127.0.0.1:5501`) and `STRIPE_WEBHOOK_SECRET`. Payments stay switched off until all three are set; the rest of the API still runs.
-2. Locally, forward Stripe events and copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`:
+1. In `server/.env` set `STRIPE_SECRET_KEY` (a `sk_test_...` key) and `FRONTEND_URL` (where the storefront is served, e.g. `http://127.0.0.1:5501`, also listed in `CORS_ORIGIN`). Payments stay switched off until both are set; the rest of the API still runs.
+2. Optional in test mode, required with live keys: forward Stripe events and copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`. Without it, the success page confirms the payment by asking Stripe directly.
    `stripe listen --forward-to localhost:5000/api/webhooks/stripe`
 3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 4. Run `npm run test:checkout` in `server/` to check pricing and the payment security rules.

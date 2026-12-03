@@ -137,7 +137,8 @@ router.get('/status', limiter(1, 30), requireStripe, async (req, res) => {
 // POST /api/webhooks/stripe. Mounted with express.raw() BEFORE express.json() in server.js,
 // because the signature is checked against the exact raw body.
 async function stripeWebhook(req, res) {
-  if (!stripe) return res.status(503).json({ error: 'Payments not configured' });
+  // No webhook secret means we cannot check the signature, so we must not trust any message.
+  if (!stripe || !webhookSecret) return res.status(503).json({ error: 'Stripe webhook not configured' });
   let event;
   try {
     event = stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], webhookSecret);

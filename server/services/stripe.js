@@ -24,14 +24,19 @@ const frontendUrl = (process.env.FRONTEND_URL || '').replace(/\/+$/, '');
 
 // Payments stay off (routes answer 503) until every Stripe setting is valid, so teammates
 // without Stripe keys can still run the rest of the API.
+const isLive = /^(sk|rk)_live_/.test(key);
 const problems = [];
 if (!/^(sk|rk)_(test|live)_/.test(key)) problems.push('STRIPE_SECRET_KEY');
-if (!/^whsec_/.test(webhookSecret)) problems.push('STRIPE_WEBHOOK_SECRET');
 if (!/^https?:\/\//.test(frontendUrl)) problems.push('FRONTEND_URL');
-if (/^(sk|rk)_live_/.test(key) && !frontendUrl.startsWith('https://')) problems.push('FRONTEND_URL must be https:// with live keys');
+if (isLive && !frontendUrl.startsWith('https://')) problems.push('FRONTEND_URL must be https:// with live keys');
+// Real (live) money always needs the signed webhook, so a payment is confirmed even if the
+// customer closes the tab. In test mode it is optional, so the team can test locally without
+// the Stripe CLI: the success page then confirms the payment by asking Stripe directly.
+if (isLive && !/^whsec_/.test(webhookSecret)) problems.push('STRIPE_WEBHOOK_SECRET (required with live keys)');
 
 const stripe = problems.length ? null : new Stripe(key);
 if (!stripe) console.warn('Stripe payments disabled. Set in server/.env: ' + problems.join(', '));
+else if (!webhookSecret) console.warn('Stripe test mode without STRIPE_WEBHOOK_SECRET: webhook is off, payments are confirmed by the success page.');
 
 // Stripe events that mean "the customer has paid". 'status-check' is our own name for when
 // the success page asks Stripe directly (used if the webhook arrives late).
