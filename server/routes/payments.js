@@ -12,8 +12,9 @@ const router = express.Router();
 
 router.get('/', async (req, res) => {
   try {
-    // Only orders that went through Stripe checkout (they have a session id).
-    const filter = { stripeSessionId: { $exists: true } };
+    // Only orders paid through Stripe: hosted checkout orders have a session id,
+    // embedded-form (PaymentIntent) orders have an intent id from the start.
+    const filter = { $or: [{ stripeSessionId: { $exists: true } }, { stripePaymentIntentId: { $exists: true } }] };
     if (Order.STATUSES.includes(req.query.status)) filter.status = req.query.status;
     const orders = await Order.find(filter)
       .sort({ createdAt: -1 })

@@ -6,7 +6,7 @@ process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret';
 process.env.FRONTEND_URL = 'http://127.0.0.1:5501';
 
-const { priceCart, validateCustomer, sessionMatchesOrder, STRIPE_SESSION_ID } = require('../utils/checkout');
+const { priceCart, validateCustomer, amountMatchesOrder, STRIPE_SESSION_ID } = require('../utils/checkout');
 const { stripeWebhook } = require('../routes/checkout');
 const { stripe } = require('../services/stripe');
 
@@ -38,9 +38,9 @@ test('validates delivery details', () => {
 });
 
 test('payment must match the order amount and currency', () => {
-  assert.ok(sessionMatchesOrder({ amount_total: 1033000, currency: 'lkr' }, { totalAmount: 10330 }));
-  assert.ok(!sessionMatchesOrder({ amount_total: 100, currency: 'lkr' }, { totalAmount: 10330 }));
-  assert.ok(!sessionMatchesOrder({ amount_total: 1033000, currency: 'usd' }, { totalAmount: 10330 }));
+  assert.ok(amountMatchesOrder(1033000, 'lkr', { totalAmount: 10330 }));
+  assert.ok(!amountMatchesOrder(100, 'lkr', { totalAmount: 10330 }));
+  assert.ok(!amountMatchesOrder(1033000, 'usd', { totalAmount: 10330 }));
 });
 
 test('session ids must look like Stripe ids', () => {

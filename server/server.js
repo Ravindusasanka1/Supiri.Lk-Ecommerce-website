@@ -13,7 +13,7 @@ const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
 const meRouter = require('./routes/me');
 const paymentsRouter = require('./routes/payments');
-const { router: checkoutRouter, stripeWebhook } = require('./routes/checkout');
+const { router: checkoutRouter, intentRouter, stripeWebhook } = require('./routes/checkout');
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
 const { toPublicError, logServerError } = require('./utils/errors');
@@ -69,6 +69,10 @@ app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
+// Public: customers create a PaymentIntent (POST /api/payments/create-intent).
+// It must be mounted BEFORE the admin payments router, or requireAdmin would block customers.
+app.use('/api/payments', intentRouter);
+// Admin only: list of payments (GET /api/payments).
 app.use('/api/payments', requireAdmin, paymentsRouter);
 // Public: guests can check out. Prices are set by the server, card details stay on Stripe.
 app.use('/api/checkout', checkoutRouter);

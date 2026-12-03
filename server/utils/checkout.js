@@ -97,21 +97,32 @@ function validateCustomer(raw) {
 }
 
 /**
+ * Converts an order total in rupees to the smallest currency unit Stripe uses.
+ * Stripe stores LKR amounts in cents, so Rs. 10,330 becomes 1033000.
+ *
+ * @param {number} rupees  Amount in rupees.
+ * @returns {number} Amount in cents (whole number).
+ */
+function toStripeAmount(rupees) {
+  return Math.round(rupees * 100);
+}
+
+/**
  * Checks that the amount Stripe actually collected equals the order total we calculated.
  * This is an extra safety check before an order is marked as Paid.
+ * Used for both Checkout Sessions (amount_total) and PaymentIntents (amount_received).
  *
- * Stripe stores LKR amounts in cents, so Rs. 10,330 is 1033000.
- *
- * @param {Object} session  Stripe Checkout Session (amount_total, currency).
- * @param {Object} order    Our Order document (totalAmount in rupees).
+ * @param {number} amount    Amount Stripe collected, in cents.
+ * @param {string} currency  Currency Stripe collected, e.g. 'lkr'.
+ * @param {Object} order     Our Order document (totalAmount in rupees).
  * @returns {boolean} true only if both the amount and the currency match.
  */
-function sessionMatchesOrder(session, order) {
-  return session.amount_total === Math.round(order.totalAmount * 100) && session.currency === 'lkr';
+function amountMatchesOrder(amount, currency, order) {
+  return amount === toStripeAmount(order.totalAmount) && currency === 'lkr';
 }
 
 // Format of a Stripe Checkout Session id, e.g. cs_test_a1B2c3...
 // Checking the format first stops junk or injection attempts reaching the database query.
 const STRIPE_SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
-module.exports = { priceCart, validateCustomer, sessionMatchesOrder, STRIPE_SESSION_ID, DELIVERY_FEE };
+module.exports = { priceCart, validateCustomer, amountMatchesOrder, toStripeAmount, STRIPE_SESSION_ID, DELIVERY_FEE };

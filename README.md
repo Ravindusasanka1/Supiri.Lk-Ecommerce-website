@@ -24,4 +24,15 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 4. Run `npm run test:checkout` in `server/` to check pricing and the payment security rules.
 
-How it stays safe: the server sets every price from the Product collection, an order becomes **Paid** only from a signature-checked Stripe webhook whose amount matches the order, and `/api/payments` needs an admin Firebase login.
+How it stays safe: the server sets every price from the Product collection, an order becomes **Paid** only from a signature-checked Stripe webhook whose amount matches the order, and the admin list `GET /api/payments` needs an admin Firebase login.
+
+#### Payment API
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/checkout/session` | Customer | Starts Stripe's hosted payment page. Returns `{ url }`. |
+| `POST /api/payments/create-intent` | Customer | Creates a Stripe PaymentIntent for an embedded card form (Stripe Elements). Returns `{ clientSecret, orderRef, amount, currency }`, with `amount` in cents. |
+| `GET /api/checkout/status?session_id=…` or `?payment_intent=…` | Customer | Returns the order's `{ orderRef, status, totalAmount }`. |
+| `POST /api/webhooks/stripe` | Stripe | Signed events that mark orders Paid or Cancelled. Listen for `checkout.session.*` and `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`. |
+| `GET /api/payments` | Admin | Lists Stripe payments for `payments.html`. |
+
+Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }], customer: { name, email, phone, address, city } }`. Prices sent by the browser are ignored.

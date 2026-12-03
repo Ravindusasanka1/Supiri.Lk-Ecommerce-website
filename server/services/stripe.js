@@ -1,21 +1,29 @@
 /**
- * Stripe service: creates the Stripe client and updates orders when a payment finishes.
+ * Stripe service: creates the Stripe client, creates orders for payments, and updates
+ * orders when Stripe tells us a payment has finished.
  *
- * How the payment flow works:
- *   1. routes/checkout.js creates a Pending order and a Stripe Checkout Session.
- *   2. The customer types the card on Stripe's own page (checkout.stripe.com).
- *      Stripe checks the card brand (Visa/Mastercard) and the expiry date there.
- *   3. Stripe tells us the result through the webhook, and syncOrderWithSession() below
- *      marks the order Paid or Cancelled.
+ * The server supports two ways of paying (both use the same order and webhook logic):
+ *
+ *   A. Stripe Checkout (hosted page) - POST /api/checkout/session
+ *      The customer is sent to checkout.stripe.com and types the card there.
+ *
+ *   B. PaymentIntent (embedded form) - POST /api/payments/create-intent
+ *      The server returns a client secret. The website shows Stripe's card form
+ *      (Stripe Elements) inside our page and confirms the payment with that secret.
+ *
+ * In both cases Stripe tells us the result through the webhook, and the sync functions
+ * below mark the order Paid or Cancelled.
  *
  * SECURITY: this server never sees or stores card numbers, expiry dates or CVCs.
- * It only stores Stripe reference ids (session id, payment intent id).
+ * Stripe detects the card brand (Visa/Mastercard) and checks the expiry date itself.
+ * We only store Stripe reference ids (session id, payment intent id).
  */
+const crypto = require('crypto');
 const Stripe = require('stripe');
 const Order = require('../models/Order');
 const Customer = require('../models/Customer');
 const Product = require('../models/Product');
-const { sessionMatchesOrder } = require('../utils/checkout');
+const { priceCart, validateCustomer, amountMatchesOrder } = require('../utils/checkout');
 
 // Secret settings are read from server/.env (never hard-coded or committed to Git).
 const key = process.env.STRIPE_SECRET_KEY || '';
@@ -38,17 +46,113 @@ const stripe = problems.length ? null : new Stripe(key);
 if (!stripe) console.warn('Stripe payments disabled. Set in server/.env: ' + problems.join(', '));
 else if (!webhookSecret) console.warn('Stripe test mode without STRIPE_WEBHOOK_SECRET: webhook is off, payments are confirmed by the success page.');
 
-// Stripe events that mean "the customer has paid". 'status-check' is our own name for when
-// the success page asks Stripe directly (used if the webhook arrives late).
-const PAID_EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'status-check'];
-// Stripe events that mean "this payment will not happen" (customer left, or the bank declined later).
-const FAILED_EVENTS = ['checkout.session.expired', 'checkout.session.async_payment_failed'];
+// Marks orders created for the embedded PaymentIntent flow (B), so the webhook can tell them
+// apart from the PaymentIntents that Stripe Checkout (A) creates in the background.
+const INTENT_FLOW = 'payment_intent';
 
 /**
- * Updates our order to match what Stripe says about its Checkout Session.
+ * Reads and checks the customer's checkout request (used by both payment flows).
  *
- * It is safe to call this more than once for the same session (Stripe can send the same
- * webhook twice), because an order only moves out of Pending one time.
+ * @param {Object} body  Request body: { items: [{ id, size, color, qty }], customer: {...} }.
+ * @returns {Promise<{priced: Object, customer: Object}>} Server-side prices and cleaned details.
+ * @throws {Error} A plain Error (name 'Error') means bad customer input -> answer 400.
+ *                 Any other error (e.g. a MongoDB error) is a server problem.
+ */
+async function readCheckoutRequest(body) {
+  const customer = validateCustomer(body && body.customer);
+  // Load only the products in the cart. Their prices are the ones we charge.
+  const ids = (Array.isArray(body && body.items) ? body.items : []).map((i) => Number(i && i.id));
+  const products = await Product.find({ legacyId: { $in: ids.filter(Number.isInteger) } }).lean();
+  const priced = priceCart(products, body && body.items);
+  return { priced, customer };
+}
+
+/**
+ * Saves a new Pending order before the customer pays.
+ * The order stays Pending until Stripe confirms the payment through the webhook.
+ *
+ * @param {Object} priced    Output of priceCart (items, subtotal, deliveryFee, totalAmount).
+ * @param {Object} customer  Output of validateCustomer.
+ * @returns {Promise<Object>} The new Order document.
+ */
+async function createPendingOrder(priced, customer) {
+  // Find the customer by email, or create them the first time they order.
+  const dbCustomer = await Customer.findOneAndUpdate(
+    { email: customer.email },
+    { $setOnInsert: { email: customer.email, name: customer.name, phone: customer.phone } },
+    { new: true, upsert: true }
+  );
+  return Order.create({
+    // Random reference (e.g. SUP-9F3A1C2B) so order numbers cannot be guessed.
+    orderRef: 'SUP-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+    customer: dbCustomer._id,
+    customerName: customer.name,
+    customerEmail: customer.email,
+    customerPhone: customer.phone,
+    shippingAddress: { line1: customer.address, city: customer.city },
+    ...priced,
+    status: 'Pending',
+    paymentMethod: 'Card',
+    statusHistory: [{ status: 'Pending' }],
+  });
+}
+
+/**
+ * Moves an order from Pending to Paid, exactly once.
+ *
+ * Stripe can send the same event more than once, so the update only matches while the
+ * order is still Pending. The second call finds nothing and does nothing.
+ *
+ * @param {Object} order            The order to mark as Paid.
+ * @param {string} paymentIntentId  Stripe PaymentIntent id (pi_...), kept as the payment reference.
+ * @returns {Promise<Object|null>} The updated order, or null if it was not Pending any more.
+ */
+async function markOrderPaid(order, paymentIntentId) {
+  const paid = await Order.findOneAndUpdate(
+    { _id: order._id, status: 'Pending' },
+    {
+      status: 'Paid',
+      paidAt: new Date(),
+      stripePaymentIntentId: String(paymentIntentId || ''),
+      $push: { statusHistory: { status: 'Paid', changedAt: new Date() } },
+    },
+    { new: true }
+  );
+  if (paid) await afterPaid(paid);
+  return paid;
+}
+
+/**
+ * Moves a Pending order to Cancelled (the payment will not happen).
+ *
+ * @param {Object} order   The order to cancel.
+ * @param {string} reason  Short note shown to the admin, e.g. 'expired'.
+ */
+function cancelPendingOrder(order, reason) {
+  return Order.findOneAndUpdate(
+    { _id: order._id, status: 'Pending' },
+    { status: 'Cancelled', cancelledAt: new Date(), paymentIssue: reason, $push: { statusHistory: { status: 'Cancelled', changedAt: new Date() } } },
+    { new: true }
+  );
+}
+
+/**
+ * Records that Stripe collected a different amount than we priced, instead of marking it Paid.
+ * The admin sees this on the Payments page and checks it in the Stripe dashboard.
+ */
+function flagAmountMismatch(order, amount, currency) {
+  console.error(`AMOUNT MISMATCH on ${order.orderRef}: expected ${Math.round(order.totalAmount * 100)} lkr, got ${amount} ${currency}`);
+  return Order.findByIdAndUpdate(order._id, { paymentIssue: 'Amount mismatch - check the Stripe dashboard' }, { new: true });
+}
+
+// Checkout Session events that mean "the customer has paid". 'status-check' is our own name for
+// when the success page asks Stripe directly (used if the webhook arrives late).
+const SESSION_PAID = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'status-check'];
+// Checkout Session events that mean "this payment will not happen".
+const SESSION_FAILED = ['checkout.session.expired', 'checkout.session.async_payment_failed'];
+
+/**
+ * Flow A: updates our order to match what Stripe says about its Checkout Session.
  *
  * @param {Object} session  Stripe Checkout Session (from the webhook or from Stripe's API).
  * @param {string} source   The webhook event type, or 'status-check'.
@@ -62,35 +166,46 @@ async function syncOrderWithSession(session, source) {
   // The session must be the exact one we created for this order, otherwise ignore it.
   if (!order || order.stripeSessionId !== session.id) return null;
 
-  if (session.payment_status === 'paid' && PAID_EVENTS.includes(source)) {
+  if (session.payment_status === 'paid' && SESSION_PAID.includes(source)) {
     // Extra safety: never mark an order Paid if Stripe collected a different amount or currency.
-    if (!sessionMatchesOrder(session, order)) {
-      console.error(`AMOUNT MISMATCH on ${order.orderRef}: expected ${order.totalAmount * 100} lkr, got ${session.amount_total} ${session.currency}`);
-      return Order.findByIdAndUpdate(order._id, { paymentIssue: 'Amount mismatch - check the Stripe dashboard' }, { new: true });
+    if (!amountMatchesOrder(session.amount_total, session.currency, order)) {
+      return flagAmountMismatch(order, session.amount_total, session.currency);
     }
-    // Only the first caller moves Pending -> Paid; duplicate webhooks do nothing.
-    const paid = await Order.findOneAndUpdate(
-      { _id: order._id, status: 'Pending' },
-      {
-        status: 'Paid',
-        paidAt: new Date(),
-        stripePaymentIntentId: String(session.payment_intent || ''),
-        $push: { statusHistory: { status: 'Paid', changedAt: new Date() } },
-      },
-      { new: true }
-    );
-    if (paid) await afterPaid(paid);
-    return paid;
+    return markOrderPaid(order, session.payment_intent);
   }
+  if (SESSION_FAILED.includes(source)) return cancelPendingOrder(order, source.split('.').pop());
+  return null;
+}
 
-  // The checkout expired or the payment failed: cancel the order so it is not shipped.
-  if (FAILED_EVENTS.includes(source)) {
-    return Order.findOneAndUpdate(
-      { _id: order._id, status: 'Pending' },
-      { status: 'Cancelled', cancelledAt: new Date(), paymentIssue: source.split('.').pop(), $push: { statusHistory: { status: 'Cancelled', changedAt: new Date() } } },
-      { new: true }
-    );
+/**
+ * Flow B: updates our order to match what Stripe says about a PaymentIntent.
+ *
+ * Note: a failed card attempt does NOT cancel the order, because the customer can try
+ * again with another card on the same PaymentIntent. Only a cancelled intent cancels it.
+ *
+ * @param {Object} intent  Stripe PaymentIntent (from the webhook).
+ * @param {string} type    The webhook event type, e.g. 'payment_intent.succeeded'.
+ * @returns {Promise<Object|null>} The updated order, or null if nothing changed.
+ */
+async function syncOrderWithPaymentIntent(intent, type) {
+  const meta = (intent && intent.metadata) || {};
+  // Ignore PaymentIntents that Stripe Checkout created; flow A handles those through its session events.
+  if (meta.flow !== INTENT_FLOW || !meta.orderId) return null;
+  const order = await Order.findById(meta.orderId).catch(() => null);
+  // The intent must be the exact one we created for this order.
+  if (!order || order.stripePaymentIntentId !== intent.id) return null;
+
+  if (type === 'payment_intent.succeeded' && intent.status === 'succeeded') {
+    if (!amountMatchesOrder(intent.amount_received, intent.currency, order)) {
+      return flagAmountMismatch(order, intent.amount_received, intent.currency);
+    }
+    return markOrderPaid(order, intent.id);
   }
+  if (type === 'payment_intent.payment_failed') {
+    // Keep it Pending (the customer may retry) but tell the admin the last attempt failed.
+    return Order.findOneAndUpdate({ _id: order._id, status: 'Pending' }, { paymentIssue: 'Last card attempt failed' }, { new: true });
+  }
+  if (type === 'payment_intent.canceled') return cancelPendingOrder(order, 'canceled');
   return null;
 }
 
@@ -118,4 +233,13 @@ async function afterPaid(order) {
   );
 }
 
-module.exports = { stripe, webhookSecret, frontendUrl, syncOrderWithSession };
+module.exports = {
+  stripe,
+  webhookSecret,
+  frontendUrl,
+  INTENT_FLOW,
+  readCheckoutRequest,
+  createPendingOrder,
+  syncOrderWithSession,
+  syncOrderWithPaymentIntent,
+};
