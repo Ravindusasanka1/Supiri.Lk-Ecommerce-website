@@ -65,6 +65,12 @@ customer routes need a customer ID token.
 | TC-56 | Shop Pagination | Category + page composition | 1. Open `shop.html?cat=Trousers&page=2` | Shows page 2 when Trousers > 6 items, or clamps to page 1 and keeps `?cat=Trousers` when <= 6 items |
 | TC-57 | Shop Pagination | Error / empty / homepage unaffected | 1. Stop API and open `shop.html`<br>2. Open `index.html` and `product.html` | Error shows `Catalogue unavailable` with no pager; `index.html` and `product.html` render normally with no console errors |
 | TC-58 | Shop Pagination | Mobile layout (375px) | 1. Resize `shop.html` to 375px width with pager visible | Pager wraps cleanly with no horizontal overflow |
+| TC-60 | Related Products | Section visible with 3 cards | 1. Open `product.html?id=1` | `Related Products` section is visible below `Shop the Look` with 3 product cards; id `1` is excluded |
+| TC-61 | Related Products | Same-category ranks first | 1. Open `product.html?id=1` (Shirt) and `product.html?id=3` (Trouser) | `Linen Shirt` appears first for id `1`; `Smart Trouser` appears first for id `3` |
+| TC-62 | Related Products | Cross-category fallback for accessories | 1. Open `product.html?id=7` (Belt) | Shows 3 non-accessory recommendations scored by shared size/price |
+| TC-63 | Related Products | Deterministic order across reloads | 1. Note the 3 card titles and order on `product.html?id=1`<br>2. Reload the page | Exact same 3 cards appear in the exact same order; clicking a card opens its `product.html?id=N` |
+| TC-64 | Related Products | Hidden when no candidates or API fails | 1. Load with only 1 active product or stop API | `#relatedProductsSection` remains hidden (`d-none`) and grid is empty |
+| TC-65 | Related Products | Mobile layout (375px) | 1. Resize `product.html?id=1` to 375px width | Related product cards stack in a single column with zero horizontal overflow |
 
 ## C. Automated suites
 
