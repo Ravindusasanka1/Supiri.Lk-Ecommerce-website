@@ -990,16 +990,29 @@ function setupAuthModal() {
 // This site never sees, sends or stores card numbers, expiry dates or CVCs.
 const PAYMENT_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
 
+/**
+ * Makes text safe to put inside HTML, so a product name or customer name
+ * containing <script> is shown as text instead of running as code (prevents XSS).
+ */
 function escapeHtml(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/**
+ * Works out subtotal, delivery and total for the checkout summary.
+ * This is only for display: the server calculates the real amount that is charged.
+ */
 function cartTotals(cart) {
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
   const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
   return { subtotal, delivery, total: subtotal + delivery };
 }
 
+/**
+ * Adds the checkout pop-up (delivery details + order summary) to the page once.
+ * It has no card fields on purpose: the card is typed on Stripe's page,
+ * where Stripe detects Visa/Mastercard and checks the expiry date and CVC.
+ */
 function ensureCheckoutModalHTML() {
   if (document.getElementById('stripeCheckoutModal')) return;
   const user = getCurrentUser() || {};
@@ -1070,6 +1083,10 @@ function ensureCheckoutModalHTML() {
   document.body.appendChild(wrap.firstElementChild);
 }
 
+/**
+ * Connects the "Proceed to checkout" buttons and the checkout form.
+ * On submit it asks our server to create a Stripe payment page, then sends the customer there.
+ */
 function setupStripeCheckout() {
   if (new URLSearchParams(location.search).get('checkout') === 'cancelled') {
     showToast('Payment cancelled. You have not been charged and your cart is saved.');
@@ -1106,6 +1123,7 @@ function setupStripeCheckout() {
     });
   });
 
+  // Submit: validate the form, send the cart to the server and redirect to Stripe.
   stripeForm.addEventListener('submit', async e => {
     e.preventDefault();
     if (!stripeForm.checkValidity()) {

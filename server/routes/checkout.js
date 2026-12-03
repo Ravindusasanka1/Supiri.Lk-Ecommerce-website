@@ -1,4 +1,13 @@
-// Customer checkout with Stripe Checkout (hosted payment page).
+/**
+ * Checkout routes (user story: "As a Customer, I want to securely checkout and pay via Stripe").
+ *
+ *   POST /api/checkout/session  - start a payment, returns the Stripe payment page URL
+ *   GET  /api/checkout/status   - the success page asks if the payment went through
+ *   POST /api/webhooks/stripe   - Stripe tells us a payment finished (mounted in server.js)
+ *
+ * These routes are public because guests can check out without an account.
+ * They are protected instead by input validation, server-side pricing and rate limits.
+ */
 const crypto = require('crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
@@ -10,6 +19,9 @@ const { stripe, webhookSecret, frontendUrl, syncOrderWithSession } = require('..
 const { toPublicError, logServerError } = require('../utils/errors');
 
 const router = express.Router();
+
+// Creates a rate limiter: at most `limit` requests per IP address in `minutes`.
+// This slows down bots that try to spam orders or guess session ids.
 const limiter = (minutes, limit) => rateLimit({
   windowMs: minutes * 60 * 1000,
   limit,
@@ -18,6 +30,7 @@ const limiter = (minutes, limit) => rateLimit({
   handler: (req, res) => res.status(429).json({ error: 'Too many requests. Please try again later.' }),
 });
 
+// Middleware: answer 503 if Stripe keys are not set in server/.env, instead of crashing.
 function requireStripe(req, res, next) {
   if (!stripe) return res.status(503).json({ error: 'Online payments are not available right now.' });
   return next();
@@ -44,6 +57,7 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
 
   let order;
   try {
+    // Find the customer by email, or create them the first time they order.
     const dbCustomer = await Customer.findOneAndUpdate(
       { email: customer.email },
       { $setOnInsert: { email: customer.email, name: customer.name, phone: customer.phone } },
@@ -62,6 +76,7 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
       statusHistory: [{ status: 'Pending' }],
     });
 
+    // Build the lines shown on Stripe's page. Stripe wants LKR in cents, so we multiply by 100.
     const lineItems = priced.items.map((i) => ({
       quantity: i.qty,
       price_data: { currency: 'lkr', unit_amount: i.price * 100, product_data: { name: `${i.name} (${i.size} / ${i.color})` } },
@@ -71,6 +86,8 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
     }
     const meta = { orderId: String(order._id), orderRef: order.orderRef };
 
+    // Ask Stripe to create the hosted payment page. The session expires after 30 minutes.
+    // The idempotency key makes sure a retried request can never create two payments for one order.
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: lineItems,
@@ -88,6 +105,7 @@ router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
     return res.status(201).json({ url: session.url });
   } catch (err) {
     logServerError('POST /api/checkout/session', err);
+    // Stripe failed, so cancel the order we just created. The customer was not charged.
     if (order) {
       await Order.updateOne({ _id: order._id }, { status: 'Cancelled', cancelledAt: new Date(), paymentIssue: 'Stripe session could not be created' }).catch(() => {});
     }

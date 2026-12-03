@@ -1,4 +1,9 @@
-// GET /api/payments - admin-only list of Stripe card payments (mounted behind requireAdmin).
+/**
+ * GET /api/payments - list of Stripe card payments for the admin Payments page.
+ *
+ * SECURITY: mounted behind requireAdmin in server.js, so only a signed-in Firebase
+ * admin can see customer payment details. Optional ?status=Paid filters the list.
+ */
 const express = require('express');
 const Order = require('../models/Order');
 const { toPublicError, logServerError } = require('../utils/errors');
@@ -7,6 +12,7 @@ const router = express.Router();
 
 router.get('/', async (req, res) => {
   try {
+    // Only orders that went through Stripe checkout (they have a session id).
     const filter = { stripeSessionId: { $exists: true } };
     if (Order.STATUSES.includes(req.query.status)) filter.status = req.query.status;
     const orders = await Order.find(filter)
@@ -14,6 +20,7 @@ router.get('/', async (req, res) => {
       .limit(200)
       .select('orderRef customerName customerEmail customerPhone shippingAddress items totalAmount status paidAt createdAt stripePaymentIntentId paymentIssue')
       .lean();
+    // Tell the browser not to cache payment data on disk.
     res.set('Cache-Control', 'no-store');
     return res.status(200).json(orders);
   } catch (err) {
