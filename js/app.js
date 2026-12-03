@@ -441,10 +441,18 @@ function setupShop() {
   const sizePills = document.querySelectorAll('.size-pill-filter');
   const priceFilter = document.getElementById('priceFilter');
   const countEl = document.getElementById('productCount');
+  const shopPager = document.getElementById('shopPager');
+  const PAGE_SIZE = 6;
+
+  function parsePageParam(raw) {
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+  }
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialSizeParam = urlParams.get('size');
   const initialCatParam = urlParams.get('cat');
+  let currentPage = parsePageParam(urlParams.get('page'));
 
   if (initialCatParam && catFilter) {
     catFilter.value = initialCatParam;
@@ -475,6 +483,19 @@ function setupShop() {
     window.history.replaceState(null, '', nextUrl);
   }
 
+  function syncPageInUrl(page) {
+    if (!window.history || typeof window.history.replaceState !== 'function') return;
+    const params = new URLSearchParams(window.location.search);
+    if (!page || page <= 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(page));
+    }
+    const qs = params.toString();
+    const nextUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+    window.history.replaceState(null, '', nextUrl);
+  }
+
   let activeSize = 'All';
   if (sizePills.length) {
     if (initialSizeParam !== null) {
@@ -493,8 +514,10 @@ function setupShop() {
   sizePills.forEach(pill => {
     pill.addEventListener('click', () => {
       activeSize = pill.dataset.size || 'All';
+      currentPage = 1;
       setActiveSizePill(activeSize);
       syncSizeInUrl(activeSize);
+      if (shopPager) syncPageInUrl(1);
       applyFilters();
     });
   });
@@ -502,6 +525,7 @@ function setupShop() {
   function applyFilters() {
     if (Catalog.error) {
       if (countEl) countEl.textContent = 'Catalogue unavailable';
+      if (shopPager) shopPager.textContent = '';
       grid.innerHTML = renderCatalogErrorHtml();
       return;
     }
