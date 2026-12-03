@@ -4,22 +4,7 @@ const router = express.Router();
 const firebase = require('../firebase');
 const setAdmin = require('../scripts/set-admin');
 
-// Bootstrap: Create first admin account (public, only works if no admins exist).
-router.post('/bootstrap', async (req, res) => {
-  const { uid, email } = req.body;
-  if (!uid || !email) return res.status(400).json({ error: 'uid and email required' });
-  try {
-    const listUsers = await firebase.auth.listUsers();
-    const hasAdmins = listUsers.users.some(u => u.customClaims?.admin === true);
-    if (hasAdmins) {
-      return res.status(403).json({ error: 'An admin already exists' });
-    }
-    await firebase.auth.setCustomUserClaims(uid, { admin: true });
-    res.json({ ok: true, message: 'First admin created' });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
+// Bootstrap endpoint moved to server.js as a public route (outside this protected router).
 
 // Get all admins (EER-86: protected route).
 router.get('/', async (req, res) => {

@@ -70,6 +70,24 @@ app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
+// Public: bootstrap first admin (create separate router without requireAdmin middleware).
+const firebase = require('./firebase');
+const bootstrapRouter = require('express').Router();
+bootstrapRouter.post('/bootstrap', async (req, res) => {
+  const { uid, email } = req.body;
+  if (!uid || !email) return res.status(400).json({ error: 'uid and email required' });
+  try {
+    const listUsers = await firebase.auth.listUsers();
+    const hasAdmins = listUsers.users.some(u => u.customClaims?.admin === true);
+    if (hasAdmins) return res.status(403).json({ error: 'An admin already exists' });
+    await firebase.auth.setCustomUserClaims(uid, { admin: true });
+    res.json({ ok: true, message: 'First admin created' });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+app.use('/api/admins', bootstrapRouter);
+// Protected: admin management (get/post/delete).
 app.use('/api/admins', requireAdmin, adminsRouter);
 // Public: customers create a PaymentIntent (POST /api/payments/create-intent).
 // It must be mounted BEFORE the admin payments router, or requireAdmin would block customers.
