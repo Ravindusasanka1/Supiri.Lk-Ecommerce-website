@@ -76,9 +76,10 @@ async function readCheckoutRequest(body) {
  *
  * @param {Object} priced    Output of priceCart (items, subtotal, deliveryFee, totalAmount).
  * @param {Object} customer  Output of validateCustomer.
+ * @param {string} [paymentMethod] Payment method ('Card', 'Cash on Delivery', 'Bank Transfer'). Defaults to 'Card'.
  * @returns {Promise<Object>} The new Order document.
  */
-async function createPendingOrder(priced, customer) {
+async function createPendingOrder(priced, customer, paymentMethod = 'Card') {
   // Find the customer by email, or create them the first time they order.
   const dbCustomer = await Customer.findOneAndUpdate(
     { email: customer.email },
@@ -101,7 +102,7 @@ async function createPendingOrder(priced, customer) {
     },
     ...priced,
     status: 'Pending',
-    paymentMethod: 'Card',
+    paymentMethod,
     statusHistory: [{ status: 'Pending' }],
   });
 }
