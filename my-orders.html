@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Orders — Supiri.Lk</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <!-- Minimal Navigation Bar -->
+  <nav class="navbar sticky-top">
+    <div class="container py-3">
+      <a class="navbar-brand brand" href="index.html">
+        SUPIRI.LK
+        <small>GENTS COLLECTION</small>
+      </a>
+      <div class="d-flex align-items-center gap-2 gap-md-3 flex-wrap">
+        <a class="small text-uppercase fw-semibold tracking-wider text-dark d-none d-sm-inline" href="shop.html">
+          Continue shopping <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+        <a href="account.html" class="nav-action-btn d-inline-flex align-items-center gap-1" aria-label="My Account">
+          <i class="bi bi-person-vcard"></i> Account
+        </a>
+        <a href="wishlist.html" class="nav-action-btn d-inline-flex align-items-center gap-1" aria-label="Wishlist">
+          <i class="bi bi-heart"></i> Wishlist <span class="wishlist-count cart-count-badge d-none">0</span>
+        </a>
+        <a href="cart.html" class="nav-action-btn d-inline-flex align-items-center gap-1" aria-label="Cart">
+          <i class="bi bi-bag"></i> Cart <span class="cart-count cart-count-badge">0</span>
+        </a>
+        <a href="#" class="nav-action-btn auth-user-btn ms-md-2 d-none d-md-inline-block" data-bs-toggle="modal"
+          data-bs-target="#authModal">
+          <i class="bi bi-person me-1"></i> Login
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Orders Main View -->
+  <main class="py-5">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4 mb-lg-5">
+        <div>
+          <div class="section-label mb-1">ORDER HISTORY</div>
+          <h1 class="display-5 serif mb-0">My Orders</h1>
+        </div>
+        <a href="account.html" class="btn btn-outline-custom btn-sm px-3">
+          <i class="bi bi-arrow-left me-1"></i> Back to Account
+        </a>
+      </div>
+
+      <!-- Signed-out Prompt -->
+      <div id="ordersSignedOut" class="border bg-white p-4 p-md-5 text-center">
+        <i class="bi bi-person-lock display-4 text-muted mb-3 d-block"></i>
+        <h3 class="serif mb-2">Please log in to see your orders</h3>
+        <p class="small text-secondary mb-4">Sign in with your Supiri.Lk account to track your recent and past orders.</p>
+        <button type="button" class="btn btn-dark-custom px-5 py-3" data-bs-toggle="modal" data-bs-target="#authModal">
+          Log In / Register
+        </button>
+      </div>
+
+      <!-- Unverified Email Notice -->
+      <div id="ordersUnverified" class="alert alert-warning d-none" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        Please verify your email using the link we sent you to view your orders.
+        <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" id="ordersResendVerifyBtn">Send the link again</button>
+      </div>
+
+      <!-- Loading State -->
+      <div id="ordersLoading" class="border bg-white p-5 text-center d-none">
+        <div class="spinner-border text-dark mb-3" role="status"><span class="visually-hidden">Loading...</span></div>
+        <p class="small text-secondary mb-0">Loading your orders…</p>
+      </div>
+
+      <!-- Error State -->
+      <div id="ordersError" class="alert alert-danger d-none" role="alert">
+        <span id="ordersErrorText">Your orders could not be loaded right now.</span>
+        <button type="button" class="btn btn-sm btn-outline-danger ms-3" id="ordersRetryBtn">Retry</button>
+      </div>
+
+      <!-- Verified Customer Orders -->
+      <div id="ordersContent" class="d-none">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2 flex-wrap" id="orderStatusFilters" role="group" aria-label="Filter orders by status">
+            <button type="button" class="size-pill-filter active" data-status="All" aria-pressed="true">All</button>
+            <button type="button" class="size-pill-filter" data-status="Pending" aria-pressed="false">Pending</button>
+            <button type="button" class="size-pill-filter" data-status="Paid" aria-pressed="false">Paid</button>
+            <button type="button" class="size-pill-filter" data-status="Shipped" aria-pressed="false">Shipped</button>
+            <button type="button" class="size-pill-filter" data-status="Delivered" aria-pressed="false">Delivered</button>
+            <button type="button" class="size-pill-filter" data-status="Cancelled" aria-pressed="false">Cancelled</button>
+          </div>
+          <span class="small text-secondary" id="ordersCountLabel"></span>
+        </div>
+
+        <div id="ordersList"></div>
+
+        <div class="text-center mt-4 d-none" id="ordersLoadMoreWrap">
+          <button type="button" class="btn btn-outline-custom btn-sm px-4 py-2" id="ordersLoadMoreBtn">Load more orders</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-0">
+    <div class="container py-5">
+      <div class="row g-5">
+        <div class="col-md-5">
+          <div class="brand text-white">
+            <span class="brand-main">SUPIRI</span><span class="brand-dot">.LK</span>
+            <small class="text-white-50">GENTS COLLECTION</small>
+          </div>
+          <p class="small text-white-50 mt-3" style="max-width: 360px;">Modern menswear, thoughtfully curated for
+            everyday confidence in Sri Lanka.</p>
+        </div>
+        <div class="col-6 col-md-2">
+          <h6 class="text-uppercase tracking-wider small text-gold fw-bold mb-3">Shop</h6>
+          <a class="footer-link" href="shop.html">New Arrivals</a>
+          <a class="footer-link" href="shop.html?cat=Shirts">Shirts</a>
+          <a class="footer-link" href="shop.html?cat=T-Shirts">T-Shirts</a>
+          <a class="footer-link" href="shop.html?cat=Trousers">Trousers</a>
+        </div>
+        <div class="col-6 col-md-2">
+          <h6 class="text-uppercase tracking-wider small text-gold fw-bold mb-3">Help &amp; Support</h6>
+          <a class="footer-link" href="size-finder.html">Smart Size Guide</a>
+          <a class="footer-link" href="#" data-bs-toggle="modal" data-bs-target="#faqModal">FAQs</a>
+          <a class="footer-link" href="#" data-open-contact>Contact Us</a>
+        </div>
+        <div class="col-md-3">
+          <h6 class="text-uppercase tracking-wider small text-gold fw-bold mb-3">Follow Along</h6>
+          <div class="d-flex gap-3 fs-5 mt-2">
+            <a href="#" class="text-white-50 text-white-hover" aria-label="Instagram"><i
+                class="bi bi-instagram"></i></a>
+            <a href="#" class="text-white-50 text-white-hover" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" class="text-white-50 text-white-hover" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+          </div>
+        </div>
+      </div>
+      <div
+        class="border-top border-secondary mt-5 pt-4 small text-white-50 d-flex justify-content-between flex-wrap gap-2">
+        <div class="footer-copyright">© 2026 Supiri.Lk Gents Collection. All rights reserved.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Customer Authentication Modal -->
+  <div class="modal fade" id="authModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 rounded-0 shadow-lg">
+        <div class="modal-header border-0 pb-0">
+          <ul class="nav nav-tabs border-0 w-100" role="tablist">
+            <li class="nav-item flex-fill text-center">
+              <button class="auth-tab-btn active w-100" data-bs-toggle="tab" data-bs-target="#loginTab">Log In</button>
+            </li>
+            <li class="nav-item flex-fill text-center">
+              <button class="auth-tab-btn w-100" data-bs-toggle="tab" data-bs-target="#registerTab">Register</button>
+            </li>
+          </ul>
+          <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4 p-md-5">
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="loginTab">
+              <form id="loginForm">
+                <div class="mb-3">
+                  <label class="form-label small text-uppercase fw-bold">Email Address</label>
+                  <input id="loginEmail" type="email" class="form-control rounded-0" placeholder="name@example.com"
+                    required>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label small text-uppercase fw-bold">Password</label>
+                  <input type="password" class="form-control rounded-0" placeholder="••••••••" required>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                  <div class="form-check">
+                    <input class="form-check-input rounded-0" type="checkbox" id="rememberMe" checked>
+                    <label class="form-check-label small" for="rememberMe">Remember me</label>
+                  </div>
+                  <a href="#" class="small text-muted text-underline">Forgot password?</a>
+                </div>
+                <button type="submit" class="btn btn-dark-custom w-100 py-3">Log In</button>
+              </form>
+            </div>
+            <div class="tab-pane fade" id="registerTab">
+              <form id="registerForm">
+                <div class="mb-3">
+                  <label class="form-label small text-uppercase fw-bold">Full Name</label>
+                  <input id="regName" type="text" class="form-control rounded-0" placeholder="Kamal Perera" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-uppercase fw-bold">Email Address</label>
+                  <input id="regEmail" type="email" class="form-control rounded-0" placeholder="kamal@example.com"
+                    required>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label small text-uppercase fw-bold">Password</label>
+                  <input type="password" class="form-control rounded-0" placeholder="Create a strong password" required>
+                </div>
+                <button type="submit" class="btn btn-gold w-100 py-3">Create Account</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification alerts -->
+  <div class="modal fade" id="notificationsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content supiri-modal">
+        <div class="modal-header border-0">
+          <div>
+            <div class="section-label mb-1">UPDATES</div>
+            <h5 class="serif mb-0">Notifications</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-0">
+          <div class="notification-empty"><i class="bi bi-bell fs-2"></i>
+            <p class="mb-0 mt-3">You’re all caught up.</p><small>No new notifications right now.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Us -->
+  <button class="contact-tab" type="button" data-open-contact aria-label="Get in touch" title="Get in touch"><i
+      class="bi bi-chat-dots"></i><span class="contact-tooltip">Get in touch</span></button>
+  <div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content supiri-modal contact-modal">
+        <div class="modal-header border-0">
+          <div>
+            <div class="section-label mb-1">WE’RE HERE TO HELP</div>
+            <h5 class="serif mb-0">Contact Us</h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-0">
+          <p class="text-secondary">Have a question about an order, product, or size? Send us a message and our team
+            will get back to you.</p>
+          <form id="contactForm">
+            <div class="mb-3"><label class="form-label small text-uppercase fw-bold">Name</label><input
+                class="form-control" required placeholder="Your name"></div>
+            <div class="mb-3"><label class="form-label small text-uppercase fw-bold">Email</label><input type="email"
+                class="form-control" required placeholder="you@example.com"></div>
+            <div class="mb-3"><label class="form-label small text-uppercase fw-bold">Message</label><textarea
+                class="form-control" rows="4" required placeholder="How can we help?"></textarea></div>
+            <button class="btn btn-gold w-100" type="submit">Send Message <i
+                class="bi bi-arrow-right ms-2"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQs -->
+  <div class="modal fade" id="faqModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content supiri-modal">
+        <div class="modal-header border-0">
+          <div>
+            <div class="section-label mb-1">HELP &amp; SUPPORT</div>
+            <h5 class="serif mb-0">FAQs</h5>
+          </div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-0">
+          <div class="accordion accordion-flush" id="faqAccordion">
+            <div class="accordion-item">
+              <h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse"
+                  data-bs-target="#faq1">How do I choose my size?</button></h2>
+              <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-secondary">Use our Smart Size Guide for a quick recommendation based on
+                  your measurements.</div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse"
+                  data-bs-target="#faq2">How can I track my order?</button></h2>
+              <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-secondary">Your order updates will be shared through the contact details
+                  provided at checkout.</div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h2 class="accordion-header"><button class="accordion-button collapsed" data-bs-toggle="collapse"
+                  data-bs-target="#faq3">Can I contact Supiri.LK?</button></h2>
+              <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                <div class="accordion-body text-secondary">Yes. Use the Contact Us tab on the left side of the page to
+                  send a message.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/customer-auth.js"></script>
+  <script src="js/my-orders.js"></script>
+</body>
+
+</html>

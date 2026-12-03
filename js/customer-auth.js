@@ -4,6 +4,123 @@
 
 const AUTH_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
 
+function orderStatusBadgeClass(status) {
+  const map = {
+    Pending: 'bg-warning text-dark',
+    Paid: 'bg-success',
+    Shipped: 'bg-primary',
+    Delivered: 'bg-success-subtle text-success-emphasis border',
+    Cancelled: 'bg-danger-subtle text-danger-emphasis border',
+  };
+  return map[status] || 'bg-secondary';
+}
+
+/** Fetches the signed-in customer's orders. The server scopes results from the Firebase token. */
+async function fetchCustomerOrders(user) {
+  if (!user) return [];
+  const res = await fetch(`${AUTH_API}/api/customers/me/orders`, {
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  });
+  if (res.status === 404) return [];
+  if (!res.ok) {
+    const err = new Error('Your orders could not be loaded right now.');
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Renders customer orders into `container`.
+ * Default `compact` variant powers the #authModal and account.html summary card;
+ * `full` variant renders the responsive table/cards for my-orders.html.
+ */
+function renderCustomerOrders(orders, container, options = {}) {
+  if (!container) return;
+  const list = Array.isArray(orders) ? orders : [];
+  const variant = options.variant || 'compact';
+
+  if (variant !== 'full') {
+    container.innerHTML = list.length
+      ? list.map((o) => `<div class="d-flex justify-content-between border-bottom py-2"><span>${escapeHtml(o.orderRef)}<br><span class="text-secondary">${escapeHtml(o.date)}</span></span><span class="text-end">Rs. ${Number(o.amount).toLocaleString('en-LK')}<br><span class="text-secondary">${escapeHtml(o.status)}</span></span></div>`).join('')
+      : (options.emptyText || 'No orders yet.');
+    return;
+  }
+
+  if (!list.length) {
+    if (options.filtered) {
+      container.innerHTML = `
+        <div class="border bg-white p-5 text-center">
+          <i class="bi bi-funnel display-5 text-muted mb-3 d-block"></i>
+          <h5 class="serif mb-2">No orders with this status</h5>
+          <p class="small text-secondary mb-0">Try choosing a different status filter above.</p>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="border bg-white p-5 text-center">
+          <i class="bi bi-bag-check display-4 text-muted mb-3 d-block"></i>
+          <h4 class="serif mb-2">You haven't placed any orders yet.</h4>
+          <p class="small text-secondary mb-4">When you complete a purchase, your orders and delivery status will appear here.</p>
+          <a href="shop.html" class="btn btn-dark-custom btn-sm px-4 py-2">Start shopping</a>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  const tableHtml = `
+    <div class="table-responsive border bg-white d-none d-md-block">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase tracking-wider">
+            <th class="py-3 ps-4">Order</th>
+            <th class="py-3">Date</th>
+            <th class="py-3">Total</th>
+            <th class="py-3 pe-4 text-end">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map((o) => `
+            <tr>
+              <td class="ps-4 fw-semibold font-monospace">${escapeHtml(o.orderRef)}</td>
+              <td class="text-secondary">${escapeHtml(o.date)}</td>
+              <td class="fw-semibold">Rs. ${Number(o.amount).toLocaleString('en-LK')}</td>
+              <td class="pe-4 text-end">
+                <span class="badge ${orderStatusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  const cardsHtml = `
+    <div class="d-md-none d-flex flex-column gap-3">
+      ${list.map((o) => `
+        <div class="border bg-white p-3">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="fw-semibold font-monospace">${escapeHtml(o.orderRef)}</span>
+            <span class="badge ${orderStatusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center small">
+            <span class="text-secondary">${escapeHtml(o.date)}</span>
+            <span class="fw-semibold text-dark">Rs. ${Number(o.amount).toLocaleString('en-LK')}</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  container.innerHTML = tableHtml + cardsHtml;
+}
+
+window.fetchCustomerOrders = fetchCustomerOrders;
+window.renderCustomerOrders = renderCustomerOrders;
+window.orderStatusBadgeClass = orderStatusBadgeClass;
+
 /** Returns a message if the password is too weak, otherwise an empty string. */
 function passwordProblem(password) {
   if (password.length < 8) return 'Use at least 8 characters for your password.';
@@ -57,7 +174,10 @@ function setupCustomerAuth() {
       </div>
       <h6 class="text-uppercase small fw-bold" id="ordersTitle">My orders</h6>
       <div id="myOrders" class="small mb-4"></div>
-      <a href="account.html" class="btn btn-outline-custom w-100 py-2 mb-2" id="viewMyAccountLink">View My Account</a>
+      <div class="d-flex gap-2 mb-2">
+        <a href="account.html" class="btn btn-outline-custom flex-fill py-2" id="viewMyAccountLink">View My Account</a>
+        <a href="my-orders.html" class="btn btn-outline-custom flex-fill py-2" id="viewMyOrdersLink">My Orders</a>
+      </div>
       <button type="button" class="btn btn-dark-custom w-100 py-3" id="logoutBtn">Log Out</button>
     </div>`);
   const el = (id) => document.getElementById(id);
@@ -149,20 +269,13 @@ function setupCustomerAuth() {
   }));
 
   /** Loads the signed-in customer's orders. The server decides whose orders from the Firebase token. */
-  async function loadMyOrders(user, targetEl) {
+  async function loadMyOrders(user, targetEl, options) {
     const list = targetEl || el('myOrders');
     if (!list) return [];
     list.textContent = 'Loading…';
     try {
-      const res = await fetch(`${AUTH_API}/api/customers/me/orders`, {
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-      });
-      if (res.status === 404) { list.textContent = 'No orders yet.'; return []; }
-      if (!res.ok) throw new Error('request failed');
-      const orders = await res.json();
-      list.innerHTML = orders.length
-        ? orders.map((o) => `<div class="d-flex justify-content-between border-bottom py-2"><span>${escapeHtml(o.orderRef)}<br><span class="text-secondary">${escapeHtml(o.date)}</span></span><span class="text-end">Rs. ${Number(o.amount).toLocaleString('en-LK')}<br><span class="text-secondary">${escapeHtml(o.status)}</span></span></div>`).join('')
-        : 'No orders yet.';
+      const orders = await fetchCustomerOrders(user);
+      renderCustomerOrders(orders, list, options);
       return orders;
     } catch (err) {
       list.textContent = 'Your orders could not be loaded right now.';
