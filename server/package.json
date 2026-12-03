@@ -10,6 +10,8 @@
     "start": "node server.js",
     "seed": "node seed.js",
     "verify:errors": "node scripts/verify-errors.js",
+    "test:auth": "node --test test/auth.test.js",
+    "set-admin": "node scripts/set-admin.js",
     "test:checkout": "node --test test/checkout.test.js test/payment-intent.test.js"
   },
   "dependencies": {

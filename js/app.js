@@ -909,82 +909,6 @@ function setupSmartSizeFinder() {
   });
 }
 
-// User Customer Auth System
-function getCurrentUser() {
-  try {
-    return JSON.parse(localStorage.getItem('supiriCustomerUser') || 'null');
-  } catch (e) {
-    return null;
-  }
-}
-
-function setCurrentUser(user) {
-  if (user) {
-    localStorage.setItem('supiriCustomerUser', JSON.stringify(user));
-  } else {
-    localStorage.removeItem('supiriCustomerUser');
-  }
-  updateAuthUI();
-}
-
-function updateAuthUI() {
-  const user = getCurrentUser();
-  document.querySelectorAll('.auth-user-btn').forEach(btn => {
-    if (user) {
-      btn.innerHTML = `<i class="bi bi-person-check text-gold me-1"></i> ${user.name || 'Account'}`;
-      btn.onclick = (e) => {
-        e.preventDefault();
-        if (confirm(`Logged in as ${user.email}. Do you want to log out?`)) {
-          setCurrentUser(null);
-          showToast('You have been logged out.');
-        }
-      };
-    } else {
-      btn.innerHTML = `<i class="bi bi-person me-1"></i> Login`;
-      btn.onclick = (e) => {
-        e.preventDefault();
-        const authModal = document.getElementById('authModal');
-        if (authModal && window.bootstrap) {
-          const modal = bootstrap.Modal.getInstance(authModal) || new bootstrap.Modal(authModal);
-          modal.show();
-        }
-      };
-    }
-  });
-}
-
-function setupAuthModal() {
-  const loginForm = document.getElementById('loginForm');
-  const registerForm = document.getElementById('registerForm');
-
-  loginForm?.addEventListener('submit', e => {
-    e.preventDefault();
-    const email = document.getElementById('loginEmail')?.value || 'kamal@example.com';
-    const user = { name: email.split('@')[0].toUpperCase(), email };
-    setCurrentUser(user);
-    showToast(`Welcome back, ${user.name}!`);
-
-    const authModalEl = document.getElementById('authModal');
-    if (authModalEl && window.bootstrap) {
-      bootstrap.Modal.getInstance(authModalEl)?.hide();
-    }
-  });
-
-  registerForm?.addEventListener('submit', e => {
-    e.preventDefault();
-    const name = document.getElementById('regName')?.value || 'Customer';
-    const email = document.getElementById('regEmail')?.value || 'customer@example.com';
-    const user = { name, email };
-    setCurrentUser(user);
-    showToast(`Account created successfully! Welcome ${name}.`);
-
-    const authModalEl = document.getElementById('authModal');
-    if (authModalEl && window.bootstrap) {
-      bootstrap.Modal.getInstance(authModalEl)?.hide();
-    }
-  });
-}
-
 // Stripe Payment Modal & Checkout Handler
 // Card details are entered ONLY on Stripe's hosted checkout page (checkout.stripe.com).
 // This site never sees, sends or stores card numbers, expiry dates or CVCs.
@@ -1050,7 +974,8 @@ function checkDeliveryDetails(form) {
  */
 function ensureCheckoutModalHTML() {
   if (document.getElementById('stripeCheckoutModal')) return;
-  const user = getCurrentUser() || {};
+  // Prefill name and email for a signed-in customer (pages without Firebase just get empty boxes).
+  const user = window.firebase?.auth?.().currentUser || {};
   const wrap = document.createElement('div');
   wrap.innerHTML = `
   <div class="modal fade" id="stripeCheckoutModal" tabindex="-1" aria-labelledby="stripeCheckoutTitle" aria-hidden="true">
@@ -1070,7 +995,7 @@ function ensureCheckoutModalHTML() {
                 <h6 class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">1. Delivery Details</h6>
                 <div class="mb-3">
                   <label class="form-label small text-muted mb-1" for="coName">Full Name</label>
-                  <input id="coName" name="name" type="text" class="form-control stripe-input" placeholder="Kamal Perera" autocomplete="name" minlength="2" maxlength="80" required value="${escapeHtml(user.name && user.name !== user.name.toUpperCase() ? user.name : '')}">
+                  <input id="coName" name="name" type="text" class="form-control stripe-input" placeholder="Kamal Perera" autocomplete="name" minlength="2" maxlength="80" required value="${escapeHtml(user.displayName || '')}">
                 </div>
                 <div class="mb-3">
                   <label class="form-label small text-muted mb-1" for="coEmail">Email (for your receipt)</label>
@@ -1485,8 +1410,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setupShop();
   loadProductDetail();
   setupSmartSizeFinder();
-  setupAuthModal();
-  updateAuthUI();
   setupStripeCheckout();
   setupCheckoutSuccess();
   setupRestockModalEvents();
