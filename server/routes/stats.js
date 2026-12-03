@@ -8,6 +8,9 @@ const DEFAULT_DAYS = 14;
 const MIN_DAYS = 1;
 const MAX_DAYS = 90;
 const TIME_ZONE = 'Asia/Colombo';
+// Only money we actually collected counts as revenue. Pending orders are abandoned
+// checkouts that Stripe never confirmed, so they must not inflate the dashboard.
+const REVENUE_STATUSES = ['Paid', 'Shipped', 'Delivered'];
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -79,6 +82,10 @@ router.get('/', async (req, res) => {
 
       if (order.status === 'Cancelled') {
         cancelledAmount += amount;
+        continue;
+      }
+
+      if (!REVENUE_STATUSES.includes(order.status)) {
         continue;
       }
 

@@ -23,6 +23,7 @@ const Stripe = require('stripe');
 const Order = require('../models/Order');
 const Customer = require('../models/Customer');
 const Product = require('../models/Product');
+const Settings = require('../models/Settings');
 const { priceCart, validateCustomer, amountMatchesOrder } = require('../utils/checkout');
 
 // Secret settings are read from server/.env (never hard-coded or committed to Git).
@@ -63,7 +64,9 @@ async function readCheckoutRequest(body) {
   // Load only the products in the cart. Their prices are the ones we charge.
   const ids = (Array.isArray(body && body.items) ? body.items : []).map((i) => Number(i && i.id));
   const products = await Product.find({ legacyId: { $in: ids.filter(Number.isInteger) } }).lean();
-  const priced = priceCart(products, body && body.items);
+  // The delivery fee is a business rule the admin can change on the Settings page.
+  const settings = await Settings.getSingleton();
+  const priced = priceCart(products, body && body.items, { deliveryFee: settings.deliveryFee });
   return { priced, customer };
 }
 

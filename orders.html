@@ -35,7 +35,7 @@ function render() {
   if (pg.items.length === 0) {
     rows.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">${q ? 'No orders match your search.' : 'No results'}</td></tr>`;
   } else {
-    rows.innerHTML = pg.items.map(x => `<tr><td>${x.orderRef}</td><td>${x.customer}</td><td>${x.date}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td><span id="status-${x.id}">${x.status}</span></td><td><select id="select-${x.id}" class="form-select" style="max-width:150px" aria-label="Order ${x.orderRef} status" onchange="status('${x.id}', this.value)"><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Paid'?'selected':''}>Paid</option><option ${x.status==='Shipped'?'selected':''}>Shipped</option><option ${x.status==='Delivered'?'selected':''}>Delivered</option><option ${x.status==='Cancelled'?'selected':''}>Cancelled</option></select></td></tr>`).join('');
+    rows.innerHTML = pg.items.map(x => `<tr><td>${escapeHtml(x.orderRef)}</td><td>${escapeHtml(x.customer)}</td><td>${x.date}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td><span id="status-${x.id}">${escapeHtml(x.status)}</span></td><td><select id="select-${x.id}" class="form-select" style="max-width:150px" aria-label="Order ${escapeHtml(x.orderRef)} status" onchange="status('${x.id}', this.value)"><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Paid'?'selected':''}>Paid</option><option ${x.status==='Shipped'?'selected':''}>Shipped</option><option ${x.status==='Delivered'?'selected':''}>Delivered</option><option ${x.status==='Cancelled'?'selected':''}>Cancelled</option></select></td></tr>`).join('');
   }
   renderPager(document.getElementById('ordersPager'), {
     page: pg.page,
