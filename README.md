@@ -4,7 +4,7 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 
 ### ✨ Key Features
 - Filterable product catalogue with search, category, size and price options
-- Slide-out cart and Stripe-style checkout flow
+- Slide-out cart and secure Stripe Checkout: card details are entered only on Stripe's page, and admins see confirmed payments on `payments.html`
 - **Wishlist**: save any product from the catalogue or product page, review saved pieces on `wishlist.html`, and move them straight to the cart
 - Smart Size Guide and restock alerts for out-of-stock sizes
 - Admin dashboard for products, orders, customers, inventory and settings
@@ -16,3 +16,12 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 - **Authentication & Media Storage:** Firebase
 - **Payment Gateway:** Stripe API
 - **Development & Project Management:** Visual Studio Code, Git, GitHub, Jira (Agile/Scrum)
+
+### 💳 Stripe checkout setup
+1. In `server/.env` set `STRIPE_SECRET_KEY` (a `sk_test_...` key), `FRONTEND_URL` (where the storefront is served, e.g. `http://127.0.0.1:5501`) and `STRIPE_WEBHOOK_SECRET`. Payments stay switched off until all three are set; the rest of the API still runs.
+2. Locally, forward Stripe events and copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`:
+   `stripe listen --forward-to localhost:5000/api/webhooks/stripe`
+3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+4. Run `npm run test:checkout` in `server/` to check pricing and the payment security rules.
+
+How it stays safe: the server sets every price from the Product collection, an order becomes **Paid** only from a signature-checked Stripe webhook whose amount matches the order, and `/api/payments` needs an admin Firebase login.

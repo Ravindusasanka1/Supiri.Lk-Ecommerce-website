@@ -61,12 +61,17 @@ const orderSchema = new mongoose.Schema(
     cancelledAt: { type: Date },
     notes: { type: String, trim: true, maxlength: 500 },
     statusHistory: { type: [statusHistorySchema], default: [] },
+    // Stripe reference IDs only. Card number, expiry and CVC are never stored.
+    stripeSessionId: { type: String, trim: true },
+    stripePaymentIntentId: { type: String, trim: true },
+    paymentIssue: { type: String, trim: true, maxlength: 200 },
   },
   { timestamps: true }
 );
 
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
+orderSchema.index({ stripeSessionId: 1 }, { unique: true, sparse: true });
 
 orderSchema.pre('save', function markNew(next) {
   this.$locals.wasNew = this.isNew;
