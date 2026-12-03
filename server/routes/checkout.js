@@ -72,6 +72,26 @@ function cancelAfterStripeError(order, note) {
   return Order.updateOne({ _id: order._id }, { status: 'Cancelled', cancelledAt: new Date(), paymentIssue: note }).catch(() => {});
 }
 
+// POST /api/checkout/cod -> { orderRef, totalAmount } for Cash on Delivery (EER-78).
+// No Stripe required; order stays Pending until manually marked Paid by admin.
+router.post('/cod', limiter(10, 10), async (req, res) => {
+  const request = await readRequestOrRespond(req, res, 'POST /api/checkout/cod lookup');
+  if (!request) return undefined;
+  const { priced, customer } = request;
+
+  try {
+    const order = await createPendingOrder(priced, customer);
+    // Update payment method for COD (default was 'Card').
+    order.paymentMethod = 'Cash on Delivery';
+    await order.save();
+    return res.status(201).json({ orderRef: order.orderRef, totalAmount: order.totalAmount });
+  } catch (err) {
+    logServerError('POST /api/checkout/cod', err);
+    const { status, message } = toPublicError(err);
+    return res.status(status).json({ error: message });
+  }
+});
+
 // POST /api/checkout/session -> { url } of Stripe's payment page (flow A).
 // The browser sends only product ids, sizes, colours and quantities; every price comes from the database.
 router.post('/session', limiter(10, 10), requireStripe, async (req, res) => {
