@@ -83,7 +83,8 @@
     }
 
     const nav = document.createElement('nav');
-    nav.setAttribute('aria-label', 'Table pagination');
+    const navLabel = opts && opts.label ? String(opts.label) : 'Table pagination';
+    nav.setAttribute('aria-label', navLabel);
 
     const ul = document.createElement('ul');
     ul.className = 'pagination pagination-sm mb-0';
