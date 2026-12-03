@@ -429,9 +429,7 @@ function openOffcanvasCart() {
 
 function renderCart() {
   const cart = getCart();
-  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const delivery = subtotal === 0 ? 0 : 350;
-  const total = subtotal + delivery;
+  const { subtotal, delivery, total } = cartTotals(cart);
 
   // Update text totals across page & offcanvas
   document.querySelectorAll('.subtotal').forEach(e => e.textContent = money(subtotal));
@@ -549,6 +547,34 @@ function setupShop() {
   priceFilter?.addEventListener('change', applyFilters);
 
   applyFilters();
+}
+
+/**
+ * Keeps the storefront prices in step with the database, which is the price the server
+ * actually charges. The static PRODUCTS array above remains the offline fallback and
+ * supplies the photos/look-books the database does not store yet. Matching is by product
+ * name because the static ids and the seeded legacyIds are not the same catalogue.
+ * Moving the whole storefront onto the database is EER-99 (needs product images there).
+ */
+async function loadCatalog() {
+  let rows;
+  try {
+    const res = await fetchWithTimeout(PAYMENT_API + '/api/products');
+    if (!res.ok) return;
+    rows = await res.json();
+  } catch (_) {
+    return; // API offline: keep the built-in catalogue so the storefront still works.
+  }
+  if (!Array.isArray(rows) || rows.length === 0) return;
+
+  rows.forEach((row) => {
+    const match = PRODUCTS.find(p => String(p.name).toLowerCase() === String(row.name).toLowerCase());
+    if (!match) return; // New catalogue entries need their photos first; tracked in EER-99.
+    const price = Number(row.price);
+    if (Number.isFinite(price) && price >= 0) match.price = price;
+    const stock = Number(row.stock);
+    if (Number.isFinite(stock) && stock >= 0) match.stock = stock;
+  });
 }
 
 function renderProductCards(list = PRODUCTS, targetId = 'productGrid') {
@@ -914,6 +940,39 @@ function setupSmartSizeFinder() {
 // This site never sees, sends or stores card numbers, expiry dates or CVCs.
 const PAYMENT_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
 
+/** fetch with a short timeout, so a dead API never blocks the storefront from rendering. */
+async function fetchWithTimeout(url, ms = 4000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Delivery rules. The server is the source of truth; these defaults are used until
+// /api/settings/public answers, or when the API is unreachable (offline demo).
+let DELIVERY_FEE = 350;
+let FREE_DELIVERY_FROM = 10000;
+
+/** Loads the live delivery fee so the cart shows the same total that checkout will charge. */
+async function loadPublicSettings() {
+  try {
+    const res = await fetchWithTimeout(PAYMENT_API + '/api/settings/public');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Number.isFinite(Number(data.deliveryFee)) && Number(data.deliveryFee) >= 0) {
+      DELIVERY_FEE = Number(data.deliveryFee);
+    }
+    if (Number.isFinite(Number(data.freeDeliveryFrom)) && Number(data.freeDeliveryFrom) >= 0) {
+      FREE_DELIVERY_FROM = Number(data.freeDeliveryFrom);
+    }
+  } catch (_) {
+    // Keep the defaults; the storefront must still work without the API.
+  }
+}
+
 /**
  * Makes text safe to put inside HTML, so a product name or customer name
  * containing <script> is shown as text instead of running as code (prevents XSS).
@@ -928,7 +987,7 @@ function escapeHtml(v) {
  */
 function cartTotals(cart) {
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
+  const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
   return { subtotal, delivery, total: subtotal + delivery };
 }
 
@@ -1401,11 +1460,18 @@ function setupSupiriSupportUI() {
 }
 
 // Global DOM Content Loaded Listener
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   updateCartBadge();
   renderCart();
   updateWishlistBadge();
   setupWishlistUI();
+  renderWishlist();
+
+  // The API is optional: on a static preview both calls fail fast and the built-in data is used.
+  await loadPublicSettings();
+  await loadCatalog();
+
+  renderCart();
   renderWishlist();
   setupShop();
   loadProductDetail();
