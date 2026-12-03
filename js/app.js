@@ -562,19 +562,74 @@ function setupShop() {
       else if (sortFilter.value === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    if (countEl) {
-      countEl.textContent = `Showing ${list.length} item${list.length === 1 ? '' : 's'}`;
+    const canPaginate = Boolean(shopPager) && typeof window.paginate === 'function' && typeof window.renderPager === 'function';
+    if (!canPaginate) {
+      if (countEl) {
+        countEl.textContent = `Showing ${list.length} item${list.length === 1 ? '' : 's'}`;
+      }
+      if (shopPager) shopPager.textContent = '';
+      renderProductCards(list, 'productGrid');
+      return;
     }
 
-    renderProductCards(list, 'productGrid');
+    const pg = window.paginate(list, currentPage, PAGE_SIZE);
+    currentPage = pg.page;
+    const rawPageParam = new URLSearchParams(window.location.search).get('page');
+    const expectedPageParam = pg.page > 1 ? String(pg.page) : null;
+    if (rawPageParam !== expectedPageParam) {
+      syncPageInUrl(currentPage);
+    }
+
+    if (countEl) {
+      if (pg.total === 0) {
+        countEl.textContent = 'Showing 0 items';
+      } else if (pg.totalPages <= 1) {
+        countEl.textContent = `Showing ${pg.total} item${pg.total === 1 ? '' : 's'}`;
+      } else {
+        const from = pg.start + 1;
+        const to = Math.min(pg.total, pg.start + pg.items.length);
+        countEl.textContent = `Showing ${from}\u2013${to} of ${pg.total}`;
+      }
+    }
+
+    renderProductCards(pg.items, 'productGrid');
+
+    if (pg.totalPages <= 1) {
+      shopPager.textContent = '';
+    } else {
+      window.renderPager(shopPager, {
+        page: pg.page,
+        totalPages: pg.totalPages,
+        total: pg.total,
+        pageSize: PAGE_SIZE,
+        label: 'Shop pagination',
+        onChange: (n) => {
+          currentPage = n;
+          syncPageInUrl(n);
+          applyFilters();
+          const gridEl = document.getElementById('productGrid');
+          if (gridEl) {
+            if (!gridEl.hasAttribute('tabindex')) gridEl.setAttribute('tabindex', '-1');
+            gridEl.focus({ preventScroll: true });
+            gridEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        },
+      });
+    }
   }
 
-  searchInput?.addEventListener('input', applyFilters);
-  catFilter?.addEventListener('change', applyFilters);
-  sortFilter?.addEventListener('change', applyFilters);
-  priceFilter?.addEventListener('change', applyFilters);
+  function resetAndApply() {
+    currentPage = 1;
+    if (shopPager) syncPageInUrl(1);
+    applyFilters();
+  }
 
-  grid._applyShopFilters = applyFilters;
+  searchInput?.addEventListener('input', resetAndApply);
+  catFilter?.addEventListener('change', resetAndApply);
+  sortFilter?.addEventListener('change', resetAndApply);
+  priceFilter?.addEventListener('change', resetAndApply);
+
+  grid._applyShopFilters = resetAndApply;
   applyFilters();
 }
 
