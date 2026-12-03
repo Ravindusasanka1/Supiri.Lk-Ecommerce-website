@@ -17,6 +17,7 @@ process.env.FRONTEND_URL = 'http://127.0.0.1:5501';
 const Product = require('../models/Product');
 const Customer = require('../models/Customer');
 const Order = require('../models/Order');
+const Settings = require('../models/Settings');
 const { stripe, syncOrderWithPaymentIntent } = require('../services/stripe');
 const { intentRouter } = require('../routes/checkout');
 
@@ -32,6 +33,7 @@ beforeEach(() => {
   calls = { intent: null, savedOrder: null, paidUpdate: null, flagged: null };
   Product.find = () => ({ lean: async () => PRODUCTS });
   Customer.findOneAndUpdate = async () => ({ _id: 'customer1' });
+  Settings.getSingleton = async () => ({ deliveryFee: 350 });
   Order.create = async (doc) => ({
     ...doc,
     _id: 'order1',

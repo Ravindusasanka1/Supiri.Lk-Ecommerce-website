@@ -278,6 +278,20 @@ async function run() {
         productsList.every((p) => typeof p.id === 'number')
     );
 
+    const publicProducts = await request('/api/products', { token: null });
+    check(
+      'GET /api/products is public for the storefront (no token)',
+      publicProducts.status === 200 && Array.isArray(publicProducts.data)
+    );
+
+    const publicSettings = await request('/api/settings/public', { token: null });
+    check(
+      'GET /api/settings/public is public and returns the delivery fee',
+      publicSettings.status === 200 &&
+        publicSettings.data &&
+        typeof publicSettings.data.deliveryFee === 'number'
+    );
+
     // Search (?q=) on products
     const firstProductName = productsList[0] ? productsList[0].name : '';
     const searchProduct = await request('/api/products?q=' + encodeURIComponent(firstProductName));
@@ -563,8 +577,8 @@ async function run() {
 
     const getStats = await request('/api/stats');
     check(
-      'GET /api/stats returns 200 with revenue 29940',
-      getStats.status === 200 && getStats.data && getStats.data.revenue === 29940
+      'GET /api/stats returns 200 with revenue 21460 (Pending orders are not revenue)',
+      getStats.status === 200 && getStats.data && getStats.data.revenue === 21460
     );
 
     // ---- EER-92: customer self-service order history ----
@@ -628,6 +642,12 @@ async function run() {
       check(
         'A customer without firebaseUid is matched by the token email',
         mineB.status === 200 && Array.isArray(mineB.data) && mineB.data.length === 1 && mineB.data[0].orderRef === orderRefB
+      );
+
+      const linkedB = await Customer.findById(customerB._id).lean();
+      check(
+        'A verified email login links the Firebase uid to the customer record',
+        Boolean(linkedB) && linkedB.firebaseUid === userB.uid
       );
     } finally {
       await Order.deleteMany({ orderRef: { $in: cleanup.orders } });
