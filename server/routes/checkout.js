@@ -80,10 +80,7 @@ router.post('/cod', limiter(10, 10), async (req, res) => {
   const { priced, customer } = request;
 
   try {
-    const order = await createPendingOrder(priced, customer);
-    // Update payment method for COD (default was 'Card').
-    order.paymentMethod = 'Cash on Delivery';
-    await order.save();
+    const order = await createPendingOrder(priced, customer, 'Cash on Delivery');
     return res.status(201).json({ orderRef: order.orderRef, totalAmount: order.totalAmount });
   } catch (err) {
     logServerError('POST /api/checkout/cod', err);
