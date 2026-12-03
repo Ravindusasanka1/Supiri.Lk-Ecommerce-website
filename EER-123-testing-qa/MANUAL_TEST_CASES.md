@@ -56,6 +56,15 @@ customer routes need a customer ID token.
 | TC-45 | EER-105 | Navigation from account card and modal | 1. Click `View all orders →` on `account.html`<br>2. Click `My Orders` in `#authModal` | Both navigate to `my-orders.html` |
 | TC-46 | EER-105 | Error state & Retry | 1. Stop API server and open `my-orders.html`<br>2. Start API server and click `Retry` | Shows error alert; clicking `Retry` loads and renders orders |
 | TC-47 | EER-105 | Mobile layout (375px) | 1. Resize viewport to 375px width on `my-orders.html` | Stacked order cards render cleanly with zero horizontal overflow |
+| TC-50 | Shop Pagination | First page renders 6 items + pager | 1. Ensure >= 10 active products<br>2. Open `shop.html` | Shows first 6 products, `#productCount` reads `Showing 1–6 of 10`, Previous disabled, page 1 has `aria-current="page"`, Next enabled |
+| TC-51 | Shop Pagination | Next / Previous & scroll focus | 1. Click page `2` or `Next` on `shop.html` | Shows remaining 4 items, `#productCount` reads `Showing 7–10 of 10`, URL updates to `?page=2`, grid scrolls/focuses to top, Next disabled |
+| TC-52 | Shop Pagination | Deep link `?page=2` & reload persistence | 1. Open `shop.html?page=2`<br>2. Reload the page | Restores page 2 (items 7–10) after reload with page 2 active |
+| TC-53 | Shop Pagination | Filter changes reset to page 1 | 1. Navigate to `shop.html?page=2`<br>2. Change search, category, price, sort, or size pill | Resets to page 1, removes `?page=` from URL, preserves `?size=` / `?cat=` |
+| TC-54 | Shop Pagination | Invalid `?page=` clamping | 1. Open `shop.html?page=999`, `?page=0`, `?page=-3`, `?page=abc` | Clamps to valid page (last page for 999, page 1 for 0/-3/abc); never renders empty grid |
+| TC-55 | Shop Pagination | Single-page filtered view hides pager | 1. Open `shop.html?size=M` (5 items) | Renders 5 items, `#productCount` reads `Showing 5 items`, `#shopPager` is hidden |
+| TC-56 | Shop Pagination | Category + page composition | 1. Open `shop.html?cat=Trousers&page=2` | Shows page 2 when Trousers > 6 items, or clamps to page 1 and keeps `?cat=Trousers` when <= 6 items |
+| TC-57 | Shop Pagination | Error / empty / homepage unaffected | 1. Stop API and open `shop.html`<br>2. Open `index.html` and `product.html` | Error shows `Catalogue unavailable` with no pager; `index.html` and `product.html` render normally with no console errors |
+| TC-58 | Shop Pagination | Mobile layout (375px) | 1. Resize `shop.html` to 375px width with pager visible | Pager wraps cleanly with no horizontal overflow |
 
 ## C. Automated suites
 
