@@ -587,8 +587,8 @@ async function run() {
       await Order.create({ orderRef: orderRefA2, customerName: 'E92 Customer A', customerEmail: emailA, totalAmount: 2222, status: 'Pending', createdAt: new Date(stamp) });
       cleanup.orders.push(orderRefA1, orderRefA2);
 
-      // B: no firebaseUid, matched by the token's email
-      const userB = await auth.createUser({ email: emailB, password: 'Smoke-' + stamp });
+      // B: no firebaseUid, matched by the token's email (counts only when verified, EER-97)
+      const userB = await auth.createUser({ email: emailB, password: 'Smoke-' + stamp, emailVerified: true });
       cleanup.users.push(userB.uid);
       const customerB = await Customer.create({ name: 'E92 Customer B', email: emailB });
       cleanup.customers.push(customerB._id);

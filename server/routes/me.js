@@ -7,14 +7,15 @@ const { toPublicError, logServerError } = require('../utils/errors');
 const router = express.Router();
 
 // GET /api/customers/me/orders - the signed-in customer's own order history (EER-92).
-// The account is found by firebaseUid first, then by the token's verified email so the
-// route works before every customer has a linked firebaseUid (EER-87).
+// The account is found by firebaseUid first, then by the token's email so the route works
+// before every customer has a linked firebaseUid (EER-87). The email counts only after
+// Firebase has verified it: anyone can sign up with another person's address (EER-97).
 router.get('/orders', async (req, res) => {
   try {
-    const { uid, email } = req.user;
+    const { uid, email, emailVerified } = req.user;
 
     const lookups = [{ firebaseUid: uid }];
-    if (email) {
+    if (email && emailVerified) {
       lookups.push({ email: String(email).trim().toLowerCase() });
     }
 

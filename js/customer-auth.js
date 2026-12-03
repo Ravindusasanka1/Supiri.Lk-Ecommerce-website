@@ -1,0 +1,212 @@
+// Customer accounts for the storefront, backed by Firebase Authentication (EER-97).
+// Handles sign-up, login, password reset, logout and "My orders" inside the #authModal popup.
+// Passwords go straight from the browser to Firebase: this site and our server never store them.
+
+const AUTH_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+
+/** Returns a message if the password is too weak, otherwise an empty string. */
+function passwordProblem(password) {
+  if (password.length < 8) return 'Use at least 8 characters for your password.';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use both letters and numbers in your password.';
+  return '';
+}
+
+/** Turns a Firebase error code into a sentence a shopper can understand. */
+function customerAuthMessage(err) {
+  const messages = {
+    'auth/invalid-email': 'That email address is not valid.',
+    'auth/email-already-in-use': 'An account with this email already exists. Try logging in.',
+    'auth/weak-password': 'That password is too weak.',
+    // Same text for "no such user" and "wrong password", so nobody can discover which emails are registered.
+    'auth/user-not-found': 'Incorrect email or password.',
+    'auth/wrong-password': 'Incorrect email or password.',
+    'auth/invalid-credential': 'Incorrect email or password.',
+    'auth/invalid-login-credentials': 'Incorrect email or password.',
+    'auth/user-disabled': 'This account has been disabled.',
+    'auth/too-many-requests': 'Too many attempts. Please try again later.',
+    'auth/network-request-failed': 'Network error. Check your connection.',
+  };
+  return messages[err && err.code] || 'Something went wrong. Please try again.';
+}
+
+function setupCustomerAuth() {
+  const modalEl = document.getElementById('authModal');
+  if (!modalEl) return;
+  localStorage.removeItem('supiriCustomerUser'); // left over from the old pretend login
+
+  const body = modalEl.querySelector('.modal-body');
+  const tabs = modalEl.querySelector('.modal-header .nav');
+  const forms = body.querySelector('.tab-content');
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const loginPassword = loginForm.querySelector('input[type=password]');
+  const regPassword = registerForm.querySelector('input[type=password]');
+  loginPassword.autocomplete = 'current-password';
+  regPassword.autocomplete = 'new-password';
+  regPassword.minLength = 8;
+
+  // One message box and one signed-in panel are added here, so the six HTML pages stay the same.
+  body.insertAdjacentHTML('afterbegin', '<div id="authMessage" class="alert py-2 small d-none" role="alert"></div>');
+  body.insertAdjacentHTML('beforeend', `
+    <div id="accountPanel" class="d-none">
+      <h4 class="serif mb-1" id="accountName"></h4>
+      <p class="text-secondary small mb-3" id="accountEmail"></p>
+      <div id="verifyNotice" class="alert alert-warning small d-none">
+        Please verify your email using the link we sent you, then open this window again to see your orders.
+        <button type="button" class="btn btn-link btn-sm p-0 d-block" id="resendVerifyBtn">Send the link again</button>
+      </div>
+      <h6 class="text-uppercase small fw-bold" id="ordersTitle">My orders</h6>
+      <div id="myOrders" class="small mb-4"></div>
+      <button type="button" class="btn btn-dark-custom w-100 py-3" id="logoutBtn">Log Out</button>
+    </div>`);
+  const el = (id) => document.getElementById(id);
+
+  function showMessage(text, type = 'danger') {
+    const box = el('authMessage');
+    box.textContent = text;
+    box.className = `alert alert-${type} py-2 small${text ? '' : ' d-none'}`;
+  }
+
+  if (!window.firebase || !firebase.auth) {
+    // The Firebase script did not load (offline or blocked). Say so instead of failing silently.
+    [loginForm, registerForm].forEach((form) => form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      showMessage('Accounts are unavailable right now. Check your connection and reload the page.');
+    }));
+    return;
+  }
+  const auth = firebase.auth();
+
+  /** Runs one auth action: blocks double clicks and shows any error in the popup. */
+  async function run(button, action) {
+    showMessage('');
+    if (button) button.disabled = true;
+    try {
+      await action();
+    } catch (err) {
+      showMessage(customerAuthMessage(err));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  const closeModal = () => bootstrap.Modal.getInstance(modalEl)?.hide();
+
+  loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(e.submitter, async () => {
+      // "Remember me" keeps the login after the browser closes; without it the login ends with the tab.
+      const remember = el('rememberMe')?.checked;
+      await auth.setPersistence(remember ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+      const { user } = await auth.signInWithEmailAndPassword(el('loginEmail').value.trim(), loginPassword.value);
+      loginForm.reset();
+      closeModal();
+      showToast(`Welcome back, ${escapeHtml(user.displayName || user.email)}!`);
+    });
+  });
+
+  registerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = el('regName').value.trim();
+    const problem = name ? passwordProblem(regPassword.value) : 'Please enter your name.';
+    if (problem) return showMessage(problem);
+    run(e.submitter, async () => {
+      const { user } = await auth.createUserWithEmailAndPassword(el('regEmail').value.trim(), regPassword.value);
+      await user.updateProfile({ displayName: name });
+      registerForm.reset();
+      render(user); // the name was saved after Firebase announced the new user, so draw again
+      // The account exists even if this email fails; the panel has a "send again" button.
+      await user.sendEmailVerification().catch(() => {});
+      showMessage('Account created. We sent a verification link to your email.', 'success');
+    });
+  });
+
+  // "Forgot password?" is the only link inside the login form.
+  loginForm.querySelector('a').addEventListener('click', (e) => {
+    e.preventDefault();
+    const email = el('loginEmail').value.trim();
+    if (!email || !el('loginEmail').checkValidity()) return showMessage('Type your email address above first.');
+    run(null, async () => {
+      try {
+        await auth.sendPasswordResetEmail(email);
+      } catch (err) {
+        if (err.code !== 'auth/user-not-found') throw err; // do not reveal whether the email is registered
+      }
+      showMessage('If an account exists for that email, a password reset link has been sent.', 'success');
+    });
+  });
+
+  el('logoutBtn').addEventListener('click', (e) => run(e.currentTarget, async () => {
+    await auth.signOut();
+    closeModal();
+    showToast('You have been logged out.');
+  }));
+
+  el('resendVerifyBtn').addEventListener('click', (e) => run(e.currentTarget, async () => {
+    await auth.currentUser.sendEmailVerification();
+    showMessage('Verification link sent.', 'success');
+  }));
+
+  /** Loads the signed-in customer's orders. The server decides whose orders from the Firebase token. */
+  async function loadMyOrders(user) {
+    const list = el('myOrders');
+    list.textContent = 'Loading…';
+    try {
+      const res = await fetch(`${AUTH_API}/api/customers/me/orders`, {
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+      });
+      if (res.status === 404) { list.textContent = 'No orders yet.'; return; }
+      if (!res.ok) throw new Error('request failed');
+      const orders = await res.json();
+      list.innerHTML = orders.length
+        ? orders.map((o) => `<div class="d-flex justify-content-between border-bottom py-2"><span>${escapeHtml(o.orderRef)}<br><span class="text-secondary">${escapeHtml(o.date)}</span></span><span class="text-end">Rs. ${Number(o.amount).toLocaleString('en-LK')}<br><span class="text-secondary">${escapeHtml(o.status)}</span></span></div>`).join('')
+        : 'No orders yet.';
+    } catch (err) {
+      list.textContent = 'Your orders could not be loaded right now.';
+    }
+  }
+
+  /** Redraws the popup and the header account button for a signed-in or signed-out visitor. */
+  function render(user) {
+    tabs.classList.toggle('d-none', !!user);
+    forms.classList.toggle('d-none', !!user);
+    el('accountPanel').classList.toggle('d-none', !user);
+
+    document.querySelectorAll('[data-bs-target="#authModal"]').forEach((btn) => {
+      const label = user ? (user.displayName || 'Account') : 'Login';
+      btn.setAttribute('aria-label', user ? `Account: ${label}` : 'Account');
+      if (btn.classList.contains('auth-user-btn')) btn.textContent = label; // text button (cart page)
+      const icon = btn.querySelector('i');
+      if (icon) icon.className = user ? 'bi bi-person-check' : 'bi bi-person';
+      else btn.insertAdjacentHTML('afterbegin', `<i class="bi ${user ? 'bi-person-check' : 'bi-person'} me-1"></i> `);
+    });
+
+    if (!user) return;
+    el('accountName').textContent = user.displayName || 'My account';
+    el('accountEmail').textContent = user.email;
+    el('verifyNotice').classList.toggle('d-none', user.emailVerified);
+    el('ordersTitle').classList.toggle('d-none', !user.emailVerified);
+    el('myOrders').classList.toggle('d-none', !user.emailVerified);
+    if (user.emailVerified) loadMyOrders(user);
+  }
+
+  auth.onAuthStateChanged((user) => {
+    showMessage('');
+    render(user);
+  });
+
+  // The customer may have clicked the email link in another tab, so ask Firebase again when the popup opens.
+  modalEl.addEventListener('show.bs.modal', async () => {
+    const user = auth.currentUser;
+    if (!user || user.emailVerified) return;
+    try {
+      await user.reload();
+      if (auth.currentUser.emailVerified) {
+        await auth.currentUser.getIdToken(true); // new token that says the email is verified
+        render(auth.currentUser);
+      }
+    } catch (err) { /* offline: keep showing the notice */ }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupCustomerAuth);

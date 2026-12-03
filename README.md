@@ -26,6 +26,12 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 
 How it stays safe: the server sets every price from the Product collection, an order becomes **Paid** only from a signature-checked Stripe webhook whose amount matches the order, and the admin list `GET /api/payments` needs an admin Firebase login.
 
+#### Accounts (Firebase Authentication)
+- Customers sign up, log in and reset their password from the account button. A customer sees "My orders" only after verifying their email.
+- Admins use `admin-login.html`. To give admin access, run in `server/`: `node scripts/set-admin.js person@example.com` (add `--remove` to take it away). Needs `firebase-service-account.json`.
+- Firebase console > Authentication: enable **Email/Password** and list the site's domain under **Authorised domains**.
+- Run `npm run test:auth` in `server/` to check the access rules.
+
 #### Payment API
 | Endpoint | Who | What it does |
 |---|---|---|

@@ -38,9 +38,7 @@ function adminAuthMessage(err) {
   const code = (err && err.code) || '';
   if (code === 'auth/invalid-email') return 'That email address is not valid.';
   if (code === 'auth/user-disabled') return 'This account has been disabled.';
-  if (code === 'auth/user-not-found') return 'No account found for that email.';
-  if (code === 'auth/wrong-password') return 'Incorrect password.';
-  if (code === 'auth/invalid-credential') return 'Incorrect email or password.';
+  if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'Incorrect email or password.';
   if (code === 'auth/too-many-requests') return 'Too many attempts. Try again later.';
   if (code === 'auth/network-request-failed') return 'Network error. Check your connection.';
   if (code === 'auth/unauthorized-domain') return 'This domain is not authorised in Firebase. Add it under Authentication > Settings > Authorised domains.';
@@ -67,9 +65,27 @@ async function adminLogin(e) {
     window.location.href = ADMIN_HOME_PAGE;
   } catch (err) {
     errorEl.textContent = adminAuthMessage(err);
-    errorEl.classList.remove('d-none');
+    errorEl.className = 'alert alert-danger py-2 small';
     if (button) button.disabled = false;
   }
+}
+
+// Emails a password reset link to the address typed in the login form (EER-97).
+async function adminResetPassword() {
+  const emailEl = document.getElementById('adminEmail');
+  const messageEl = document.getElementById('loginError');
+  const show = function (text, type) {
+    messageEl.textContent = text;
+    messageEl.className = 'alert alert-' + type + ' py-2 small';
+  };
+  if (!emailEl.value.trim() || !emailEl.checkValidity()) return show('Type your email address first.', 'danger');
+  try {
+    await firebase.auth().sendPasswordResetEmail(emailEl.value.trim());
+  } catch (err) {
+    // An unknown email gets the same answer, so nobody can discover who the admins are.
+    if (err.code !== 'auth/user-not-found') return show(adminAuthMessage(err), 'danger');
+  }
+  show('If an account exists for that email, a password reset link has been sent.', 'success');
 }
 
 async function adminLogout() {
