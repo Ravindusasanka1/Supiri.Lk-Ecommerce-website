@@ -986,11 +986,172 @@ function setupAuthModal() {
 }
 
 // Stripe Payment Modal & Checkout Handler
+// Card details are entered ONLY on Stripe's hosted checkout page (checkout.stripe.com).
+// This site never sees, sends or stores card numbers, expiry dates or CVCs.
+const PAYMENT_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+
+/**
+ * Makes text safe to put inside HTML, so a product name or customer name
+ * containing <script> is shown as text instead of running as code (prevents XSS).
+ */
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/**
+ * Works out subtotal, delivery and total for the checkout summary.
+ * This is only for display: the server calculates the real amount that is charged.
+ */
+function cartTotals(cart) {
+  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
+  return { subtotal, delivery, total: subtotal + delivery };
+}
+
+// The 25 districts of Sri Lanka for the checkout dropdown.
+// Copy of SL_DISTRICTS in server/utils/checkout.js: the server rejects any other value, so keep both lists the same.
+const SL_DISTRICTS = [
+  'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha', 'Hambantota',
+  'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar', 'Matale',
+  'Matara', 'Monaragala', 'Mullaitivu', 'Nuwara Eliya', 'Polonnaruwa', 'Puttalam', 'Ratnapura',
+  'Trincomalee', 'Vavuniya'
+];
+
+/**
+ * Checks the delivery details in the browser, with the same rules as the server
+ * (validateCustomer in server/utils/checkout.js), so the customer sees a clear message
+ * next to the wrong field straight away. The server still checks again, because
+ * anyone can skip this code and send data directly.
+ * @param {HTMLFormElement} form  The checkout form.
+ * @returns {boolean} true when every field looks real.
+ */
+function checkDeliveryDetails(form) {
+  const rules = {
+    name: [v => /^[\p{L}.'-]+(?: [\p{L}.'-]+)+$/u.test(v) && /\p{L}{2}/u.test(v), 'Enter your first name and surname, e.g. Kamal Perera.'],
+    phone: [v => /^(?:\+94|94|0)[1-9]\d{8}$/.test(v.replace(/[\s\-()]/g, '')), 'Enter a Sri Lankan number, e.g. 077 123 4567.'],
+    address: [v => v.length >= 5 && /\p{L}{3}/u.test(v) && !/^(.)\1+$/.test(v.replace(/\s/g, '')), 'Enter your house number and street, e.g. No. 45, Galle Road.'],
+    city: [v => /^\p{L}{2}[\p{L}\d .'-]*$/u.test(v), 'Enter your city or town, e.g. Kandy or Colombo 03.'],
+    district: [v => SL_DISTRICTS.includes(v), 'Choose your district.'],
+    postalCode: [v => /^\d{5}$/.test(v), 'Postal codes in Sri Lanka have 5 digits, e.g. 00300.']
+  };
+  for (const [field, [isOk, message]] of Object.entries(rules)) {
+    const input = form.elements[field];
+    const value = input.value.replace(/\s+/g, ' ').trim();
+    // setCustomValidity('') means "valid"; any other text makes the browser show that message.
+    input.setCustomValidity(isOk(value) ? '' : message);
+  }
+  return form.checkValidity();
+}
+
+/**
+ * Adds the checkout pop-up (delivery details + order summary) to the page once.
+ * It has no card fields on purpose: the card is typed on Stripe's page,
+ * where Stripe detects Visa/Mastercard and checks the expiry date and CVC.
+ */
+function ensureCheckoutModalHTML() {
+  if (document.getElementById('stripeCheckoutModal')) return;
+  const user = getCurrentUser() || {};
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+  <div class="modal fade" id="stripeCheckoutModal" tabindex="-1" aria-labelledby="stripeCheckoutTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content stripe-modal-content">
+        <div class="stripe-header d-flex justify-content-between align-items-center">
+          <div>
+            <span class="stripe-badge mb-1 d-inline-block"><i class="bi bi-shield-lock me-1"></i> Stripe Secure Checkout</span>
+            <h5 class="serif mb-0 text-white" id="stripeCheckoutTitle">Complete Your Order</h5>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4 p-lg-5">
+          <form id="stripePaymentForm" novalidate>
+            <div class="row g-4">
+              <div class="col-lg-6">
+                <h6 class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">1. Delivery Details</h6>
+                <div class="mb-3">
+                  <label class="form-label small text-muted mb-1" for="coName">Full Name</label>
+                  <input id="coName" name="name" type="text" class="form-control stripe-input" placeholder="Kamal Perera" autocomplete="name" minlength="2" maxlength="80" required value="${escapeHtml(user.name && user.name !== user.name.toUpperCase() ? user.name : '')}">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted mb-1" for="coEmail">Email (for your receipt)</label>
+                  <input id="coEmail" name="email" type="email" class="form-control stripe-input" placeholder="kamal@example.com" autocomplete="email" maxlength="120" required value="${escapeHtml(user.email || '')}">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted mb-1" for="coAddress">House No. &amp; Street</label>
+                  <input id="coAddress" name="address" type="text" class="form-control stripe-input" placeholder="No. 45, Galle Road" autocomplete="address-line1" minlength="5" maxlength="200" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small text-muted mb-1" for="coAddress2">Apartment, landmark <span class="fw-normal">(optional)</span></label>
+                  <input id="coAddress2" name="address2" type="text" class="form-control stripe-input" placeholder="Near the temple, 2nd floor" autocomplete="address-line2" maxlength="200">
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-6">
+                    <label class="form-label small text-muted mb-1" for="coCity">City / Town</label>
+                    <input id="coCity" name="city" type="text" class="form-control stripe-input" placeholder="Colombo 03" autocomplete="address-level2" minlength="2" maxlength="60" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small text-muted mb-1" for="coDistrict">District</label>
+                    <select id="coDistrict" name="district" class="form-select stripe-input" autocomplete="address-level1" required>
+                      <option value="">Choose...</option>
+                      ${SL_DISTRICTS.map(d => `<option>${d}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-5">
+                    <label class="form-label small text-muted mb-1" for="coPostal">Postal Code</label>
+                    <input id="coPostal" name="postalCode" type="text" class="form-control stripe-input" placeholder="00300" autocomplete="postal-code" inputmode="numeric" maxlength="5" required>
+                  </div>
+                  <div class="col-7">
+                    <label class="form-label small text-muted mb-1" for="coPhone">Mobile Number</label>
+                    <input id="coPhone" name="phone" type="tel" class="form-control stripe-input" placeholder="077 123 4567" autocomplete="tel" maxlength="16" required>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <h6 class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">2. Secure Payment</h6>
+                <div class="bg-paper p-3 border mb-3">
+                  <div id="checkoutSummary" class="small mb-2"></div>
+                  <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                    <span class="small fw-semibold">Order Total</span>
+                    <span class="fw-bold fs-5 text-gold stripe-pay-amount">Rs. 0</span>
+                  </div>
+                </div>
+                <div class="small text-secondary mb-3">
+                  <i class="bi bi-lock-fill text-gold me-1"></i>
+                  You'll enter your card on Stripe's secure payment page. Supiri.Lk never sees or stores your card details.
+                </div>
+                <div id="checkoutError" class="alert alert-danger small py-2 d-none" role="alert"></div>
+                <!-- .btn is display:inline-flex, which removes the spaces around a loose <span>
+                     ("PAYRS. 5,340SECURELY"). Wrapping the whole label in one span keeps normal spacing. -->
+                <button id="stripeSubmitBtn" type="submit" class="btn btn-gold w-100 py-3">
+                  <span>Pay <span class="stripe-pay-amount">Rs. 0</span> securely with Stripe</span><i class="bi bi-arrow-right ms-2"></i>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(wrap.firstElementChild);
+}
+
+/**
+ * Connects the "Proceed to checkout" buttons and the checkout form.
+ * On submit it asks our server to create a Stripe payment page, then sends the customer there.
+ */
 function setupStripeCheckout() {
+  if (new URLSearchParams(location.search).get('checkout') === 'cancelled') {
+    showToast('Payment cancelled. You have not been charged and your cart is saved.');
+  }
   const openCheckoutBtns = document.querySelectorAll('.trigger-stripe-checkout');
+  if (!openCheckoutBtns.length) return;
+  ensureCheckoutModalHTML();
   const stripeModalEl = document.getElementById('stripeCheckoutModal');
   const stripeForm = document.getElementById('stripePaymentForm');
-  const cardInput = document.getElementById('stripeCardNumber');
+  const submitBtn = document.getElementById('stripeSubmitBtn');
+  const errorBox = document.getElementById('checkoutError');
 
   openCheckoutBtns.forEach(btn => {
     btn.addEventListener('click', e => {
@@ -1000,138 +1161,92 @@ function setupStripeCheckout() {
         showToast('Your cart is empty. Add items before checking out.');
         return;
       }
-
-      // Close offcanvas cart if open
       const offcanvasEl = document.getElementById('offcanvasCart');
-      if (offcanvasEl && window.bootstrap) {
-        bootstrap.Offcanvas.getInstance(offcanvasEl)?.hide();
-      }
+      if (offcanvasEl && window.bootstrap) bootstrap.Offcanvas.getInstance(offcanvasEl)?.hide();
 
-      // Populate Stripe Modal Summary
-      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-      const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
-      const total = subtotal + delivery;
-
+      const { delivery, total } = cartTotals(cart);
+      document.getElementById('checkoutSummary').innerHTML =
+        cart.map(x => `<div class="d-flex justify-content-between"><span>${escapeHtml(x.name)} (${escapeHtml(x.size)} / ${escapeHtml(x.color)}) × ${Number(x.qty)}</span><span>${money(x.price * x.qty)}</span></div>`).join('') +
+        `<div class="d-flex justify-content-between text-muted"><span>Delivery</span><span>${delivery ? money(delivery) : 'Free'}</span></div>`;
       document.querySelectorAll('.stripe-pay-amount').forEach(el => el.textContent = money(total));
+      errorBox.classList.add('d-none');
 
       if (stripeModalEl && window.bootstrap) {
-        const modal = bootstrap.Modal.getInstance(stripeModalEl) || new bootstrap.Modal(stripeModalEl);
-        modal.show();
+        (bootstrap.Modal.getInstance(stripeModalEl) || new bootstrap.Modal(stripeModalEl)).show();
       }
     });
   });
 
-  // Card input auto-formatting
-  cardInput?.addEventListener('input', e => {
-    let val = e.target.value.replace(/\D/g, '').substring(0, 16);
-    let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
-    e.target.value = formatted;
-  });
-
-  stripeForm?.addEventListener('submit', e => {
+  // Submit: validate the form, send the cart to the server and redirect to Stripe.
+  stripeForm.addEventListener('submit', async e => {
     e.preventDefault();
-    const submitBtn = document.getElementById('stripeSubmitBtn');
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Processing Payment...`;
+    if (!checkDeliveryDetails(stripeForm)) {
+      stripeForm.reportValidity();
+      return;
     }
+    const f = new FormData(stripeForm);
+    const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'address2', 'city', 'district', 'postalCode'].map(k => [k, String(f.get(k) || '').trim()]));
+    // Only ids, sizes, colours and quantities are sent. The server sets every price itself.
+    const items = getCart().map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty }));
+    const label = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Redirecting to Stripe...`;
+    errorBox.classList.add('d-none');
 
-    setTimeout(() => {
-      const cart = getCart();
-      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-      const delivery = subtotal >= 10000 || subtotal === 0 ? 0 : 350;
-      const total = subtotal + delivery;
-
-      const orderRef = 'SUP-' + Math.floor(100000 + Math.random() * 900000);
-      const customerName = document.getElementById('stripeCardName')?.value || 'Valued Customer';
-
-      // Save order to LocalStorage supiriFrontendData
-      try {
-        const key = "supiriFrontendData";
-        let raw = localStorage.getItem(key);
-        let data = raw ? JSON.parse(raw) : { orders: [] };
-        if (!data.orders) data.orders = [];
-        data.orders.push({
-          id: orderRef,
-          customer: customerName,
-          date: new Date().toISOString().split('T')[0],
-          amount: total,
-          status: 'Paid'
-        });
-        localStorage.setItem(key, JSON.stringify(data));
-      } catch (err) { }
-
-      // Clear Cart
-      saveCart([]);
-
-      // Reset Button
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = `Pay <span class="stripe-pay-amount">${money(total)}</span> via Stripe <i class="bi bi-arrow-right ms-2"></i>`;
-      }
-
-      // Hide Stripe Checkout Modal
-      if (stripeModalEl && window.bootstrap) {
-        bootstrap.Modal.getInstance(stripeModalEl)?.hide();
-      }
-
-      // Open Success Confirmation Modal
-      showOrderSuccessModal(orderRef, customerName, total);
-
-    }, 1600);
+    try {
+      const res = await fetch(`${PAYMENT_API}/api/checkout/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, customer })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not start checkout. Please try again.');
+      // Only ever send the customer to Stripe's real checkout domain.
+      if (new URL(data.url).origin !== 'https://checkout.stripe.com') throw new Error('Unexpected payment page. Checkout stopped for your safety.');
+      window.location.assign(data.url);
+    } catch (err) {
+      errorBox.textContent = err.message === 'Failed to fetch' ? 'Payment service is unreachable. Please try again shortly.' : err.message;
+      errorBox.classList.remove('d-none');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = label;
+    }
   });
 }
 
-function showOrderSuccessModal(orderRef, customerName, total) {
-  let modalEl = document.getElementById('orderSuccessModal');
-  if (!modalEl) {
-    modalEl = document.createElement('div');
-    modalEl.id = 'orderSuccessModal';
-    modalEl.className = 'modal fade';
-    modalEl.setAttribute('tabindex', '-1');
-    document.body.appendChild(modalEl);
+// checkout-success.html: confirm with the server (which confirms with Stripe) before showing "paid".
+async function setupCheckoutSuccess() {
+  const box = document.getElementById('checkoutResult');
+  if (!box) return;
+  const sessionId = new URLSearchParams(location.search).get('session_id') || '';
+  const show = (icon, title, text, extra = '') => {
+    box.innerHTML = `<div class="d-inline-flex align-items-center justify-content-center bg-cream rounded-circle mb-3" style="width:70px;height:70px;"><i class="bi ${icon} text-gold display-5"></i></div>
+      <h1 class="serif h3 mt-1">${title}</h1><p class="text-secondary small mb-4">${text}</p>${extra}`;
+  };
+  if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) {
+    show('bi-question-lg', 'No payment found', 'This link is not valid. If you were charged, please contact support.');
+    return;
   }
-
-  modalEl.innerHTML = `
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 rounded-0 shadow-lg text-center p-4">
-        <div class="py-3">
-          <div class="d-inline-flex align-items-center justify-content-center bg-cream rounded-circle mb-3" style="width:70px; height:70px;">
-            <i class="bi bi-check-lg text-gold display-5"></i>
-          </div>
-          <div class="small text-uppercase text-gold font-monospace tracking-widest">Payment Confirmed</div>
-          <h3 class="serif mt-1">Thank you for your order!</h3>
-          <p class="text-secondary small mb-4">Your Stripe transaction was processed successfully.</p>
-          
-          <div class="bg-paper p-3 border mb-4 text-start">
-            <div class="d-flex justify-content-between small mb-2">
-              <span class="text-muted">Order Reference:</span>
-              <strong class="font-monospace">${orderRef}</strong>
-            </div>
-            <div class="d-flex justify-content-between small mb-2">
-              <span class="text-muted">Customer Name:</span>
-              <strong>${customerName}</strong>
-            </div>
-            <div class="d-flex justify-content-between small">
-              <span class="text-muted">Total Paid:</span>
-              <strong class="text-gold">${money(total)}</strong>
-            </div>
-          </div>
-
-          <p class="small text-muted mb-4">We are preparing your package for islandwide dispatch. A copy of the receipt has been emailed to you.</p>
-
-          <button class="btn btn-dark-custom w-100" data-bs-dismiss="modal" onclick="window.location.href='index.html'">
-            Return to Storefront
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  if (window.bootstrap) {
-    const modal = new bootstrap.Modal(modalEl);
-    modal.show();
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      const res = await fetch(`${PAYMENT_API}/api/checkout/status?session_id=${encodeURIComponent(sessionId)}`);
+      const data = await res.json();
+      if (res.ok && data.status === 'Paid') {
+        saveCart([]);
+        show('bi-check-lg', 'Thank you for your order!', 'Your payment was confirmed by Stripe. A receipt has been emailed to you.',
+          `<div class="bg-paper p-3 border mb-4 text-start small">
+             <div class="d-flex justify-content-between mb-2"><span class="text-muted">Order Reference:</span><strong class="font-monospace">${escapeHtml(data.orderRef)}</strong></div>
+             <div class="d-flex justify-content-between"><span class="text-muted">Total Paid:</span><strong class="text-gold">${money(data.totalAmount)}</strong></div>
+           </div>`);
+        return;
+      }
+      if (res.ok && data.status === 'Cancelled') {
+        show('bi-x-lg', 'Payment not completed', 'This checkout expired or the payment failed. You have not been charged.');
+        return;
+      }
+    } catch (e) { /* network blip: retry */ }
+    await new Promise(r => setTimeout(r, 1500));
   }
+  show('bi-hourglass-split', 'Confirming your payment…', 'Stripe is still confirming your payment. Please refresh this page in a minute. Do not pay again.');
 }
 
 // Restock Alerts Logic & Modal Management
@@ -1351,6 +1466,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupAuthModal();
   updateAuthUI();
   setupStripeCheckout();
+  setupCheckoutSuccess();
   setupRestockModalEvents();
   setupSupiriSupportUI();
 });

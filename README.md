@@ -4,7 +4,7 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 
 ### ✨ Key Features
 - Filterable product catalogue with search, category, size and price options
-- Slide-out cart and Stripe-style checkout flow
+- Slide-out cart and secure Stripe Checkout: card details are entered only on Stripe's page, and admins see confirmed payments on `payments.html`
 - **Wishlist**: save any product from the catalogue or product page, review saved pieces on `wishlist.html`, and move them straight to the cart
 - Smart Size Guide and restock alerts for out-of-stock sizes
 - Admin dashboard for products, orders, customers, inventory and settings
@@ -16,3 +16,23 @@ Supiri.Lk is a modern, responsive, and full-stack e-commerce web application dev
 - **Authentication & Media Storage:** Firebase
 - **Payment Gateway:** Stripe API
 - **Development & Project Management:** Visual Studio Code, Git, GitHub, Jira (Agile/Scrum)
+
+### 💳 Stripe checkout setup
+1. In `server/.env` set `STRIPE_SECRET_KEY` (a `sk_test_...` key) and `FRONTEND_URL` (where the storefront is served, e.g. `http://127.0.0.1:5501`, also listed in `CORS_ORIGIN`). Payments stay switched off until both are set; the rest of the API still runs.
+2. Optional in test mode, required with live keys: forward Stripe events and copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`. Without it, the success page confirms the payment by asking Stripe directly.
+   `stripe listen --forward-to localhost:5000/api/webhooks/stripe`
+3. Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
+4. Run `npm run test:checkout` in `server/` to check pricing and the payment security rules.
+
+How it stays safe: the server sets every price from the Product collection, an order becomes **Paid** only from a signature-checked Stripe webhook whose amount matches the order, and the admin list `GET /api/payments` needs an admin Firebase login.
+
+#### Payment API
+| Endpoint | Who | What it does |
+|---|---|---|
+| `POST /api/checkout/session` | Customer | Starts Stripe's hosted payment page. Returns `{ url }`. |
+| `POST /api/payments/create-intent` | Customer | Creates a Stripe PaymentIntent for an embedded card form (Stripe Elements). Returns `{ clientSecret, orderRef, amount, currency }`, with `amount` in cents. |
+| `GET /api/checkout/status?session_id=…` or `?payment_intent=…` | Customer | Returns the order's `{ orderRef, status, totalAmount }`. |
+| `POST /api/webhooks/stripe` | Stripe | Signed events that mark orders Paid or Cancelled. Listen for `checkout.session.*` and `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`. |
+| `GET /api/payments` | Admin | Lists Stripe payments for `payments.html`. |
+
+Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }], customer: { name, email, phone, address, address2, city, district, postalCode } }` (`address2` is optional; `district` must be one of the 25 Sri Lankan districts, `postalCode` is 5 digits, phone must be a Sri Lankan number). Prices sent by the browser are ignored.

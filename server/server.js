@@ -12,6 +12,8 @@ const settingsRouter = require('./routes/settings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
 const meRouter = require('./routes/me');
+const paymentsRouter = require('./routes/payments');
+const { router: checkoutRouter, intentRouter, stripeWebhook } = require('./routes/checkout');
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
 const { toPublicError, logServerError } = require('./utils/errors');
@@ -46,6 +48,8 @@ app.use(cors({
   maxAge: 600,
   optionsSuccessStatus: 204,
 }));
+// Stripe webhook needs the raw body for signature checks, so it is mounted before express.json().
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }), stripeWebhook);
 app.use(express.json({ limit: '100kb' }));
 app.use('/api', rateLimit({
   windowMs: 60 * 1000,
@@ -65,6 +69,13 @@ app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
+// Public: customers create a PaymentIntent (POST /api/payments/create-intent).
+// It must be mounted BEFORE the admin payments router, or requireAdmin would block customers.
+app.use('/api/payments', intentRouter);
+// Admin only: list of payments (GET /api/payments).
+app.use('/api/payments', requireAdmin, paymentsRouter);
+// Public: guests can check out. Prices are set by the server, card details stay on Stripe.
+app.use('/api/checkout', checkoutRouter);
 
 app.use((err, req, res, next) => {
   if (err && typeof err.message === 'string' && err.message.startsWith('CORS origin not allowed')) {
