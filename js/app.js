@@ -2,133 +2,36 @@
  * Supiri.Lk Gents Collection — Customer Storefront JavaScript
  */
 
-const PRODUCTS = [
-  {
-    id: 1,
-    name: 'Oxford Casual Shirt',
-    category: 'Shirts',
-    price: 4990,
-    size: ['M', 'L', 'XL'],
-    outOfStockSizes: ['S', 'XXL'],
-    colors: [
-      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/oxford-white.jpg' },
-      { name: 'Light Blue', hex: '#9ecae1', image: 'assets/products/user-images/oxford-blue.jpg' },
-      { name: 'Black', hex: '#111111', image: 'assets/products/user-images/oxford-black.jpg' }
-    ],
-    tag: 'NEW',
-    description: 'A refined short-sleeve silhouette designed for warm-weather dressing. Lightweight, breathable, and easy to style from weekday meetings to relaxed evenings.',
-    look: [
-      { id: 3, name: 'Slim Chino', price: 5490, size: '32', color: 'Cream', image: 'assets/products/p3-cream.jpg' },
-      { id: 7, name: 'Handcrafted Leather Belt', price: 2990, size: 'M', color: 'Dark Brown', image: 'assets/products/p7-belt-brown.jpg' }
-    ]
-  },
-  {
-    id: 2,
-    name: 'Classic Polo',
-    category: 'T-Shirts',
-    price: 3490,
-    size: ['S', 'M', 'L'],
-    outOfStockSizes: ['XL', 'XXL'],
-    colors: [
-      { name: 'Black', hex: '#111111', image: 'assets/products/user-images/polo-black.jpg' },
-      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/polo-white.jpg' },
-      { name: 'Navy', hex: '#1b2a49', image: 'assets/products/user-images/polo-blue.jpg' }
-    ],
-    tag: '',
-    description: 'Constructed from premium combed cotton piqué. Soft touch finish with structured collar for an understated luxury appeal.',
-    look: [
-      { id: 6, name: 'Smart Trouser', price: 5990, size: '32', color: 'Stone', image: 'assets/products/user-images/smart-trouser-stone.jpg' },
-      { id: 7, name: 'Handcrafted Leather Belt', price: 2990, size: 'M', color: 'Dark Brown', image: 'assets/products/p7-belt-brown.jpg' }
-    ]
-  },
-  {
-    id: 3,
-    name: 'Slim Chino',
-    category: 'Trousers',
-    price: 5490,
-    size: ['30', '32', '34'],
-    outOfStockSizes: ['28', '36'],
-    colors: [
-      { name: 'Cream', hex: '#eee6d8', image: 'assets/products/p3-cream.jpg' },
-      { name: 'Black', hex: '#111111', image: 'assets/products/p3-black.jpg' }
-    ],
-    tag: '',
-    description: 'Tailored slim-fit chino crafted with stretch cotton twill for all-day freedom of movement and silhouette longevity.',
-    look: [
-      { id: 1, name: 'Oxford Casual Shirt', price: 4990, size: 'M', color: 'White', image: 'assets/products/user-images/oxford-white.jpg' },
-      { id: 7, name: 'Handcrafted Leather Belt', price: 2990, size: 'M', color: 'Dark Brown', image: 'assets/products/p7-belt-brown.jpg' }
-    ]
-  },
-  {
-    id: 4,
-    name: 'Linen Shirt',
-    category: 'Shirts',
-    price: 5990,
-    size: ['M', 'L', 'XL'],
-    outOfStockSizes: ['S'],
-    colors: [
-      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/liner-white.jpg' },
-      { name: 'Sand', hex: '#d6c6a8', image: 'assets/products/user-images/liner-cream.jpg' }
-    ],
-    tag: 'NEW',
-    description: '100% French flax linen shirt. Naturally temperature regulating with an airy relaxed cut suited for tropical island heat.',
-    look: [
-      { id: 3, name: 'Slim Chino', price: 5490, size: '32', color: 'Cream', image: 'assets/products/p3-cream.jpg' }
-    ]
-  },
-  {
-    id: 5,
-    name: 'Basic Tee',
-    category: 'T-Shirts',
-    price: 2490,
-    size: ['S', 'M', 'XL'],
-    outOfStockSizes: ['L'],
-    colors: [
-      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/basic-white.jpg' },
-      { name: 'Cream', hex: '#efe5d4', image: 'assets/products/user-images/basic-cream.jpg' }
-    ],
-    tag: '',
-    description: 'Heavyweight organic cotton minimal crewneck tee. Double-stitched hems with pre-shrunk fabric integrity.',
-    look: [
-      { id: 6, name: 'Smart Trouser', price: 5990, size: '32', color: 'Stone', image: 'assets/products/user-images/smart-trouser-stone.jpg' }
-    ]
-  },
-  {
-    id: 6,
-    name: 'Smart Trouser',
-    category: 'Trousers',
-    price: 5990,
-    size: ['30', '32', '36'],
-    outOfStockSizes: ['34'],
-    colors: [
-      { name: 'Stone', hex: '#c9c1b3', image: 'assets/products/user-images/smart-trouser-stone.jpg' },
-      { name: 'Navy', hex: '#1c2340', image: 'assets/products/user-images/smart-trouser-navy.jpg' },
-      { name: 'Cream', hex: '#eee8dc', image: 'assets/products/user-images/smart-trouser-cream.jpg' }
-    ],
-    tag: '',
-    description: 'Contemporary flat-front dress trouser with hidden elasticated waistband tab and refined crease retention.',
-    look: [
-      { id: 2, name: 'Classic Polo', price: 3490, size: 'M', color: 'Black', image: 'assets/products/user-images/polo-black.jpg' },
-      { id: 7, name: 'Handcrafted Leather Belt', price: 2990, size: 'M', color: 'Dark Brown', image: 'assets/products/p7-belt-brown.jpg' }
-    ]
-  },
-  {
-    id: 7,
-    name: 'Handcrafted Leather Belt',
-    category: 'Accessories',
-    price: 2990,
-    size: ['M', 'L'],
-    outOfStockSizes: [],
-    colors: [
-      { name: 'Dark Brown', hex: '#6b3f2a', image: 'assets/products/p7-belt-brown.jpg' },
-      { name: 'Tan', hex: '#a96532', image: 'assets/products/p7-belt-tan.jpg' },
-      { name: 'Black', hex: '#111111', image: 'assets/products/p7-belt-black.jpg' }
-    ],
-    tag: '',
-    description: 'A classic leather belt selected to complete refined everyday looks.',
-    look: []
+const DEFAULT_PRODUCT_IMAGE = 'assets/products/user-images/oxford-white.jpg';
+
+function resolveColorImage(product, colorName) {
+  const colors = (product && product.colors) || [];
+  if (colorName) {
+    const match = colors.find(c => c.name.toLowerCase() === String(colorName).toLowerCase());
+    if (match && match.image) return match.image;
   }
-];
+  const firstWithImg = colors.find(c => c.image);
+  return (firstWithImg && firstWithImg.image) || DEFAULT_PRODUCT_IMAGE;
+}
+
+function renderCatalogErrorHtml() {
+  return `
+    <div class="col-12 text-center py-5">
+      <i class="bi bi-exclamation-triangle display-5 text-muted mb-3 d-block"></i>
+      <h5 class="serif">We couldn't load the catalogue — please refresh</h5>
+      <p class="small text-secondary mb-4">Please check your connection and try again.</p>
+      <button type="button" class="btn btn-dark-custom btn-sm px-4" onclick="retryCatalogLoad()">Retry</button>
+    </div>
+  `;
+}
+
+async function retryCatalogLoad() {
+  await Catalog.retry();
+  renderCart();
+  renderWishlist();
+  setupShop();
+  loadProductDetail();
+}
 
 // Helper Utilities
 function money(v) {
@@ -176,24 +79,20 @@ function showToast(msg) {
 
 // Cart Operations
 function addToCart(id, size = 'M', color = 'Black', qty = 1) {
-  const p = PRODUCTS.find(x => x.id == id);
+  const p = Catalog.get(id);
   if (!p) return;
   const cart = getCart();
-  const colorObj = (p.colors || []).find(c => c.name.toLowerCase() === color.toLowerCase()) || p.colors[0];
+  const colorObj = (p.colors || []).find(c => c.name.toLowerCase() === String(color).toLowerCase()) || p.colors[0];
   const colorName = colorObj ? colorObj.name : color;
-  const image = colorObj ? colorObj.image : (p.colors[0] ? p.colors[0].image : '');
 
-  const existing = cart.find(x => x.id == id && x.size == size && x.color == colorName);
+  const existing = cart.find(x => x.id == p.id && x.size == size && x.color == colorName);
   if (existing) {
     existing.qty += qty;
   } else {
     cart.push({
       id: p.id,
-      name: p.name,
-      price: p.price,
       size,
       color: colorName,
-      image,
       qty
     });
   }
@@ -205,14 +104,15 @@ function addToCart(id, size = 'M', color = 'Black', qty = 1) {
 }
 
 function addLookToCart(mainId, lookItems = []) {
-  const mainP = PRODUCTS.find(x => x.id == mainId);
+  const mainP = Catalog.get(mainId);
   if (mainP) {
-    addToCart(mainP.id, mainP.size[0] || 'M', mainP.colors[0]?.name || 'White', 1);
+    addToCart(mainP.id, (mainP.sizes && mainP.sizes[0]) || 'M', mainP.colors[0]?.name || 'White', 1);
   }
   lookItems.forEach(item => {
-    const p = PRODUCTS.find(x => x.id == item.id);
+    const targetId = item.productId !== undefined ? item.productId : item.id;
+    const p = Catalog.get(targetId);
     if (p) {
-      addToCart(p.id, item.size || 'M', item.color || 'Black', 1);
+      addToCart(p.id, item.size || (p.sizes && p.sizes[0]) || 'M', item.color || p.colors[0]?.name || 'Black', 1);
     }
   });
   showToast(`Entire outfit look added to your cart!`);
@@ -259,7 +159,7 @@ function isInWishlist(id) {
 }
 
 function addToWishlist(id) {
-  const p = PRODUCTS.find(x => x.id == id);
+  const p = Catalog.get(id);
   if (!p || isInWishlist(p.id)) return false;
 
   const list = getWishlist();
@@ -268,7 +168,7 @@ function addToWishlist(id) {
     name: p.name,
     category: p.category,
     price: p.price,
-    image: p.colors?.[0]?.image || 'assets/products/user-images/oxford-white.jpg',
+    image: resolveColorImage(p),
     addedAt: new Date().toISOString()
   });
   saveWishlist(list);
@@ -281,7 +181,7 @@ function removeFromWishlist(id) {
 }
 
 function toggleWishlist(id) {
-  const p = PRODUCTS.find(x => x.id == id);
+  const p = Catalog.get(id);
   if (!p) return;
 
   if (isInWishlist(p.id)) {
@@ -294,12 +194,12 @@ function toggleWishlist(id) {
 }
 
 function moveWishlistItemToCart(id) {
-  const p = PRODUCTS.find(x => x.id == id);
+  const p = Catalog.get(id);
   if (!p) {
     removeFromWishlist(id);
     return;
   }
-  const size = (p.size && p.size[0]) || 'M';
+  const size = (p.sizes && p.sizes[0]) || 'M';
   const color = (p.colors && p.colors[0]?.name) || 'Black';
   removeFromWishlist(p.id);
   addToCart(p.id, size, color, 1);
@@ -340,7 +240,7 @@ function setupWishlistUI() {
     const removeBtn = e.target.closest('[data-wishlist-remove]');
     if (removeBtn) {
       e.preventDefault();
-      const p = PRODUCTS.find(x => x.id == removeBtn.dataset.wishlistRemove);
+      const p = Catalog.get(removeBtn.dataset.wishlistRemove);
       removeFromWishlist(removeBtn.dataset.wishlistRemove);
       showToast(`Removed <strong>${p ? p.name : 'item'}</strong> from your wishlist`);
       return;
@@ -381,7 +281,12 @@ function renderWishlist() {
   }
 
   box.innerHTML = list.map(item => {
-    const product = PRODUCTS.find(p => p.id == item.id);
+    const product = Catalog.get(item.id);
+    const unavailable = !Catalog.error && !product;
+    const displayName = product ? product.name : (item.name || `Product #${item.id}`);
+    const displayCategory = product ? product.category : (item.category || '');
+    const displayPrice = product ? product.price : item.price;
+    const displayImage = product ? resolveColorImage(product) : (item.image || DEFAULT_PRODUCT_IMAGE);
     const swatches = (product?.colors || [])
       .map(c => `<span class="mini-swatch" style="background:${c.hex}" title="${c.name}"></span>`)
       .join('');
@@ -390,26 +295,27 @@ function renderWishlist() {
       <div class="col-12 col-sm-6 col-lg-4">
         <article class="product-card wishlist-card">
           <div class="product-image">
-            <a href="product.html?id=${item.id}" class="product-image-link">
-              <img src="${item.image || 'assets/products/user-images/oxford-white.jpg'}" alt="${item.name}">
+            <a href="${unavailable ? '#' : 'product.html?id=' + item.id}" class="product-image-link">
+              <img src="${displayImage}" alt="${displayName}">
             </a>
-            <button type="button" class="wishlist-btn active" data-wishlist-toggle="${item.id}" aria-pressed="true" aria-label="Remove ${item.name} from wishlist" title="Remove from wishlist">
+            <button type="button" class="wishlist-btn active" data-wishlist-toggle="${item.id}" aria-pressed="true" aria-label="Remove ${displayName} from wishlist" title="Remove from wishlist">
               <i class="bi bi-heart-fill"></i>
             </button>
           </div>
           <div class="product-info">
-            <div class="small text-secondary text-uppercase" style="letter-spacing:0.15em; font-size:0.65rem;">${item.category || ''}</div>
+            <div class="small text-secondary text-uppercase" style="letter-spacing:0.15em; font-size:0.65rem;">${displayCategory}</div>
             <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
-              <h6 class="mb-0 fw-semibold" style="font-size: 0.95rem;"><a href="product.html?id=${item.id}">${item.name}</a></h6>
-              <span class="product-price">${money(item.price)}</span>
+              <h6 class="mb-0 fw-semibold" style="font-size: 0.95rem;">${unavailable ? displayName : `<a href="product.html?id=${item.id}">${displayName}</a>`}</h6>
+              ${unavailable ? '<span class="badge text-bg-secondary">No longer available</span>' : `<span class="product-price">${money(displayPrice)}</span>`}
             </div>
             <div class="product-swatches">${swatches}</div>
             <div class="d-flex gap-2 mt-3">
+              ${unavailable ? '' : `
               <button type="button" class="btn btn-dark-custom btn-sm flex-grow-1 py-2" data-wishlist-move="${item.id}">
                 Move to Cart <i class="bi bi-bag-plus ms-1"></i>
-              </button>
-              <button type="button" class="btn btn-outline-custom btn-sm px-3" data-wishlist-remove="${item.id}" aria-label="Remove ${item.name} from wishlist" title="Remove from wishlist">
-                <i class="bi bi-x-lg"></i>
+              </button>`}
+              <button type="button" class="btn btn-outline-custom btn-sm px-3 ${unavailable ? 'flex-grow-1' : ''}" data-wishlist-remove="${item.id}" aria-label="Remove ${displayName} from wishlist" title="Remove from wishlist">
+                ${unavailable ? 'Remove' : '<i class="bi bi-x-lg"></i>'}
               </button>
             </div>
           </div>
@@ -427,9 +333,27 @@ function openOffcanvasCart() {
   }
 }
 
+function resolveCartItem(x) {
+  const product = Catalog.get(x.id);
+  const unavailable = !Catalog.error && !product;
+  return {
+    id: x.id,
+    size: x.size,
+    color: x.color,
+    qty: Number(x.qty) || 1,
+    unavailable,
+    name: product ? product.name : (x.name || `Product #${x.id}`),
+    price: product ? product.price : (Number(x.price) || 0),
+    image: product ? resolveColorImage(product, x.color) : (x.image || DEFAULT_PRODUCT_IMAGE),
+  };
+}
+
 function renderCart() {
   const cart = getCart();
-  const { subtotal, delivery, total } = cartTotals(cart);
+  const resolved = cart.map(resolveCartItem);
+  const subtotal = resolved.reduce((sum, item) => sum + (item.unavailable ? 0 : item.price * item.qty), 0);
+  const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
+  const total = subtotal + delivery;
 
   // Update text totals across page & offcanvas
   document.querySelectorAll('.subtotal').forEach(e => e.textContent = money(subtotal));
@@ -442,7 +366,7 @@ function renderCart() {
   const containers = [document.getElementById('cartItems'), document.getElementById('offcanvasCartItems')].filter(Boolean);
 
   containers.forEach(box => {
-    if (!cart.length) {
+    if (!resolved.length) {
       box.innerHTML = `
         <div class="text-center py-5">
           <i class="bi bi-bag-x display-4 text-muted mb-3 d-block"></i>
@@ -454,24 +378,27 @@ function renderCart() {
       return;
     }
 
-    box.innerHTML = cart.map((x, i) => `
+    box.innerHTML = resolved.map((x, i) => `
       <div class="cart-item d-flex gap-3 align-items-center">
-        <img class="cart-item-image" src="${x.image || 'assets/products/user-images/oxford-white.jpg'}" alt="${x.name}">
+        <img class="cart-item-image" src="${x.image}" alt="${x.name}">
         <div class="flex-grow-1">
           <div class="small text-uppercase text-gold font-monospace" style="font-size: 0.65rem;">SUPIRI.LK</div>
           <div class="fw-semibold text-uppercase" style="font-size: 0.88rem; letter-spacing: 0.05em;">${x.name}</div>
           <div class="small text-secondary mt-1">Size: <strong>${x.size}</strong> · Color: <strong>${x.color}</strong></div>
-          <div class="fw-semibold mt-2">${money(x.price)}</div>
+          ${x.unavailable
+            ? '<div class="small text-danger mt-2">This item is no longer available</div>'
+            : `<div class="fw-semibold mt-2">${money(x.price)}</div>`}
         </div>
         <div class="d-flex flex-column align-items-end gap-2">
           <button class="btn btn-link text-danger p-0 border-0" onclick="removeFromCart(${i})" title="Remove item">
             <i class="bi bi-trash"></i>
           </button>
+          ${x.unavailable ? '' : `
           <div class="quantity-box" style="transform: scale(0.85); transform-origin: right center;">
             <button onclick="changeQty(${i}, -1)">−</button>
             <span>${x.qty}</span>
             <button onclick="changeQty(${i}, 1)">+</button>
-          </div>
+          </div>`}
         </div>
       </div>
     `).join('');
@@ -490,7 +417,20 @@ function setupShop() {
   const priceFilter = document.getElementById('priceFilter');
   const countEl = document.getElementById('productCount');
 
-  let activeSize = document.querySelector('.size-pill-filter.active')?.dataset.size || 'All';
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialSizeParam = urlParams.get('size');
+  const initialCatParam = urlParams.get('cat');
+
+  if (initialCatParam && catFilter) {
+    catFilter.value = initialCatParam;
+  }
+
+  let activeSize = initialSizeParam || document.querySelector('.size-pill-filter.active')?.dataset.size || 'All';
+  if (initialSizeParam && sizePills.length) {
+    sizePills.forEach(p => {
+      p.classList.toggle('active', p.dataset.size === initialSizeParam);
+    });
+  }
 
   sizePills.forEach(pill => {
     pill.addEventListener('click', () => {
@@ -502,7 +442,13 @@ function setupShop() {
   });
 
   function applyFilters() {
-    let list = [...PRODUCTS];
+    if (Catalog.error) {
+      if (countEl) countEl.textContent = 'Catalogue unavailable';
+      grid.innerHTML = renderCatalogErrorHtml();
+      return;
+    }
+
+    let list = Catalog.all();
 
     // Search query
     if (searchInput && searchInput.value.trim()) {
@@ -517,7 +463,7 @@ function setupShop() {
 
     // Size filter
     if (activeSize !== 'All') {
-      list = list.filter(p => (p.size || []).includes(activeSize));
+      list = list.filter(p => (p.sizes || []).includes(activeSize));
     }
 
     // Price filter
@@ -549,37 +495,14 @@ function setupShop() {
   applyFilters();
 }
 
-/**
- * Keeps the storefront prices in step with the database, which is the price the server
- * actually charges. The static PRODUCTS array above remains the offline fallback and
- * supplies the photos/look-books the database does not store yet. Matching is by product
- * name because the static ids and the seeded legacyIds are not the same catalogue.
- * Moving the whole storefront onto the database is EER-99 (needs product images there).
- */
-async function loadCatalog() {
-  let rows;
-  try {
-    const res = await fetchWithTimeout(PAYMENT_API + '/api/products');
-    if (!res.ok) return;
-    rows = await res.json();
-  } catch (_) {
-    return; // API offline: keep the built-in catalogue so the storefront still works.
-  }
-  if (!Array.isArray(rows) || rows.length === 0) return;
-
-  rows.forEach((row) => {
-    const match = PRODUCTS.find(p => String(p.name).toLowerCase() === String(row.name).toLowerCase());
-    if (!match) return; // New catalogue entries need their photos first; tracked in EER-99.
-    const price = Number(row.price);
-    if (Number.isFinite(price) && price >= 0) match.price = price;
-    const stock = Number(row.stock);
-    if (Number.isFinite(stock) && stock >= 0) match.stock = stock;
-  });
-}
-
-function renderProductCards(list = PRODUCTS, targetId = 'productGrid') {
+function renderProductCards(list = Catalog.all(), targetId = 'productGrid') {
   const target = document.getElementById(targetId);
   if (!target) return;
+
+  if (Catalog.error) {
+    target.innerHTML = renderCatalogErrorHtml();
+    return;
+  }
 
   if (!list.length) {
     target.innerHTML = `
@@ -598,7 +521,7 @@ function renderProductCards(list = PRODUCTS, targetId = 'productGrid') {
         <div class="product-image">
           ${p.tag ? `<span class="badge badge-gold position-absolute top-0 start-0 mt-3 ms-3 z-2">${p.tag}</span>` : ''}
           <a href="product.html?id=${p.id}" class="product-image-link">
-            <img src="${p.colors[0]?.image || 'assets/products/user-images/oxford-white.jpg'}" alt="${p.name}">
+            <img src="${resolveColorImage(p)}" alt="${p.name}">
           </a>
           <button type="button" class="wishlist-btn ${isInWishlist(p.id) ? 'active' : ''}" data-wishlist-toggle="${p.id}" aria-pressed="${isInWishlist(p.id) ? 'true' : 'false'}" aria-label="Save ${p.name} to wishlist" title="${isInWishlist(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}">
             <i class="bi ${isInWishlist(p.id) ? 'bi-heart-fill' : 'bi-heart'}"></i>
@@ -621,29 +544,53 @@ function renderProductCards(list = PRODUCTS, targetId = 'productGrid') {
 
 // Product Details Page Handler
 function loadProductDetail() {
+  const detailContainer = document.querySelector('main.detail-page .container');
+  if (!detailContainer) return;
+
+  if (Catalog.error) {
+    detailContainer.innerHTML = renderCatalogErrorHtml();
+    return;
+  }
+
   const params = new URLSearchParams(window.location.search);
-  const productId = Number(params.get('id')) || 1;
-  const p = PRODUCTS.find(x => x.id === productId) || PRODUCTS[0];
+  const rawId = params.get('id');
+  const p = rawId !== null ? Catalog.get(Number(rawId)) : (Catalog.all()[0] || null);
+
+  if (!p) {
+    detailContainer.innerHTML = `
+      <div class="text-center py-5">
+        <i class="bi bi-bag-x display-4 text-muted mb-3 d-block"></i>
+        <h2 class="serif mb-2">Product not found</h2>
+        <p class="small text-secondary mb-4">This item may have been removed or is no longer available.</p>
+        <a href="shop.html" class="btn btn-dark-custom btn-sm px-4 py-2">Back to Collection</a>
+      </div>
+    `;
+    return;
+  }
 
   // Update dynamic content elements
   document.querySelectorAll('[data-product-name]').forEach(e => e.textContent = p.name);
   document.querySelectorAll('[data-product-price]').forEach(e => e.textContent = money(p.price));
   document.querySelectorAll('[data-product-category]').forEach(e => e.textContent = p.category);
-  document.querySelectorAll('[data-product-desc]').forEach(e => e.textContent = p.description);
+  document.querySelectorAll('[data-product-desc]').forEach(e => e.textContent = p.description || '');
 
   const mainImage = document.getElementById('productMainImage');
   const thumbsBox = document.getElementById('productThumbs');
+  const primaryImage = resolveColorImage(p);
 
-  if (mainImage && p.colors && p.colors[0]) {
-    mainImage.src = p.colors[0].image;
+  if (mainImage) {
+    mainImage.src = primaryImage;
   }
 
   if (thumbsBox && p.colors) {
-    thumbsBox.innerHTML = p.colors.map((c, i) => `
-      <button class="thumb ${i === 0 ? 'active' : ''}" data-image="${c.image}" title="${c.name}">
-        <img src="${c.image}" alt="${c.name}">
+    thumbsBox.innerHTML = p.colors.map((c, i) => {
+      const img = c.image || primaryImage;
+      return `
+      <button class="thumb ${i === 0 ? 'active' : ''}" data-image="${img}" title="${c.name}">
+        <img src="${img}" alt="${c.name}">
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     thumbsBox.querySelectorAll('.thumb').forEach(b => {
       b.addEventListener('click', () => {
@@ -656,7 +603,7 @@ function loadProductDetail() {
 
   // Size Options & Restock Alerts Integration
   const sizeBox = document.getElementById('sizeOptions');
-  const inStockSizes = p.size || ['S', 'M', 'L', 'XL'];
+  const inStockSizes = p.sizes || [];
   const outOfStockSizes = p.outOfStockSizes || [];
 
   const standardOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '28', '30', '32', '34', '36', '38'];
@@ -748,11 +695,14 @@ function loadProductDetail() {
   // Color Options
   const colorBox = document.getElementById('colorOptions');
   if (colorBox && p.colors) {
-    colorBox.innerHTML = p.colors.map((c, i) => `
-      <button type="button" class="color-option ${i === 0 ? 'active' : ''}" data-color="${c.name}" data-image="${c.image}">
+    colorBox.innerHTML = p.colors.map((c, i) => {
+      const img = c.image || primaryImage;
+      return `
+      <button type="button" class="color-option ${i === 0 ? 'active' : ''}" data-color="${c.name}" data-image="${img}">
         <span class="color-swatch" style="background:${c.hex}"></span> ${c.name}
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     colorBox.querySelectorAll('.color-option').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -783,8 +733,8 @@ function loadProductDetail() {
   // Add to Cart / Restock Alert Button
   document.getElementById('addProduct')?.addEventListener('click', () => {
     const activeBtn = document.querySelector('#sizeOptions .size-btn.active');
-    const activeSize = activeBtn?.dataset.size || (p.size ? p.size[0] : 'M');
-    const activeColor = document.querySelector('#colorOptions .color-option.active')?.dataset.color || (p.colors ? p.colors[0].name : 'Standard');
+    const activeSize = activeBtn?.dataset.size || (p.sizes && p.sizes[0]) || 'M';
+    const activeColor = document.querySelector('#colorOptions .color-option.active')?.dataset.color || (p.colors && p.colors[0] ? p.colors[0].name : 'Standard');
 
     if (activeBtn && activeBtn.dataset.outOfStock === 'true') {
       openRestockModal(p, activeSize, activeColor);
@@ -810,10 +760,27 @@ function renderShopTheLook(mainProduct) {
   const lookSection = document.getElementById('shopTheLookSection');
   if (!lookSection) return;
 
-  const lookItems = mainProduct.look || [
-    { id: 3, name: 'Slim Chino', price: 5490, size: '32', color: 'Cream', image: 'assets/products/p3-cream.jpg' },
-    { id: 7, name: 'Handcrafted Leather Belt', price: 2990, size: 'M', color: 'Dark Brown', image: 'assets/products/p7-belt-brown.jpg' }
-  ];
+  const lookItems = (mainProduct.look || [])
+    .map(ref => {
+      const target = Catalog.get(ref.productId);
+      if (!target) return null;
+      const size = ref.size || (target.sizes && target.sizes[0]) || 'M';
+      const color = ref.color || (target.colors && target.colors[0] ? target.colors[0].name : 'Standard');
+      return {
+        id: target.id,
+        name: target.name,
+        price: target.price,
+        size,
+        color,
+        image: resolveColorImage(target, color),
+      };
+    })
+    .filter(Boolean);
+
+  if (!lookItems.length) {
+    lookSection.innerHTML = '';
+    return;
+  }
 
   const outfitTotal = mainProduct.price + lookItems.reduce((s, x) => s + x.price, 0);
 
@@ -842,7 +809,7 @@ function renderShopTheLook(mainProduct) {
           <div class="bg-white p-3 border">
             <!-- Main Item Row -->
             <div class="look-item-row d-flex align-items-center gap-3">
-              <img src="${mainProduct.colors[0]?.image || ''}" class="look-thumb" alt="${mainProduct.name}">
+              <img src="${resolveColorImage(mainProduct)}" class="look-thumb" alt="${mainProduct.name}">
               <div class="flex-grow-1">
                 <span class="badge bg-dark text-white rounded-0 px-2 py-1 mb-1" style="font-size:0.6rem;">SELECTED PIECE</span>
                 <div class="fw-semibold">${mainProduct.name}</div>
@@ -986,7 +953,8 @@ function escapeHtml(v) {
  * This is only for display: the server calculates the real amount that is charged.
  */
 function cartTotals(cart) {
-  const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  const resolved = cart.map(resolveCartItem);
+  const subtotal = resolved.reduce((sum, item) => sum + (item.unavailable ? 0 : item.price * item.qty), 0);
   const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
   return { subtotal, delivery, total: subtotal + delivery };
 }
@@ -1148,9 +1116,10 @@ function setupStripeCheckout() {
       const offcanvasEl = document.getElementById('offcanvasCart');
       if (offcanvasEl && window.bootstrap) bootstrap.Offcanvas.getInstance(offcanvasEl)?.hide();
 
+      const resolvedCart = cart.map(resolveCartItem).filter(x => !x.unavailable);
       const { delivery, total } = cartTotals(cart);
       document.getElementById('checkoutSummary').innerHTML =
-        cart.map(x => `<div class="d-flex justify-content-between"><span>${escapeHtml(x.name)} (${escapeHtml(x.size)} / ${escapeHtml(x.color)}) × ${Number(x.qty)}</span><span>${money(x.price * x.qty)}</span></div>`).join('') +
+        resolvedCart.map(x => `<div class="d-flex justify-content-between"><span>${escapeHtml(x.name)} (${escapeHtml(x.size)} / ${escapeHtml(x.color)}) × ${Number(x.qty)}</span><span>${money(x.price * x.qty)}</span></div>`).join('') +
         `<div class="d-flex justify-content-between text-muted"><span>Delivery</span><span>${delivery ? money(delivery) : 'Free'}</span></div>`;
       document.querySelectorAll('.stripe-pay-amount').forEach(el => el.textContent = money(total));
       errorBox.classList.add('d-none');
@@ -1461,15 +1430,15 @@ function setupSupiriSupportUI() {
 
 // Global DOM Content Loaded Listener
 document.addEventListener('DOMContentLoaded', async () => {
+  await Catalog.load();
   updateCartBadge();
   renderCart();
   updateWishlistBadge();
   setupWishlistUI();
   renderWishlist();
 
-  // The API is optional: on a static preview both calls fail fast and the built-in data is used.
+  // The API is optional: on a static preview this fails fast and the built-in fee is used.
   await loadPublicSettings();
-  await loadCatalog();
 
   renderCart();
   renderWishlist();

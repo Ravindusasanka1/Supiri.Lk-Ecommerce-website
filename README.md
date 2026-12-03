@@ -42,3 +42,10 @@ How it stays safe: the server sets every price from the Product collection, an o
 | `GET /api/payments` | Admin | Lists Stripe payments for `payments.html`. |
 
 Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }], customer: { name, email, phone, address, address2, city, district, postalCode } }` (`address2` is optional; `district` must be one of the 25 Sri Lankan districts, `postalCode` is 5 digits, phone must be a Sri Lankan number). Prices sent by the browser are ignored.
+
+### 📦 Product catalogue
+- **Single shared schema**: [`shared/product-schema.js`](shared/product-schema.js) defines the canonical product fields (`id`, `sku`, `name`, `category`, `description`, `price`, `stock`, `sizes`, `outOfStockSizes`, `colors`, `tag`, `active`, `look`), `CATEGORIES`, `normalizeProduct`, and `validateProductInput` for both Node (`server/`) and browser (`js/catalog.js`, `js/app.js`, `products.html`).
+- **Public read / admin write**: `GET /api/products` and `GET /api/products/:id` are public and return only active products (`active: true`); admins may pass `?all=1` to view inactive products. `POST`, `PUT`, `DELETE`, and `PATCH /:id/stock` require an admin token.
+- **Seed & migration**:
+  - Run `npm run migrate:catalog` in `server/` to idempotently upsert the 7 canonical storefront products by `legacyId` on an existing database without touching orders, customers, or settings.
+  - Run `npm run test:schema` in `server/` to verify Mongoose schema alignment, normalization, route access rules, and checkout price consistency.

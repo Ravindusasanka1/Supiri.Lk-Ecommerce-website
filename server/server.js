@@ -70,6 +70,8 @@ app.use('/api', rateLimit({
 
 app.use('/api/orders', requireAdmin, ordersRouter);
 app.use('/api/stats', requireAdmin, statsRouter);
+// Public GET for the storefront catalogue; POST/PUT/PATCH/DELETE and ?all=1 requireAdmin.
+// allowPublicRead guards the mount and the router guards each route, so writes stay admin-only.
 app.use('/api/products', allowPublicRead, productsRouter);
 // Customer self-service: any signed-in user, scoped to their own data (EER-92).
 app.use('/api/customers/me', requireAuth, meRouter);

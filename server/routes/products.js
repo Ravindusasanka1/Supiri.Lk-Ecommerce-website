@@ -1,14 +1,29 @@
 const express = require('express');
 const Product = require('../models/Product');
-const { toLegacyProduct } = require('../utils/serializers');
+const { toProductDTO } = require('../utils/serializers');
 const { readSearchTerm, textFilter } = require('../utils/search');
 const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
+const requireAdmin = require('../middleware/requireAdmin');
 const schemas = require('../validation/schemas');
 const { notifyRestockSubscribers } = require('../utils/notify');
 
 const router = express.Router();
 const productIdOptions = { params: { status: 404, message: 'Product not found' } };
+
+const MUTABLE_FIELDS = [
+  'name',
+  'category',
+  'description',
+  'price',
+  'stock',
+  'sizes',
+  'outOfStockSizes',
+  'colors',
+  'tag',
+  'active',
+  'look',
+];
 
 function handleProductError(res, err, context = 'products route') {
   if (err.name === 'ValidationError') {
@@ -28,13 +43,35 @@ function handleProductError(res, err, context = 'products route') {
   return res.status(status).json({ error: message });
 }
 
-router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
+// Anonymous GET returns only active products; admins may pass ?all=1 to include inactive ones.
+function requireAdminIfAll(req, res, next) {
+  if (req.query.all === '1' || req.query.all === 'true') {
+    return requireAdmin(req, res, next);
+  }
+  return next();
+}
+
+router.get('/', validate({ query: schemas.searchQuery }), requireAdminIfAll, async (req, res) => {
   try {
     const term = readSearchTerm(req);
-    const products = await Product.find(
-      textFilter(term, ['name', 'sku', 'category', 'description', 'tag', 'sizes', 'colors.name'])
-    ).sort({ legacyId: 1 });
-    return res.status(200).json(products.map(toLegacyProduct));
+    const includeInactive = req.query.all === '1' || req.query.all === 'true';
+    const searchFilter = textFilter(term, [
+      'name',
+      'sku',
+      'category',
+      'description',
+      'tag',
+      'sizes',
+      'colors.name',
+    ]);
+    const filter = includeInactive
+      ? searchFilter
+      : Object.keys(searchFilter).length > 0
+        ? { $and: [searchFilter, { active: { $ne: false } }] }
+        : { active: { $ne: false } };
+
+    const products = await Product.find(filter).sort({ legacyId: 1 });
+    return res.status(200).json(products.map(toProductDTO));
   } catch (err) {
     logServerError('GET /api/products', err);
     const { status, message } = toPublicError(err);
@@ -42,9 +79,45 @@ router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
   }
 });
 
-router.post('/', validate({ body: schemas.createProduct }), async (req, res) => {
+router.get(
+  '/:id',
+  validate({ params: schemas.productIdParam }, productIdOptions),
+  requireAdminIfAll,
+  async (req, res) => {
+    try {
+      const includeInactive = req.query.all === '1' || req.query.all === 'true';
+      const query = includeInactive
+        ? { legacyId: req.params.id }
+        : { legacyId: req.params.id, active: { $ne: false } };
+      const product = await Product.findOne(query);
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+      return res.status(200).json(toProductDTO(product));
+    } catch (err) {
+      logServerError('GET /api/products/:id', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
+    }
+  }
+);
+
+router.post('/', requireAdmin, validate({ body: schemas.createProduct }), async (req, res) => {
   try {
-    const { name, sku, category, price, stock, sizes, colors } = req.body;
+    const {
+      name,
+      sku,
+      category,
+      description,
+      price,
+      stock,
+      sizes,
+      outOfStockSizes,
+      colors,
+      tag,
+      active,
+      look,
+    } = req.body;
 
     const existing = await Product.findOne({ sku });
     if (existing) {
@@ -59,13 +132,18 @@ router.post('/', validate({ body: schemas.createProduct }), async (req, res) => 
       name,
       sku,
       category,
+      description: description || '',
       price,
       stock,
       sizes: sizes || [],
+      outOfStockSizes: outOfStockSizes || [],
       colors: colors || [],
+      tag: tag || '',
+      active: active !== undefined ? active : true,
+      look: look || [],
     });
 
-    return res.status(201).json(toLegacyProduct(product));
+    return res.status(201).json(toProductDTO(product));
   } catch (err) {
     return handleProductError(res, err, 'POST /api/products');
   }
@@ -73,6 +151,7 @@ router.post('/', validate({ body: schemas.createProduct }), async (req, res) => 
 
 router.put(
   '/:id',
+  requireAdmin,
   validate({ params: schemas.productIdParam, body: schemas.updateProduct }, productIdOptions),
   async (req, res) => {
     try {
@@ -93,27 +172,14 @@ router.put(
         product.sku = body.sku;
       }
 
-      if (Object.prototype.hasOwnProperty.call(body, 'name')) {
-        product.name = body.name;
-      }
-      if (Object.prototype.hasOwnProperty.call(body, 'category')) {
-        product.category = body.category;
-      }
-      if (Object.prototype.hasOwnProperty.call(body, 'price')) {
-        product.price = body.price;
-      }
-      if (Object.prototype.hasOwnProperty.call(body, 'stock')) {
-        product.stock = body.stock;
-      }
-      if (Object.prototype.hasOwnProperty.call(body, 'sizes')) {
-        product.sizes = body.sizes;
-      }
-      if (Object.prototype.hasOwnProperty.call(body, 'colors')) {
-        product.colors = body.colors;
+      for (const field of MUTABLE_FIELDS) {
+        if (Object.prototype.hasOwnProperty.call(body, field)) {
+          product[field] = body[field];
+        }
       }
 
       await product.save();
-      return res.status(200).json(toLegacyProduct(product));
+      return res.status(200).json(toProductDTO(product));
     } catch (err) {
       return handleProductError(res, err, 'PUT /api/products/:id');
     }
@@ -122,6 +188,7 @@ router.put(
 
 router.delete(
   '/:id',
+  requireAdmin,
   validate({ params: schemas.productIdParam }, productIdOptions),
   async (req, res) => {
     try {
@@ -143,6 +210,7 @@ router.delete(
 
 router.patch(
   '/:id/stock',
+  requireAdmin,
   validate({ params: schemas.productIdParam, body: schemas.updateStock }, productIdOptions),
   async (req, res) => {
     try {
@@ -165,7 +233,7 @@ router.patch(
         }
       }
 
-      return res.status(200).json(toLegacyProduct(product));
+      return res.status(200).json(toProductDTO(product));
     } catch (err) {
       return handleProductError(res, err, 'PATCH /api/products/:id/stock');
     }
@@ -173,4 +241,3 @@ router.patch(
 );
 
 module.exports = router;
-
