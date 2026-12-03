@@ -3,11 +3,15 @@ const Joi = require('joi');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const RestockAlert = require('../models/RestockAlert');
+const { SL_DISTRICTS, normaliseSriLankanPhone } = require('../utils/checkout');
 
 // Numeric legacy product id / Mongo ObjectId, validated as path params.
 const productIdParam = Joi.object({ id: Joi.number().integer().min(1).required() });
 const objectIdParam = Joi.object({
   id: Joi.string().pattern(/^[0-9a-fA-F]{24}$/).required(),
+});
+const addressIdParam = Joi.object({
+  addressId: Joi.string().pattern(/^[0-9a-fA-F]{24}$/).required(),
 });
 
 const searchQuery = Joi.object({
@@ -81,9 +85,90 @@ const restockStatus = Joi.object({
   status: Joi.string().valid(...RestockAlert.STATUSES).required(),
 });
 
+// Customer self-service (EER-104 / EER-106) ---------------------------------
+function cleanSafeText(value) {
+  return String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function safeTextField(max, { required = false, min = 0 } = {}) {
+  let schema = Joi.string().allow('').custom((val, helpers) => {
+    const cleaned = cleanSafeText(val);
+    if (required && !cleaned) return helpers.error('string.empty');
+    if (min > 0 && cleaned && cleaned.length < min) return helpers.error('string.min', { limit: min });
+    if (cleaned.length > max) return helpers.error('string.max', { limit: max });
+    return cleaned;
+  });
+  if (required) schema = schema.required();
+  return schema;
+}
+
+const optionalSlPhone = Joi.string().allow('').custom((val, helpers) => {
+  const cleaned = cleanSafeText(val);
+  if (!cleaned) return '';
+  const normalised = normaliseSriLankanPhone(cleaned);
+  if (!normalised) {
+    return helpers.message('Please enter a valid Sri Lankan phone number, e.g. 077 123 4567.');
+  }
+  return normalised;
+});
+
+const updateMe = Joi.object({
+  name: safeTextField(120, { required: false, min: 1 }).messages({
+    'string.empty': 'Name must not be empty',
+  }),
+  phone: optionalSlPhone,
+}).min(1).label('request body');
+
+const addressFields = {
+  label: safeTextField(40),
+  line1: safeTextField(200),
+  line2: safeTextField(200),
+  city: safeTextField(60),
+  district: Joi.string().trim().allow('').custom((val, helpers) => {
+    const cleaned = cleanSafeText(val);
+    if (!cleaned) return '';
+    if (!SL_DISTRICTS.includes(cleaned)) {
+      return helpers.message('Please choose a valid Sri Lankan district.');
+    }
+    return cleaned;
+  }),
+  postalCode: Joi.string().trim().allow('').custom((val, helpers) => {
+    const cleaned = cleanSafeText(val);
+    if (!cleaned) return '';
+    if (!/^\d{5}$/.test(cleaned)) {
+      return helpers.message('Postal code must be 5 digits.');
+    }
+    return cleaned;
+  }),
+  phone: optionalSlPhone,
+  isDefault: Joi.boolean(),
+};
+
+const createAddress = Joi.object({
+  ...addressFields,
+  label: addressFields.label.default(''),
+  line1: safeTextField(200, { required: true }),
+  line2: addressFields.line2.default(''),
+  city: safeTextField(60, { required: true }),
+  district: addressFields.district.default(''),
+  postalCode: addressFields.postalCode.default(''),
+  phone: addressFields.phone.default(''),
+  isDefault: addressFields.isDefault.default(false),
+});
+
+const updateAddress = Joi.object({
+  ...addressFields,
+  line1: safeTextField(200, { min: 1 }),
+  city: safeTextField(60, { min: 1 }),
+}).min(1).label('request body');
+
 module.exports = {
   productIdParam,
   objectIdParam,
+  addressIdParam,
   searchQuery,
   createProduct,
   updateProduct,
@@ -93,5 +178,8 @@ module.exports = {
   restockQuery,
   createRestock,
   restockStatus,
+  updateMe,
+  createAddress,
+  updateAddress,
 };
 

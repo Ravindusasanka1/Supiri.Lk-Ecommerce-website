@@ -26,6 +26,7 @@ async function requireAuth(req, res, next) {
 
   req.user = {
     uid: decoded.uid,
+    name: decoded.name || null,
     email: decoded.email || null,
     emailVerified: decoded.email_verified === true,
     admin: decoded.admin === true,

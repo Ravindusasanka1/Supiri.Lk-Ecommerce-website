@@ -32,6 +32,12 @@ customer routes need a customer ID token.
 | TC-17 | EER-114 | Remove a wishlist item | 1. Click the filled heart or `x` | Item leaves the grid, count decrements |
 | TC-18 | EER-114 | Move a wishlist item to the cart | 1. Click `Move to Cart` | Leaves the wishlist, added to cart, drawer opens |
 | TC-19 | EER-114 | Wishlist persists | 1. Save two products<br>2. Reload, browse another page | Items and count stay consistent, no duplicates |
+| TC-30 | EER-104 | Account page loads profile & addresses | 1. Log in as a verified customer<br>2. Open `account.html` (or click `View My Account` in `#authModal`) | Profile shows name, email with `Verified` badge, phone, `Member since`, order history, and saved addresses |
+| TC-31 | EER-104 | Edit profile name and phone | 1. Click `Edit Profile`<br>2. Update name and phone (e.g. `077 123 4567`)<br>3. Save and reload | Toast confirms update; updated name and `+94...` phone persist after reload |
+| TC-32 | EER-106 | Add two addresses (first becomes default) | 1. Click `+ Add Address` and save Home address<br>2. Add Work address without `Set as default` | First address shows `Default` badge; second does not |
+| TC-33 | EER-106 | Edit, set default, and delete address | 1. Edit second address<br>2. Click `Set as default` on second<br>3. Delete second address | Updates persist; deleting the default promotes the remaining address to `Default` |
+| TC-34 | EER-106 | Address validation & isolation | 1. Enter invalid phone/postal code<br>2. Request another customer's address ID | Inline 400 validation error shown; cross-account address edit/delete returns `404` |
+| TC-35 | EER-104 | Signed-out & unverified states | 1. Visit `account.html` signed out<br>2. Sign in as an unverified user | Signed-out shows login prompt button without errors; unverified shows verify banner, resend button, and disables profile/address edits |
 
 ## C. Automated suites
 
