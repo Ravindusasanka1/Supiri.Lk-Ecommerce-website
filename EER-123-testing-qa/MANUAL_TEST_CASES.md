@@ -48,6 +48,14 @@ customer routes need a customer ID token.
 | TC-33 | EER-106 | Edit, set default, and delete address | 1. Edit second address<br>2. Click `Set as default` on second<br>3. Delete second address | Updates persist; deleting the default promotes the remaining address to `Default` |
 | TC-34 | EER-106 | Address validation & isolation | 1. Enter invalid phone/postal code<br>2. Request another customer's address ID | Inline 400 validation error shown; cross-account address edit/delete returns `404` |
 | TC-35 | EER-104 | Signed-out & unverified states | 1. Visit `account.html` signed out<br>2. Sign in as an unverified user | Signed-out shows login prompt button without errors; unverified shows verify banner, resend button, and disables profile/address edits |
+| TC-40 | EER-105 | Signed-out visit to My Orders | 1. Open `my-orders.html` while signed out | Shows "Please log in to see your orders" prompt with button opening `#authModal`; no redirect loop or console errors |
+| TC-41 | EER-105 | Unverified user on My Orders | 1. Log in with an unverified email<br>2. Open `my-orders.html` | Shows verify-email alert with "Send the link again" button; no orders listed |
+| TC-42 | EER-105 | Verified user with no orders | 1. Log in as a verified customer with 0 orders<br>2. Open `my-orders.html` | Shows "You haven't placed any orders yet." empty state with "Start shopping" button linking to `shop.html` |
+| TC-43 | EER-105 | Verified user order list | 1. Log in as a verified customer with seeded orders<br>2. Open `my-orders.html` | Orders appear newest first with Order ref, Date (`YYYY-MM-DD`), Total (`Rs.`), and Status badge |
+| TC-44 | EER-105 | Status badges for all 5 statuses | 1. Inspect orders across `Pending`, `Paid`, `Shipped`, `Delivered`, `Cancelled` | Each displays distinct Bootstrap badge styling and clear status text |
+| TC-45 | EER-105 | Navigation from account card and modal | 1. Click `View all orders →` on `account.html`<br>2. Click `My Orders` in `#authModal` | Both navigate to `my-orders.html` |
+| TC-46 | EER-105 | Error state & Retry | 1. Stop API server and open `my-orders.html`<br>2. Start API server and click `Retry` | Shows error alert; clicking `Retry` loads and renders orders |
+| TC-47 | EER-105 | Mobile layout (375px) | 1. Resize viewport to 375px width on `my-orders.html` | Stacked order cards render cleanly with zero horizontal overflow |
 
 ## C. Automated suites
 
