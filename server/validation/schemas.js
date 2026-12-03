@@ -16,6 +16,7 @@ const addressIdParam = Joi.object({
 
 const searchQuery = Joi.object({
   q: Joi.string().trim().max(100).allow(''),
+  all: Joi.string().valid('1', '0', 'true', 'false'),
 });
 
 // Products -----------------------------------------------------------------
@@ -26,16 +27,27 @@ const colorSchema = Joi.object({
   image: Joi.string().trim().max(500).allow(''),
 });
 
+const lookItemSchema = Joi.object({
+  productId: Joi.number().integer().min(1).required(),
+  size: Joi.string().trim().max(20).allow(''),
+  color: Joi.string().trim().max(40).allow(''),
+});
+
 const productFields = {
   name: Joi.string().trim().min(1).max(120),
   sku: Joi.string().trim().uppercase().max(40)
     .pattern(/^[A-Z0-9]+(-[A-Z0-9]+)*$/)
     .messages({ 'string.pattern.base': '{{#label}} must look like TS-POL-02 (letters, digits and single dashes)' }),
   category: Joi.string().valid(...Product.CATEGORIES),
+  description: Joi.string().trim().max(1000).allow(''),
   price: Joi.number().min(0).max(10000000),
   stock: Joi.number().integer().min(0).max(1000000),
   sizes: Joi.array().items(Joi.string().trim().min(1).max(20)).max(20),
+  outOfStockSizes: Joi.array().items(Joi.string().trim().min(1).max(20)).max(20),
   colors: Joi.array().items(colorSchema).max(20),
+  tag: Joi.string().trim().max(40).allow(''),
+  active: Joi.boolean(),
+  look: Joi.array().items(lookItemSchema).max(20),
 };
 
 const createProduct = Joi.object({
@@ -45,6 +57,13 @@ const createProduct = Joi.object({
   category: productFields.category.required(),
   price: productFields.price.required(),
   stock: productFields.stock.default(0),
+  description: productFields.description.default(''),
+  sizes: productFields.sizes.default([]),
+  outOfStockSizes: productFields.outOfStockSizes.default([]),
+  colors: productFields.colors.default([]),
+  tag: productFields.tag.default(''),
+  active: productFields.active.default(true),
+  look: productFields.look.default([]),
 });
 
 // No defaults here on purpose - a PUT must never silently reset a field.

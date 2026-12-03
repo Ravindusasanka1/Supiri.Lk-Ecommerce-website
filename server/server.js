@@ -9,6 +9,7 @@ const statsRouter = require('./routes/stats');
 const productsRouter = require('./routes/products');
 const customersRouter = require('./routes/customers');
 const settingsRouter = require('./routes/settings');
+const publicSettingsRouter = require('./routes/publicSettings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
 const meRouter = require('./routes/me');
@@ -33,6 +34,13 @@ function getAllowedOrigins() {
 
 const app = express();
 const allowedOrigins = getAllowedOrigins();
+
+// The storefront catalogue is public to read. Creating, editing and deleting products
+// still goes through requireAdmin, so only GET/HEAD are let through here.
+function allowPublicRead(req, res, next) {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  return requireAdmin(req, res, next);
+}
 
 app.disable('x-powered-by');
 app.use(helmet());
@@ -62,10 +70,14 @@ app.use('/api', rateLimit({
 
 app.use('/api/orders', requireAdmin, ordersRouter);
 app.use('/api/stats', requireAdmin, statsRouter);
-app.use('/api/products', requireAdmin, productsRouter);
+// Public GET for the storefront catalogue; POST/PUT/PATCH/DELETE and ?all=1 requireAdmin.
+// allowPublicRead guards the mount and the router guards each route, so writes stay admin-only.
+app.use('/api/products', allowPublicRead, productsRouter);
 // Customer self-service: any signed-in user, scoped to their own data (EER-92).
 app.use('/api/customers/me', requireAuth, meRouter);
 app.use('/api/customers', requireAdmin, customersRouter);
+// Public: the cart needs the current delivery fee to show the same total as checkout.
+app.use('/api/settings/public', publicSettingsRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);

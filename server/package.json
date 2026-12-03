@@ -9,11 +9,13 @@
   "scripts": {
     "start": "node server.js",
     "seed": "node seed.js",
+    "migrate:catalog": "node scripts/migrate-catalog.js",
     "verify:errors": "node scripts/verify-errors.js",
     "test:auth": "node --test test/auth.test.js",
     "test:account": "node --test test/account.test.js",
     "set-admin": "node scripts/set-admin.js",
-    "test:checkout": "node --test test/checkout.test.js test/payment-intent.test.js"
+    "test:checkout": "node --test test/checkout.test.js test/payment-intent.test.js",
+    "test:schema": "node --test test/product-schema.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

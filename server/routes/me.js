@@ -41,7 +41,12 @@ async function ensureVerifiedCustomer(reqUser) {
   if (customer) {
     if (!customer.firebaseUid && reqUser.uid) {
       customer.firebaseUid = reqUser.uid;
-      await customer.save();
+      try {
+        await customer.save();
+      } catch (err) {
+        // Another record already owns this uid; keep serving the account found by email.
+        if (err.code !== 11000) throw err;
+      }
     }
     return customer;
   }
@@ -269,6 +274,20 @@ router.get('/orders', async (req, res) => {
     const customer = await findCustomerForUser(req.user);
     if (!customer) {
       return res.status(404).json({ error: 'No customer account found for this user' });
+    }
+
+    // First authenticated visit: remember the Firebase uid on the customer record, so the
+    // account still matches if the customer later changes their email in Firebase (EER-87).
+    if (!customer.firebaseUid) {
+      customer.firebaseUid = req.user.uid;
+      try {
+        await customer.save();
+      } catch (err) {
+        // Another record already owns this uid; keep serving order history by email.
+        if (err.code !== 11000) {
+          logServerError('GET /api/customers/me/orders link uid', err);
+        }
+      }
     }
 
     const orders = await Order.find({

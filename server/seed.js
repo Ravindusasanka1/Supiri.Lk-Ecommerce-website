@@ -55,43 +55,149 @@ const SEED_ORDERS = [
 const SEED_PRODUCTS = [
   {
     legacyId: 1,
-    name: 'Classic Polo',
-    sku: 'TS-POL-02',
-    category: 'T-Shirts',
+    sku: 'SH-OXF-01',
+    name: 'Oxford Casual Shirt',
+    category: 'Shirts',
+    description: 'A refined short-sleeve silhouette designed for warm-weather dressing. Lightweight, breathable, and easy to style from weekday meetings to relaxed evenings.',
     price: 4990,
-    stock: 21,
-    sizes: ['S', 'M', 'L', 'XL'],
+    stock: 32,
+    sizes: ['M', 'L', 'XL'],
+    outOfStockSizes: ['S', 'XXL'],
     colors: [
-      { name: 'Black', hex: '#000000' },
-      { name: 'White', hex: '#ffffff' },
-      { name: 'Navy', hex: '#1b2a49' },
+      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/oxford-white.jpg' },
+      { name: 'Light Blue', hex: '#9ecae1', image: 'assets/products/user-images/oxford-blue.jpg' },
+      { name: 'Black', hex: '#111111', image: 'assets/products/user-images/oxford-black.jpg' },
+    ],
+    tag: 'NEW',
+    active: true,
+    look: [
+      { productId: 3, size: '32', color: 'Cream' },
+      { productId: 7, size: 'M', color: 'Dark Brown' },
     ],
   },
   {
     legacyId: 2,
-    name: 'Oxford Casual Shirt',
-    sku: 'SH-OXF-01',
-    category: 'Shirts',
-    price: 6480,
-    stock: 32,
-    sizes: ['M', 'L', 'XL'],
+    sku: 'TS-POL-02',
+    name: 'Classic Polo',
+    category: 'T-Shirts',
+    description: 'Constructed from premium combed cotton piqué. Soft touch finish with structured collar for an understated luxury appeal.',
+    price: 3490,
+    stock: 21,
+    sizes: ['S', 'M', 'L'],
+    outOfStockSizes: ['XL', 'XXL'],
     colors: [
-      { name: 'White', hex: '#ffffff' },
-      { name: 'Light Blue', hex: '#9ecae1' },
+      { name: 'Black', hex: '#111111', image: 'assets/products/user-images/polo-black.jpg' },
+      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/polo-white.jpg' },
+      { name: 'Navy', hex: '#1b2a49', image: 'assets/products/user-images/polo-blue.jpg' },
+    ],
+    tag: '',
+    active: true,
+    look: [
+      { productId: 6, size: '32', color: 'Stone' },
+      { productId: 7, size: 'M', color: 'Dark Brown' },
     ],
   },
   {
     legacyId: 3,
-    name: 'Slim Chino',
     sku: 'TR-CHI-03',
+    name: 'Slim Chino',
     category: 'Trousers',
-    price: 6990,
-    stock: 8,
-    sizes: ['30', '32', '34', '36'],
+    description: 'Tailored slim-fit chino crafted with stretch cotton twill for all-day freedom of movement and silhouette longevity.',
+    price: 5490,
+    stock: 14,
+    sizes: ['30', '32', '34'],
+    outOfStockSizes: ['28', '36'],
     colors: [
-      { name: 'Beige', hex: '#d8c3a5' },
-      { name: 'Black', hex: '#111111' },
+      { name: 'Cream', hex: '#eee6d8', image: 'assets/products/p3-cream.jpg' },
+      { name: 'Black', hex: '#111111', image: 'assets/products/p3-black.jpg' },
     ],
+    tag: '',
+    active: true,
+    look: [
+      { productId: 1, size: 'M', color: 'White' },
+      { productId: 7, size: 'M', color: 'Dark Brown' },
+    ],
+  },
+  {
+    legacyId: 4,
+    sku: 'SH-LIN-04',
+    name: 'Linen Shirt',
+    category: 'Shirts',
+    description: '100% French flax linen shirt. Naturally temperature regulating with an airy relaxed cut suited for tropical island heat.',
+    price: 5990,
+    stock: 18,
+    sizes: ['M', 'L', 'XL'],
+    outOfStockSizes: ['S'],
+    colors: [
+      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/liner-white.jpg' },
+      { name: 'Sand', hex: '#d6c6a8', image: 'assets/products/user-images/liner-cream.jpg' },
+    ],
+    tag: 'NEW',
+    active: true,
+    look: [
+      { productId: 3, size: '32', color: 'Cream' },
+    ],
+  },
+  {
+    legacyId: 5,
+    sku: 'TS-BAS-05',
+    name: 'Basic Tee',
+    category: 'T-Shirts',
+    description: 'Heavyweight organic cotton minimal crewneck tee. Double-stitched hems with pre-shrunk fabric integrity.',
+    price: 2490,
+    stock: 25,
+    sizes: ['S', 'M', 'XL'],
+    outOfStockSizes: ['L'],
+    colors: [
+      { name: 'White', hex: '#ffffff', image: 'assets/products/user-images/basic-white.jpg' },
+      { name: 'Cream', hex: '#efe5d4', image: 'assets/products/user-images/basic-cream.jpg' },
+    ],
+    tag: '',
+    active: true,
+    look: [
+      { productId: 6, size: '32', color: 'Stone' },
+    ],
+  },
+  {
+    legacyId: 6,
+    sku: 'TR-SMT-06',
+    name: 'Smart Trouser',
+    category: 'Trousers',
+    description: 'Contemporary flat-front dress trouser with hidden elasticated waistband tab and refined crease retention.',
+    price: 5990,
+    stock: 16,
+    sizes: ['30', '32', '36'],
+    outOfStockSizes: ['34'],
+    colors: [
+      { name: 'Stone', hex: '#c9c1b3', image: 'assets/products/user-images/smart-trouser-stone.jpg' },
+      { name: 'Navy', hex: '#1c2340', image: 'assets/products/user-images/smart-trouser-navy.jpg' },
+      { name: 'Cream', hex: '#eee8dc', image: 'assets/products/user-images/smart-trouser-cream.jpg' },
+    ],
+    tag: '',
+    active: true,
+    look: [
+      { productId: 2, size: 'M', color: 'Black' },
+      { productId: 7, size: 'M', color: 'Dark Brown' },
+    ],
+  },
+  {
+    legacyId: 7,
+    sku: 'AC-BLT-07',
+    name: 'Handcrafted Leather Belt',
+    category: 'Accessories',
+    description: 'A classic leather belt selected to complete refined everyday looks.',
+    price: 2990,
+    stock: 20,
+    sizes: ['M', 'L'],
+    outOfStockSizes: [],
+    colors: [
+      { name: 'Dark Brown', hex: '#6b3f2a', image: 'assets/products/p7-belt-brown.jpg' },
+      { name: 'Tan', hex: '#a96532', image: 'assets/products/p7-belt-tan.jpg' },
+      { name: 'Black', hex: '#111111', image: 'assets/products/p7-belt-black.jpg' },
+    ],
+    tag: '',
+    active: true,
+    look: [],
   },
 ];
 
@@ -140,6 +246,47 @@ const SEED_SETTINGS = {
   guestCheckout: true,
 };
 
+async function upsertCatalogProducts() {
+  for (const product of SEED_PRODUCTS) {
+    // Avoid transient unique-index collision if an older seed had swapped SKUs (e.g. legacyId 1 vs 2).
+    const conflict = await Product.findOne({
+      sku: product.sku,
+      legacyId: { $ne: product.legacyId },
+    }).select('_id legacyId');
+    if (conflict) {
+      await Product.updateOne(
+        { _id: conflict._id },
+        { $set: { sku: `MIGRATE-TEMP-${conflict.legacyId || conflict._id}-${Date.now()}` } }
+      );
+    }
+
+    await Product.updateOne(
+      { legacyId: product.legacyId },
+      {
+        $set: {
+          name: product.name,
+          sku: product.sku,
+          category: product.category,
+          description: product.description || '',
+          price: product.price,
+          stock: product.stock,
+          sizes: product.sizes || [],
+          outOfStockSizes: product.outOfStockSizes || [],
+          colors: product.colors || [],
+          tag: product.tag || '',
+          active: product.active !== undefined ? product.active : true,
+          look: product.look || [],
+        },
+        $setOnInsert: {
+          legacyId: product.legacyId,
+        },
+      },
+      { upsert: true }
+    );
+  }
+  return SEED_PRODUCTS.length;
+}
+
 async function seed() {
   const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) {
@@ -176,27 +323,8 @@ async function seed() {
 
     console.log(`Upserted ${SEED_ORDERS.length} orders.`);
 
-    for (const product of SEED_PRODUCTS) {
-      await Product.updateOne(
-        { legacyId: product.legacyId },
-        {
-          $set: {
-            name: product.name,
-            sku: product.sku,
-            category: product.category,
-            price: product.price,
-            stock: product.stock,
-            sizes: product.sizes,
-            colors: product.colors,
-          },
-          $setOnInsert: {
-            legacyId: product.legacyId,
-          },
-        },
-        { upsert: true }
-      );
-    }
-    console.log(`Upserted ${SEED_PRODUCTS.length} products.`);
+    const productCount = await upsertCatalogProducts();
+    console.log(`Upserted ${productCount} products.`);
 
     for (const customer of SEED_CUSTOMERS) {
       await Customer.updateOne(
@@ -235,5 +363,9 @@ async function seed() {
   }
 }
 
-seed();
+if (require.main === module) {
+  seed();
+}
+
+module.exports = { SEED_PRODUCTS, upsertCatalogProducts };
 

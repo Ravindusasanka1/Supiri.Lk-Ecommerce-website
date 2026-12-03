@@ -22,10 +22,11 @@ const MAX_QTY_PER_LINE = 10;
  *
  * @param {Array} products  Product documents loaded from MongoDB.
  * @param {Array} rawItems  Cart lines from the browser: { id, size, color, qty }.
+ * @param {Object} [options] Optional business-rule overrides: { deliveryFee, freeDeliveryFrom }.
  * @returns {{items: Array, subtotal: number, deliveryFee: number, totalAmount: number}}
  * @throws {Error} With a message that is safe to show to the customer.
  */
-function priceCart(products, rawItems) {
+function priceCart(products, rawItems, options = {}) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw new Error('Your cart is empty.');
   if (rawItems.length > MAX_LINES) throw new Error(`A maximum of ${MAX_LINES} different items per order.`);
 
@@ -63,7 +64,16 @@ function priceCart(products, rawItems) {
   }
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const deliveryFee = subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
+  // The admin can change the fee in Settings; invalid/missing values fall back to the default.
+  const configuredFee = Number(options.deliveryFee);
+  const deliveryFeeAmount = Number.isFinite(configuredFee) && configuredFee >= 0
+    ? configuredFee
+    : DELIVERY_FEE;
+  const configuredFreeFrom = Number(options.freeDeliveryFrom);
+  const freeDeliveryFrom = Number.isFinite(configuredFreeFrom) && configuredFreeFrom >= 0
+    ? configuredFreeFrom
+    : FREE_DELIVERY_FROM;
+  const deliveryFee = subtotal >= freeDeliveryFrom ? 0 : deliveryFeeAmount;
   return { items, subtotal, deliveryFee, totalAmount: subtotal + deliveryFee };
 }
 
@@ -169,4 +179,4 @@ function amountMatchesOrder(amount, currency, order) {
 // Checking the format first stops junk or injection attempts reaching the database query.
 const STRIPE_SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 
-module.exports = { priceCart, validateCustomer, normaliseSriLankanPhone, SL_DISTRICTS, amountMatchesOrder, toStripeAmount, STRIPE_SESSION_ID, DELIVERY_FEE };
+module.exports = { priceCart, validateCustomer, normaliseSriLankanPhone, SL_DISTRICTS, amountMatchesOrder, toStripeAmount, STRIPE_SESSION_ID, DELIVERY_FEE, FREE_DELIVERY_FROM };

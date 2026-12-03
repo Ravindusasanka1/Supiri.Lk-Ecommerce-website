@@ -1,3 +1,5 @@
+const { normalizeProduct } = require('../../shared/product-schema');
+
 const colomboDateTimeFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Colombo',
   year: 'numeric',
@@ -20,27 +22,8 @@ function formatDateTime(value) {
   return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
 }
 
-function toLegacyProduct(p) {
-  const colors = Array.isArray(p.colors)
-    ? p.colors.map((c) => {
-        const entry = { name: c.name, hex: c.hex };
-        if (c.image !== undefined) {
-          entry.image = c.image;
-        }
-        return entry;
-      })
-    : [];
-
-  return {
-    id: p.legacyId,
-    name: p.name,
-    sku: p.sku,
-    category: p.category,
-    price: p.price,
-    stock: p.stock,
-    sizes: Array.isArray(p.sizes) ? p.sizes : [],
-    colors,
-  };
+function toProductDTO(p) {
+  return normalizeProduct(p);
 }
 
 function toLegacyCustomer(c) {
@@ -119,7 +102,7 @@ function toCustomerProfileDTO(c, reqUser) {
 module.exports = {
   formatDate,
   formatDateTime,
-  toLegacyProduct,
+  toProductDTO,
   toLegacyCustomer,
   toAddressDTO,
   toCustomerProfileDTO,
