@@ -216,7 +216,7 @@ async function syncOrderWithPaymentIntent(intent, type) {
 }
 
 /**
- * Runs once, right after an order becomes Paid:
+ * Runs once, right after an order becomes Paid (EER-79):
  *   - reduces product stock by the quantities bought
  *   - updates the customer's order count and total spent (shown on the admin Customers page)
  *
