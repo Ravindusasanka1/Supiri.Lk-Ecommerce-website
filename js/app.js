@@ -1070,8 +1070,10 @@ function ensureCheckoutModalHTML() {
                   You'll enter your card on Stripe's secure payment page. Supiri.Lk never sees or stores your card details.
                 </div>
                 <div id="checkoutError" class="alert alert-danger small py-2 d-none" role="alert"></div>
+                <!-- .btn is display:inline-flex, which removes the spaces around a loose <span>
+                     ("PAYRS. 5,340SECURELY"). Wrapping the whole label in one span keeps normal spacing. -->
                 <button id="stripeSubmitBtn" type="submit" class="btn btn-gold w-100 py-3">
-                  Pay <span class="stripe-pay-amount">Rs. 0</span> securely with Stripe <i class="bi bi-arrow-right ms-2"></i>
+                  <span>Pay <span class="stripe-pay-amount">Rs. 0</span> securely with Stripe</span><i class="bi bi-arrow-right ms-2"></i>
                 </button>
               </div>
             </div>
