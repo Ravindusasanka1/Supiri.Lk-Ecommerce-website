@@ -980,6 +980,57 @@ function renderShopTheLook(mainProduct) {
   });
 }
 
+// Deterministic "Related Products" Recommendations
+function renderRelatedProducts(mainProduct) {
+  const section = document.getElementById('relatedProductsSection');
+  const grid = document.getElementById('relatedProductsGrid');
+  if (!section || !grid) return;
+
+  if (Catalog.error || !mainProduct) {
+    section.classList.add('d-none');
+    grid.innerHTML = '';
+    return;
+  }
+
+  const seen = new Set([mainProduct.id]);
+  const mainSizes = new Set(mainProduct.sizes || []);
+  const basePrice = Number(mainProduct.price) || 0;
+
+  const scored = [];
+  for (const p of Catalog.all()) {
+    if (!p || seen.has(p.id)) continue;
+    seen.add(p.id);
+
+    let score = 0;
+    if (p.category && p.category === mainProduct.category) score += 100;
+    if (mainProduct.tag && p.tag && p.tag === mainProduct.tag) score += 20;
+    if ((p.sizes || []).some(s => mainSizes.has(s))) score += 5;
+
+    const priceDiff = Math.abs((Number(p.price) || 0) - basePrice);
+    if (basePrice > 0 ? priceDiff <= basePrice * 0.25 : priceDiff === 0) score += 3;
+
+    scored.push({ product: p, score, priceDiff });
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (a.priceDiff !== b.priceDiff) return a.priceDiff - b.priceDiff;
+    const nameCmp = String(a.product.name || '').localeCompare(String(b.product.name || ''));
+    if (nameCmp !== 0) return nameCmp;
+    return Number(a.product.id) - Number(b.product.id);
+  });
+
+  const related = scored.slice(0, 3).map(x => x.product);
+  if (!related.length) {
+    section.classList.add('d-none');
+    grid.innerHTML = '';
+    return;
+  }
+
+  section.classList.remove('d-none');
+  renderProductCards(related, 'relatedProductsGrid');
+}
+
 // Smart Size Finder Formula Calculator
 function setupSmartSizeFinder() {
   const form = document.getElementById('smartSizeForm');
