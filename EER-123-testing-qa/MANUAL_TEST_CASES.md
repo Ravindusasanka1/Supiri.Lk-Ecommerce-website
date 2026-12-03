@@ -32,6 +32,16 @@ customer routes need a customer ID token.
 | TC-17 | EER-114 | Remove a wishlist item | 1. Click the filled heart or `x` | Item leaves the grid, count decrements |
 | TC-18 | EER-114 | Move a wishlist item to the cart | 1. Click `Move to Cart` | Leaves the wishlist, added to cart, drawer opens |
 | TC-19 | EER-114 | Wishlist persists | 1. Save two products<br>2. Reload, browse another page | Items and count stay consistent, no duplicates |
+| TC-20 | EER-102 | Shop filters by `?size=M` | 1. Open `shop.html?size=M` | Only products with size `M` render; `M` pill is active (`aria-pressed="true"`); count reads `Showing N items` |
+| TC-21 | EER-102 | Shop normalises lowercase `?size=m` | 1. Open `shop.html?size=m` | Same filtered grid and active `M` pill as `?size=M` |
+| TC-22 | EER-102 | Shop filters by numeric `?size=32` | 1. Open `shop.html?size=32` | Only products with size `32` (trousers/chinos) render; `32` pill is active |
+| TC-23 | EER-102 | Invalid `?size=XXL` falls back to `All` | 1. Open `shop.html?size=XXL` | Full product grid renders; `All` pill is active (`aria-pressed="true"`); non-blocking toast notice shown |
+| TC-24 | EER-102 | Empty `?size=` or `?size=all` shows `All` | 1. Open `shop.html?size=`<br>2. Open `shop.html?size=all` | Full product grid renders; `All` pill is active |
+| TC-25 | EER-102 | Size Finder links into filtered shop | 1. Open `size-finder.html`<br>2. Submit measurements<br>3. Click `Shop Items in Size X` | Navigates to `shop.html?size=X` with size `X` pre-selected and grid filtered |
+| TC-26 | EER-102 | Pill click syncs URL without adding history | 1. Open `shop.html`<br>2. Click `L`, then reload<br>3. Press browser Back | URL updates via `history.replaceState` to `?size=L`; reload keeps `L` selected; Back leaves shop rather than stepping through pill clicks |
+| TC-27 | EER-102 | Category `?cat=` preserved with size filter | 1. Open `shop.html?cat=Trousers`<br>2. Click `32` | Grid filters to Trousers in size `32`; URL becomes `?cat=Trousers&size=32` |
+| TC-28 | EER-102 | Homepage `#productGrid` unaffected | 1. Open `index.html` | Full product grid renders without errors despite having no size pills |
+| TC-29 | EER-102 | Size pill `aria-pressed` accessibility | 1. Inspect `.size-pill-filter` buttons before and after clicking a pill | Active pill has `aria-pressed="true"`, all other pills have `aria-pressed="false"` |
 
 ## C. Automated suites
 
