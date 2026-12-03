@@ -30,7 +30,6 @@ body {
   background: #ffffff;
   letter-spacing: .01em;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 a {
@@ -71,6 +70,7 @@ textarea:focus-visible {
   color: #ffffff;
   font-size: 0.68rem;
   letter-spacing: 0.22em;
+  text-align: none ;
   text-align: center;
   padding: 0.55rem 1rem;
   text-transform: uppercase;
@@ -980,9 +980,13 @@ footer {
 @media (max-width: 575.98px) {
   .contact-tab { padding:13px 8px; font-size:.58rem; }
   .hero-copy h1 { font-size:3.3rem; }
+  /* EER-123: g-5 sets a 3rem gutter, so its -24px row margins are wider than the
+     12px container padding and push every page 12px past a phone viewport. */
+  .row.g-5 { --bs-gutter-x: 1.5rem; }
 }
 
 .footer-copyright { width:100%; text-align:center; margin:0 auto; letter-spacing:.02em; }
+
 
 /* Final collection filter cleanup: remove the outer white-box border/shadow. */
 .filter-bar {
@@ -990,152 +994,134 @@ footer {
   box-shadow: none !important;
 }
 
-/* =========================================
-   Dark Mode Theme Overrides
-   ========================================= */
-[data-theme="dark"] {
-  --ink: #f4f1ea;
-  --ink-soft: #e2ddd3;
-  --cream: #181816;
-  --paper: #1e1e1c;
-  --gold: #d7b55a;
-  --gold-hover: #e5c670;
-  --gold-light: #2c271d;
-  --muted: #9e9990;
-  --line: #2e2d2a;
-  --soft: #222220;
+/* ===== Wishlist ===== */
+.product-image-link {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-[data-theme="dark"] body {
-  background-color: #121211;
+.product-image-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -4px;
+}
+
+.wishlist-btn {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 3;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 17, 15, 0.12);
+  background: rgba(255, 255, 255, 0.94);
   color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
-/* Surfaces & Cards */
-[data-theme="dark"] .product-card,
-[data-theme="dark"] .detail-page,
-[data-theme="dark"] .offcanvas-cart,
-[data-theme="dark"] .modal-content,
-[data-theme="dark"] .supiri-modal,
-[data-theme="dark"] .stripe-modal-content,
-[data-theme="dark"] .restock-modal-content,
-[data-theme="dark"] .bg-white {
-  background-color: #181816 !important;
-  color: var(--ink) !important;
+.wishlist-btn:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
-[data-theme="dark"] .bg-light,
-[data-theme="dark"] .bg-paper {
-  background-color: #1f1f1d !important;
-  color: var(--ink) !important;
+.wishlist-btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #ffffff;
 }
 
-[data-theme="dark"] .product-image,
-[data-theme="dark"] .detail-main-image,
-[data-theme="dark"] .thumb,
-[data-theme="dark"] .look-thumb {
-  background-color: #242422;
+.wishlist-detail-btn {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
 }
 
-[data-theme="dark"] .category-card:hover {
-  background-color: #262522;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
-}
-
-/* Text & Borders */
-[data-theme="dark"] .text-dark {
-  color: var(--ink) !important;
-}
-
-[data-theme="dark"] .text-secondary,
-[data-theme="dark"] .text-muted,
-[data-theme="dark"] .detail-copy,
-[data-theme="dark"] .shop-item-count {
-  color: #a8a39a !important;
-}
-
-[data-theme="dark"] .border,
-[data-theme="dark"] .border-top,
-[data-theme="dark"] .border-bottom {
-  border-color: var(--line) !important;
-}
-
-/* Form Inputs & Filters */
-[data-theme="dark"] .form-control,
-[data-theme="dark"] .form-select,
-[data-theme="dark"] .input-group-text,
-[data-theme="dark"] .filter-bar .form-control,
-[data-theme="dark"] .filter-bar .form-select,
-[data-theme="dark"] .size-pill-filter,
-[data-theme="dark"] .color-option,
-[data-theme="dark"] .quantity-box button {
-  background-color: #1c1c1a !important;
-  border-color: var(--line) !important;
-  color: var(--ink) !important;
-}
-
-[data-theme="dark"] .form-control::placeholder {
-  color: #78746c;
-}
-
-[data-theme="dark"] .size-pill-filter.active,
-[data-theme="dark"] .size-pill-filter:hover {
-  background-color: var(--gold) !important;
+.wishlist-detail-btn.active {
+  background: var(--gold) !important;
   border-color: var(--gold) !important;
-  color: #121211 !important;
-}
-
-/* Buttons & Badges */
-[data-theme="dark"] .btn-primary,
-[data-theme="dark"] .btn-dark-custom {
-  background-color: var(--gold);
-  border-color: var(--gold);
-  color: #121211 !important;
-}
-
-[data-theme="dark"] .btn-primary:hover,
-[data-theme="dark"] .btn-dark-custom:hover {
-  background-color: var(--gold-hover);
-  border-color: var(--gold-hover);
-  color: #121211 !important;
-}
-
-[data-theme="dark"] .btn-secondary,
-[data-theme="dark"] .btn-outline-custom,
-[data-theme="dark"] .size-btn {
-  border-color: var(--line);
-  color: var(--ink) !important;
-}
-
-[data-theme="dark"] .btn-secondary:hover,
-[data-theme="dark"] .btn-outline-custom:hover,
-[data-theme="dark"] .size-btn.active {
-  background-color: var(--gold);
-  border-color: var(--gold);
-  color: #121211 !important;
-}
-
-[data-theme="dark"] .btn-close {
-  filter: invert(1) grayscale(100%) brightness(200%);
-}
-
-[data-theme="dark"] .accordion-button {
-  color: var(--ink);
-}
-
-[data-theme="dark"] .restock-alert-box {
-  background-color: #211f1a;
-  border-color: #3d3524;
-  border-left-color: var(--gold);
-}
-
-/* Keep Dark Cards (Order Summary, Result Card, Footer, Toast) Dark */
-[data-theme="dark"] .summary,
-[data-theme="dark"] .result-card,
-[data-theme="dark"] footer,
-[data-theme="dark"] #siteToast,
-[data-theme="dark"] .stripe-header,
-[data-theme="dark"] .restock-modal-header {
-  background-color: #171716 !important;
   color: #ffffff !important;
+}
+
+.wishlist-detail-btn.active:hover {
+  background: var(--gold-hover) !important;
+  border-color: var(--gold-hover) !important;
+}
+
+.wishlist-card .product-info {
+  padding-bottom: 1.25rem;
+}
+
+/* ===== Hero slideshow (index.html) =====
+   The Bootstrap carousel sits inside .hero-art, which already sets the height.
+   These rules make every layer of the carousel fill that box so the fade between slides is smooth. */
+.hero-art .carousel,
+.hero-art .carousel-inner,
+.hero-art .carousel-item {
+  width: 100%;
+  height: 100%;
+}
+
+/* Every slide is a light "studio" card. The product photos are tall portraits of different
+   shapes (from 0.5 to 0.8 wide-to-tall), but the hero box is wide, so object-fit: cover cut
+   each one differently (trousers lost their waist, shirts lost their collar).
+   object-fit: contain shows the WHOLE product at the same height on every slide instead. */
+.hero-art .carousel-item {
+  background: #efedea;
+}
+
+.hero-art .carousel-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  /* Extra bottom padding keeps the product above the caption bar. */
+  padding: 1.5rem 1.5rem 4.5rem;
+  object-fit: contain;
+  /* multiply makes the photos' white or light grey backdrops melt into the card colour,
+     so no hard-edged rectangle shows around the product. */
+  mix-blend-mode: multiply;
+}
+
+/* Product name shown at the bottom-left of each slide, on a soft dark fade so it is readable on white shirts. */
+.hero-slide-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3rem 1.5rem 2.6rem;
+  background: linear-gradient(to top, rgba(17, 17, 16, 0.72), rgba(17, 17, 16, 0));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hero-slide-caption .bi {
+  color: var(--gold);
+  margin-left: 0.4rem;
+}
+
+/* Small gold bars instead of Bootstrap's default white dashes, to match the brand colours. */
+.hero-art .carousel-indicators {
+  margin-bottom: 1rem;
+}
+
+.hero-art .carousel-indicators [data-bs-target] {
+  width: 22px;
+  height: 3px;
+  background-color: var(--gold);
 }

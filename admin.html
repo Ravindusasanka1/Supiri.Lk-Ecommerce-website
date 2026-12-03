@@ -1,7 +1,101 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supiri.Lk — Admin Dashboard</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body><div class="container-fluid"><div class="row">
-<aside class="col-md-3 col-lg-2 admin-sidebar p-3"><a href="index.html" class="brand text-white">SUPIRI.LK<small>ADMIN PANEL</small></a><nav class="nav flex-column mt-4 gap-2"><a class="nav-link active" href="admin.html">Dashboard</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="inventory.html">Inventory</a><a class="nav-link" href="orders.html">Orders</a><a class="nav-link" href="customers.html">Customers</a><a class="nav-link" href="settings.html">Settings</a><button type="button" class="nav-link btn btn-link text-start mt-3" onclick="adminLogout()">↪ Logout</button></nav></aside>
+<aside class="col-md-3 col-lg-2 admin-sidebar p-3"><a href="index.html" class="brand text-white">SUPIRI.LK<small>ADMIN PANEL</small></a><nav class="nav flex-column mt-4 gap-2"><a class="nav-link active" href="admin.html">Dashboard</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="inventory.html">Inventory</a><a class="nav-link" href="orders.html">Orders</a><a class="nav-link" href="payments.html">Payments</a><a class="nav-link" href="customers.html">Customers</a><a class="nav-link" href="settings.html">Settings</a><button type="button" class="nav-link btn btn-link text-start mt-3" onclick="adminLogout()">↪ Logout</button></nav></aside>
 <main class="col-md-9 col-lg-10 p-4 p-lg-5"><div class="admin-topbar d-flex justify-content-end align-items-center gap-2">
 <a href="index.html" class="btn btn-outline-custom">Store</a>
-</div><div class="d-flex justify-content-between align-items-center"><div><h1 class="fw-bold">Dashboard</h1><p class="text-secondary">Live store dashboard</p></div></div><div class="row g-3 my-3" id="cards"></div><div class="table-card mt-4"><div class="p-3 border-bottom"><h5>Recent Orders</h5></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div></div></main></div></div><script src="js/api.js"></script><script>
-async function load(){try{const d=await apiFetch('/dashboard');cards.innerHTML=`<div class="col-md-3"><a href="products.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.products}</div><div class="text-secondary">Products</div></div></a></div><div class="col-md-3"><a href="orders.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.orders}</div><div class="text-secondary">Orders</div></div></a></div><div class="col-md-3"><a href="inventory.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold text-danger">${d.lowStock}</div><div class="text-secondary">Low Stock</div></div></a></div><div class="col-md-3"><a href="customers.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.customers}</div><div class="text-secondary">Customers</div></div></a></div>`;orders.innerHTML=d.recentOrders.map(o=>`<tr><td>#${o.id}</td><td>${o.customer}</td><td>Rs. ${Number(o.amount).toLocaleString()}</td><td>${o.status}</td></tr>`).join('')}catch(e){showError(e)}}load();
-</script><script src="js/admin-auth.js"></script><script>requireAdmin();</script></body></html>
+</div><div class="d-flex justify-content-between align-items-center"><div><h1 class="fw-bold">Dashboard</h1><p class="text-secondary">Live store dashboard</p></div></div><div class="row g-3 my-3" id="cards"></div><div class="row g-3 my-3" id="analytics"></div><div class="table-card mt-4"><div class="p-3 border-bottom"><h5>Recent Orders</h5></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div><div id="recentOrdersPager" class="p-3"></div></div></main></div></div><script src="js/api.js"></script><script src="js/table.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
+let recentOrders=[],recentPage=1;function renderRecentOrders(){const pg=paginate(recentOrders,recentPage,5);recentPage=pg.page;orders.innerHTML=pg.items.length?pg.items.map(o=>`<tr><td>#${o.id}</td><td>${o.customer}</td><td>Rs. ${Number(o.amount).toLocaleString()}</td><td>${o.status}</td></tr>`).join(''):'<tr><td colspan="4" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('recentOrdersPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:5,onChange:n=>{recentPage=n;renderRecentOrders()}})}async function load(){try{const d=await apiFetch('/dashboard');cards.innerHTML=`<div class="col-md-3"><a href="products.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.products}</div><div class="text-secondary">Products</div></div></a></div><div class="col-md-3"><a href="orders.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.orders}</div><div class="text-secondary">Orders</div></div></a></div><div class="col-md-3"><a href="inventory.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold text-danger">${d.lowStock}</div><div class="text-secondary">Low Stock</div></div></a></div><div class="col-md-3"><a href="customers.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.customers}</div><div class="text-secondary">Customers</div></div></a></div>`;recentOrders=d.recentOrders||[];renderRecentOrders()}catch(e){showError(e)}}
+
+const ANALYTICS_API = 'http://localhost:5000';
+async function fetchJson(path) {
+  const auth = window.apiAuthHeaders ? await window.apiAuthHeaders() : {};
+  const res = await fetch(ANALYTICS_API + path, { headers: { ...auth } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
+async function loadAnalytics() {
+  const container = document.getElementById('analytics');
+  try {
+    const data = await fetchJson('/api/stats');
+    const daily = Array.isArray(data.daily) ? data.daily : [];
+    const cancelledNote = Number(data.cancelledAmount) > 0
+      ? `<div class="small text-danger opacity-75 mt-1">Rs. ${Number(data.cancelledAmount).toLocaleString()} cancelled</div>`
+      : '';
+    const chartBody = daily.length > 0
+      ? '<div style="position:relative;height:240px"><canvas id="salesChart"></canvas></div>'
+      : '<p class="text-secondary mb-0">No sales data yet</p>';
+
+    container.innerHTML =
+      `<div class="col-md-4">` +
+        `<div class="stat-card h-100">` +
+          `<div class="display-6 fw-bold">Rs. ${Number(data.revenue).toLocaleString()}</div>` +
+          `<div class="text-secondary">Revenue</div>` +
+          `<div class="small text-muted mt-2">Excludes cancelled orders</div>` +
+          cancelledNote +
+        `</div>` +
+      `</div>` +
+      `<div class="col-md-8">` +
+        `<div class="table-card h-100">` +
+          `<div class="p-3 border-bottom"><h5 class="mb-0">Sales — last 14 order days</h5></div>` +
+          `<div class="p-3">${chartBody}</div>` +
+        `</div>` +
+      `</div>`;
+
+    if (daily.length > 0) {
+      if (typeof Chart === 'undefined') {
+        throw new Error('Chart.js failed to load');
+      }
+      const ctx = document.getElementById('salesChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: daily.map(d => d.label),
+          datasets: [{
+            label: 'Revenue (Rs.)',
+            data: daily.map(d => d.revenue),
+            backgroundColor: '#b9975b',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label(context) {
+                  const entry = daily[context.dataIndex];
+                  const orderLabel = entry.orders === 1 ? '1 order' : `${entry.orders} orders`;
+                  return `Rs. ${Number(entry.revenue).toLocaleString()} (${orderLabel})`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback(value) {
+                  return 'Rs. ' + Number(value).toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+  } catch (e) {
+    console.error(e);
+    container.innerHTML = '<div class="col-12"><div class="alert alert-danger mb-0" role="alert"></div></div>';
+    container.querySelector('.alert').textContent = 'Could not load sales analytics: ' + (e.message || 'Something went wrong');
+  }
+}
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/admin-auth.js"></script>
+<script>requireAdmin().then(function (ok) { if (ok) { load(); loadAnalytics(); } });</script></body></html>

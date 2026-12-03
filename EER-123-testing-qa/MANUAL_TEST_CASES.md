@@ -1,9 +1,52 @@
-# EER-123: Manual Test Cases — Supiri.Lk
+# EER-123: Manual Test Cases - Supiri.Lk
+
+All API cases run against the merged `main` branch with the server on
+`http://localhost:5000`. Admin routes need a Firebase admin ID token;
+customer routes need a customer ID token.
+
+## A. API test cases
 
 | TC ID | Jira Key | Test Case | Steps | Expected Result |
 | :--- | :--- | :--- | :--- | :--- |
-| TC-01 | EER-113 | Get & update customer profile | 1. Call `GET /api/profile?email=...`<br>2. Call `PUT /api/profile` with name, phone, address | Customer profile saved and returned from MongoDB Atlas |
-| TC-02 | EER-113 | Create & fetch past orders | 1. Call `POST /api/orders` with customer & items<br>2. Call `GET /api/orders?email=...` | Order created in MongoDB and listed in past orders |
-| TC-03 | EER-115 | Restock alert subscription | 1. Call `POST /api/notifications/restock-subscribe`<br>2. Call `GET /api/notifications/restock-alerts` | Subscription saved with status `Active` |
-| TC-04 | EER-115 | Order & restock email notification record | 1. Call `POST /api/notifications/order-update` or `/restock-notify`<br>2. Call `GET /api/notifications/emails` | Notification record stored in MongoDB |
-| TC-05 | EER-123 | Storefront & admin UI checks | 1. Open storefront & admin pages<br>2. Test cart, size options, and modals | UI renders cleanly without errors |
+| TC-01 | EER-62 | Admin gate rejects anonymous calls | 1. `GET /api/products` with no Authorization header | `401 {"error":"Authentication required"}` |
+| TC-02 | EER-62 | Admin gate rejects a customer token | 1. Sign in as a customer<br>2. `GET /api/orders` with that token | `403` - admin claim required |
+| TC-03 | EER-71 | List and search products | 1. `GET /api/products`<br>2. `GET /api/products?q=ring` | Product array; filtered result; empty array for a non-matching `q` |
+| TC-04 | EER-71 | Create, update, delete a product | 1. `POST /api/products`<br>2. `PUT /api/products/:id`<br>3. `DELETE /api/products/:id`<br>4. `GET /api/products` | Each step returns the expected object; the deleted product is gone |
+| TC-05 | EER-74 | Update stock level | 1. `PATCH /api/products/:id/stock` with `{ "stock": 10 }` | Stock updated and returned; invalid values rejected with `400` |
+| TC-06 | EER-75 | Orders list and status change | 1. `GET /api/orders`<br>2. `PATCH /api/orders/:id/status` to `Shipped`<br>3. `GET /api/orders` | Status persists; invalid id returns `400`, missing order `404` |
+| TC-07 | EER-87 | Customer sees only their own orders | 1. `GET /api/customers/me/orders` with customer token A<br>2. Repeat with token B | Only that customer's orders; no cross-customer leakage |
+| TC-08 | EER-92 | Customer routes require a token | 1. `GET /api/customers/me/orders` with no token | `401` |
+| TC-09 | EER-98 | Server errors never leak internals | 1. Force a database error on `GET /api/products`<br>2. Inspect the 500 body | Generic message only - no stack trace, Mongo text or OpenSSL text |
+| TC-10 | EER-61 | Restock lifecycle | 1. `POST /api/restocks`<br>2. `PATCH /api/restocks/:id/status`<br>3. `DELETE /api/restocks/:id` | Created, status updated, then removed |
+| TC-11 | EER-61 | Restock validation | 1. `POST /api/restocks` with a missing product<br>2. `GET /api/restocks?status=Bogus` | `400` on both - no unhandled crash |
+| TC-12 | EER-62 | Settings read and update | 1. `GET /api/settings`<br>2. `PUT /api/settings` with a changed value<br>3. `GET /api/settings` | Value persists; invalid body returns `400` |
+| TC-13 | EER-62 | Dashboard and stats | 1. `GET /api/dashboard`<br>2. `GET /api/stats` | Aggregate counts returned, no `500` |
+
+## B. UI test cases
+
+| TC ID | Jira Key | Test Case | Steps | Expected Result |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-14 | EER-123 | Storefront renders | 1. Open `index.html`<br>2. Open the console | Page renders, custom CSS loads, no console errors |
+| TC-15 | EER-123 | Cart, size options and modals | 1. Add an item with a size<br>2. Open and close each modal | Cart total correct; size carried through; modals open and close cleanly |
+| TC-16 | EER-114 | Add a product to the wishlist | 1. Click the heart on a card<br>2. Open `wishlist.html` | Item saved, header count increments, item appears |
+| TC-17 | EER-114 | Remove a wishlist item | 1. Click the filled heart or `x` | Item leaves the grid, count decrements |
+| TC-18 | EER-114 | Move a wishlist item to the cart | 1. Click `Move to Cart` | Leaves the wishlist, added to cart, drawer opens |
+| TC-19 | EER-114 | Wishlist persists | 1. Save two products<br>2. Reload, browse another page | Items and count stay consistent, no duplicates |
+
+## C. Automated suites
+
+| API smoke | `cd server` then `node scripts/smoke-api.js` | `62 passed, 0 failed` |
+| Error leak | `cd server` then `node scripts/verify-errors.js` | `12 passed, 0 failed` |
+| Email service | `cd server` then `node scripts/test-email.js` | Prints an Ethereal preview URL |
+
+## D. Not implemented - excluded on purpose
+
+These were removed because the feature does not exist in `main`. Re-add a case
+only when the ticket ships.
+
+| Removed case | Feature | Status |
+| :--- | :--- | :--- |
+| old TC-01 | `GET/PUT /api/profile` | EER-113 superseded - no profile route |
+| old TC-02 | public `POST /api/orders` | EER-99 / EER-78 pending |
+| old TC-03, TC-04 | `/api/notifications/*` | EER-115 duplicate - superseded by EER-117 |
+| old TC-10, TC-11, TC-12 | order/restock emails | EER-118-121, not started |

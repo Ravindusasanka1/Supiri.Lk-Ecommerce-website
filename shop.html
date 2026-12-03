@@ -31,6 +31,9 @@
           <button class="header-icon-btn" type="button" data-bs-toggle="modal" data-bs-target="#notificationsModal" aria-label="Notifications">
             <i class="bi bi-bell"></i><span class="notification-dot" aria-hidden="true"></span>
           </button>
+          <a class="header-icon-btn position-relative" href="wishlist.html" aria-label="Wishlist">
+            <i class="bi bi-heart"></i><span class="wishlist-count header-count d-none">0</span>
+          </a>
           <button class="header-icon-btn position-relative" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasCart" aria-label="Shopping cart">
             <i class="bi bi-bag"></i><span class="cart-count header-count">0</span>
           </button>
@@ -298,78 +301,11 @@
     </div>
   </div>
 
-  <!-- Stripe Payment & Checkout Modal -->
-  <div class="modal fade" id="stripeCheckoutModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content stripe-modal-content">
-        <div class="stripe-header d-flex justify-content-between align-items-center">
-          <div>
-            <span class="stripe-badge mb-1 d-inline-block"><i class="bi bi-shield-lock me-1"></i> Stripe Secure Pay</span>
-            <h5 class="serif mb-0 text-white">Complete Your Order</h5>
-          </div>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body p-4 p-lg-5">
-          <form id="stripePaymentForm">
-            <div class="row g-4">
-              <div class="col-lg-6">
-                <h6 class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">1. Shipping Details</h6>
-                <div class="mb-3">
-                  <label class="form-label small text-muted mb-1">Full Name</label>
-                  <input id="stripeCardName" type="text" class="form-control stripe-input" placeholder="Kamal Perera" required>
-                </div>
-                <div class="mb-3">
-                  <label class="form-label small text-muted mb-1">Delivery Address</label>
-                  <input type="text" class="form-control stripe-input" placeholder="No. 45, Galle Road" required>
-                </div>
-                <div class="row g-2 mb-3">
-                  <div class="col-6">
-                    <label class="form-label small text-muted mb-1">City</label>
-                    <input type="text" class="form-control stripe-input" placeholder="Colombo" required>
-                  </div>
-                  <div class="col-6">
-                    <label class="form-label small text-muted mb-1">Phone Number</label>
-                    <input type="tel" class="form-control stripe-input" placeholder="077 123 4567" required>
-                  </div>
-                </div>
-              </div>
-              <div class="col-lg-6">
-                <h6 class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">2. Payment Method (Stripe)</h6>
-                <div class="bg-paper p-3 border mb-3">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-semibold">Order Total</span>
-                    <span class="fw-bold fs-5 text-gold stripe-pay-amount">Rs. 0</span>
-                  </div>
-                </div>
-                <div class="mb-3">
-                  <label class="form-label small text-muted mb-1">Card Number</label>
-                  <div class="card-input-wrapper">
-                    <input id="stripeCardNumber" type="text" class="form-control stripe-input font-monospace" placeholder="4242 4242 4242 4242" required>
-                    <i class="bi bi-credit-card-2-front card-brand-icon"></i>
-                  </div>
-                </div>
-                <div class="row g-2 mb-4">
-                  <div class="col-6">
-                    <label class="form-label small text-muted mb-1">Expiry Date</label>
-                    <input type="text" class="form-control stripe-input font-monospace" placeholder="MM / YY" maxLength="5" required>
-                  </div>
-                  <div class="col-6">
-                    <label class="form-label small text-muted mb-1">CVC / CVV</label>
-                    <input type="text" class="form-control stripe-input font-monospace" placeholder="123" maxLength="4" required>
-                  </div>
-                </div>
-                <button id="stripeSubmitBtn" type="submit" class="btn btn-gold w-100 py-3">
-                  Pay <span class="stripe-pay-amount">Rs. 0</span> via Stripe <i class="bi bi-arrow-right ms-2"></i>
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/customer-auth.js"></script>
 </body>
 </html>

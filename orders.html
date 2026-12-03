@@ -1,7 +1,122 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supiri.Lk — Orders</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body><div class="container-fluid"><div class="row">
-<aside class="col-md-3 col-lg-2 admin-sidebar p-3"><a href="index.html" class="brand text-white">SUPIRI.LK<small>ADMIN PANEL</small></a><nav class="nav flex-column mt-4 gap-2"><a class="nav-link" href="admin.html">Dashboard</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="inventory.html">Inventory</a><a class="nav-link active" href="orders.html">Orders</a><a class="nav-link" href="customers.html">Customers</a><a class="nav-link" href="settings.html">Settings</a><button type="button" class="nav-link btn btn-link text-start mt-3" onclick="adminLogout()">↪ Logout</button></nav></aside>
+<aside class="col-md-3 col-lg-2 admin-sidebar p-3"><a href="index.html" class="brand text-white">SUPIRI.LK<small>ADMIN PANEL</small></a><nav class="nav flex-column mt-4 gap-2"><a class="nav-link" href="admin.html">Dashboard</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="inventory.html">Inventory</a><a class="nav-link active" href="orders.html">Orders</a><a class="nav-link" href="payments.html">Payments</a><a class="nav-link" href="customers.html">Customers</a><a class="nav-link" href="settings.html">Settings</a><button type="button" class="nav-link btn btn-link text-start mt-3" onclick="adminLogout()">↪ Logout</button></nav></aside>
 <main class="col-md-9 col-lg-10 p-4 p-lg-5"><div class="admin-topbar d-flex justify-content-end align-items-center gap-2">
 <a href="index.html" class="btn btn-outline-custom">Store</a>
-</div><h1 class="fw-bold">Orders</h1><p class="text-secondary">Order data from Node.js backend.</p><div class="table-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody id="rows"></tbody></table></div></div></main></div></div><script src="js/api.js"></script><script>
-async function load(){try{const o=await apiFetch('/orders');rows.innerHTML=o.map(x=>`<tr><td>#${x.id}</td><td>${x.customer}</td><td>${x.date}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td>${x.status}</td><td><select class="form-select" style="max-width:150px" onchange="status(${x.id},this.value)"><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Paid'?'selected':''}>Paid</option><option ${x.status==='Shipped'?'selected':''}>Shipped</option><option ${x.status==='Delivered'?'selected':''}>Delivered</option></select></td></tr>`).join('')}catch(e){showError(e)}}async function status(id,value){try{await apiFetch('/orders/'+id+'/status',{method:'PATCH',body:JSON.stringify({status:value})})}catch(e){showError(e)}}load();
-</script><script src="js/admin-auth.js"></script><script>requireAdmin();</script></body></html>
+</div><h1 class="fw-bold">Orders</h1><p class="text-secondary">Order data from Node.js backend.</p><div class="table-card"><div class="p-3 border-bottom d-flex justify-content-between align-items-center gap-2"><input id="search" class="form-control" placeholder="Search order, customer, status..."><button type="button" id="exportCsv" class="btn btn-outline-custom text-nowrap">Export CSV</button></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th><th>Update</th></tr></thead><tbody id="rows"></tbody></table></div><div id="ordersPager" class="p-3"></div></div></main></div></div><script src="js/api.js"></script><script src="js/table.js"></script><script src="js/csv.js"></script><script src="js/debounce.js"></script><script>
+const API_BASE = 'http://localhost:5000';
+async function fetchJson(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const auth = window.apiAuthHeaders ? await window.apiAuthHeaders() : {};
+  const res = await fetch(API_BASE + path, { ...options, headers: { ...headers, ...auth } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || data.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
+const PAGE_SIZE = 10;
+let allOrders = [];
+let page = 1;
+let requestSeq = 0;
+function currentQuery() {
+  return (document.getElementById('search').value || '').trim();
+}
+function getFilteredOrders() {
+  return allOrders;
+}
+function render() {
+  const q = (document.getElementById('search').value || '').trim();
+  const filtered = getFilteredOrders();
+  const pg = paginate(filtered, page, PAGE_SIZE);
+  page = pg.page;
+  if (pg.items.length === 0) {
+    rows.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-muted">${q ? 'No orders match your search.' : 'No results'}</td></tr>`;
+  } else {
+    rows.innerHTML = pg.items.map(x => `<tr><td>${x.orderRef}</td><td>${x.customer}</td><td>${x.date}</td><td>Rs. ${Number(x.amount).toLocaleString()}</td><td><span id="status-${x.id}">${x.status}</span></td><td><select id="select-${x.id}" class="form-select" style="max-width:150px" aria-label="Order ${x.orderRef} status" onchange="status('${x.id}', this.value)"><option ${x.status==='Pending'?'selected':''}>Pending</option><option ${x.status==='Paid'?'selected':''}>Paid</option><option ${x.status==='Shipped'?'selected':''}>Shipped</option><option ${x.status==='Delivered'?'selected':''}>Delivered</option><option ${x.status==='Cancelled'?'selected':''}>Cancelled</option></select></td></tr>`).join('');
+  }
+  renderPager(document.getElementById('ordersPager'), {
+    page: pg.page,
+    totalPages: pg.totalPages,
+    total: pg.total,
+    pageSize: PAGE_SIZE,
+    onChange(nextPage) {
+      page = nextPage;
+      render();
+    }
+  });
+}
+async function load() {
+  const seq = ++requestSeq;
+  try {
+    const q = currentQuery();
+    const data = await fetchJson('/api/orders' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    if (seq !== requestSeq) return;
+    allOrders = data;
+    render();
+  } catch (e) {
+    if (seq === requestSeq) showError(e);
+  }
+}
+async function status(id, value) {
+  const select = document.getElementById('select-' + id);
+  const statusEl = document.getElementById('status-' + id);
+  const prev = statusEl ? statusEl.textContent : '';
+  if (select) select.disabled = true;
+  try {
+    const updated = await fetchJson('/api/orders/' + encodeURIComponent(id) + '/status', {
+      method: 'PATCH',
+      body: JSON.stringify({ status: value })
+    });
+    if (statusEl) statusEl.textContent = updated.status;
+    const cached = allOrders.find(x => String(x.id) === String(id));
+    if (cached) cached.status = updated.status;
+  } catch (e) {
+    if (select && prev) select.value = prev;
+    showError(e);
+  } finally {
+    if (select) select.disabled = false;
+  }
+}
+function exportOrders() {
+  const filtered = getFilteredOrders();
+  if (filtered.length === 0) {
+    alert('No orders to export.');
+    return;
+  }
+  const columns = [
+    { key: 'orderRef', label: 'Order Ref' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'date', label: 'Date' },
+    { key: 'amount', label: 'Amount' },
+    { key: 'status', label: 'Status' }
+  ];
+  const exportRows = filtered.map(x => ({
+    orderRef: x.orderRef,
+    customer: x.customer,
+    date: x.date,
+    amount: x.amount == null ? '' : Number(x.amount),
+    status: x.status
+  }));
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+  downloadCsv(`supiri-orders-${today}.csv`, toCsv(exportRows, columns));
+}
+const handleSearch = debounce(function () {
+  page = 1;
+  load();
+}, 300);
+document.getElementById('search').addEventListener('input', handleSearch);
+document.getElementById('exportCsv').addEventListener('click', exportOrders);
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/admin-auth.js"></script>
+<script>requireAdmin().then(function (ok) { if (ok) load(); });</script></body></html>
