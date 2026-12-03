@@ -1430,6 +1430,28 @@ function setupRestockModalEvents() {
 
 
 // Support UI shared across storefront pages.
+/**
+ * Accessibility for the homepage hero slideshow (index.html).
+ * Bootstrap already plays the slides automatically and pauses on mouse hover.
+ * This adds two things Bootstrap does not do by itself:
+ *   1. If the visitor's device asks for reduced motion, the slides do not move on their own
+ *      (they can still use the arrows and dots).
+ *   2. Keyboard users: the slideshow pauses while focus is inside it, so a slide does not
+ *      change under them while they are about to press Enter on it.
+ */
+function setupHeroSlideshow() {
+  const el = document.getElementById('heroSlideshow');
+  if (!el || !window.bootstrap) return;
+  const carousel = bootstrap.Carousel.getOrCreateInstance(el);
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    carousel.pause();
+    return;
+  }
+  el.addEventListener('focusin', () => carousel.pause());
+  el.addEventListener('focusout', () => carousel.cycle());
+}
+
 function setupSupiriSupportUI() {
   document.querySelectorAll('[data-open-contact]').forEach(el => {
     el.addEventListener('click', (e) => {
@@ -1469,4 +1491,5 @@ document.addEventListener('DOMContentLoaded', () => {
   setupCheckoutSuccess();
   setupRestockModalEvents();
   setupSupiriSupportUI();
+  setupHeroSlideshow();
 });

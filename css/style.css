@@ -1063,3 +1063,65 @@ footer {
 .wishlist-card .product-info {
   padding-bottom: 1.25rem;
 }
+
+/* ===== Hero slideshow (index.html) =====
+   The Bootstrap carousel sits inside .hero-art, which already sets the height.
+   These rules make every layer of the carousel fill that box so the fade between slides is smooth. */
+.hero-art .carousel,
+.hero-art .carousel-inner,
+.hero-art .carousel-item {
+  width: 100%;
+  height: 100%;
+}
+
+/* Every slide is a light "studio" card. The product photos are tall portraits of different
+   shapes (from 0.5 to 0.8 wide-to-tall), but the hero box is wide, so object-fit: cover cut
+   each one differently (trousers lost their waist, shirts lost their collar).
+   object-fit: contain shows the WHOLE product at the same height on every slide instead. */
+.hero-art .carousel-item {
+  background: #efedea;
+}
+
+.hero-art .carousel-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  /* Extra bottom padding keeps the product above the caption bar. */
+  padding: 1.5rem 1.5rem 4.5rem;
+  object-fit: contain;
+  /* multiply makes the photos' white or light grey backdrops melt into the card colour,
+     so no hard-edged rectangle shows around the product. */
+  mix-blend-mode: multiply;
+}
+
+/* Product name shown at the bottom-left of each slide, on a soft dark fade so it is readable on white shirts. */
+.hero-slide-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3rem 1.5rem 2.6rem;
+  background: linear-gradient(to top, rgba(17, 17, 16, 0.72), rgba(17, 17, 16, 0));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hero-slide-caption .bi {
+  color: var(--gold);
+  margin-left: 0.4rem;
+}
+
+/* Small gold bars instead of Bootstrap's default white dashes, to match the brand colours. */
+.hero-art .carousel-indicators {
+  margin-bottom: 1rem;
+}
+
+.hero-art .carousel-indicators [data-bs-target] {
+  width: 22px;
+  height: 3px;
+  background-color: var(--gold);
+}

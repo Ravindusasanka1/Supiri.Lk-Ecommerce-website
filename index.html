@@ -68,8 +68,61 @@
             </div>
           </div>
           <div class="col-lg-6">
+            <!-- Hero slideshow: uses the Bootstrap 5 carousel (already loaded on this page).
+                 "carousel-fade" makes each product fade into the next one; it changes every 4 seconds
+                 and pauses while the mouse is over it. Each slide links to that product's page. -->
             <div class="hero-art shadow-lg">
-              <img src="assets/products/p1-white.jpg" alt="Featured Oxford Shirt">
+              <div id="heroSlideshow" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000" data-bs-pause="hover" aria-label="Featured pieces">
+                <div class="carousel-indicators">
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Oxford Casual Shirt"></button>
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="1" aria-label="Classic Polo"></button>
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="2" aria-label="Linen Shirt"></button>
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="3" aria-label="Smart Trouser"></button>
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="4" aria-label="Slim Chino"></button>
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="5" aria-label="Basic Tee"></button>
+                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="6" aria-label="Handcrafted Leather Belt"></button>
+                </div>
+                <div class="carousel-inner">
+                  <!-- The first slide loads straight away; the others use loading="lazy" so the page opens faster. -->
+                  <a class="carousel-item active" href="product.html?id=1">
+                    <img src="assets/products/p1-white.jpg" alt="Oxford Casual Shirt in white">
+                    <span class="hero-slide-caption">Oxford Casual Shirt <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                  <a class="carousel-item" href="product.html?id=2">
+                    <img src="assets/products/user-images/polo-black.jpg" alt="Classic Polo in black" loading="lazy">
+                    <span class="hero-slide-caption">Classic Polo <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                  <a class="carousel-item" href="product.html?id=4">
+                    <img src="assets/products/user-images/liner-white.jpg" alt="Linen Shirt in white" loading="lazy">
+                    <span class="hero-slide-caption">Linen Shirt <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                  <a class="carousel-item" href="product.html?id=6">
+                    <img src="assets/products/user-images/smart-trouser-navy.jpg" alt="Smart Trouser in navy" loading="lazy">
+                    <span class="hero-slide-caption">Smart Trouser <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                  <a class="carousel-item" href="product.html?id=3">
+                    <img src="assets/products/p3-cream.jpg" alt="Slim Chino in cream" loading="lazy">
+                    <span class="hero-slide-caption">Slim Chino <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                  <a class="carousel-item" href="product.html?id=5">
+                    <img src="assets/products/user-images/basic-cream.jpg" alt="Basic Tee in cream" loading="lazy">
+                    <span class="hero-slide-caption">Basic Tee <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                  <a class="carousel-item" href="product.html?id=7">
+                    <img src="assets/products/p7-belt-brown.jpg" alt="Handcrafted Leather Belt in dark brown" loading="lazy">
+                    <span class="hero-slide-caption">Handcrafted Leather Belt <i class="bi bi-arrow-right"></i></span>
+                  </a>
+                </div>
+                <!-- Previous / next arrows for people who want to browse by hand. -->
+                <button class="carousel-control-prev" type="button" data-bs-target="#heroSlideshow" data-bs-slide="prev">
+                  <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                  <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#heroSlideshow" data-bs-slide="next">
+                  <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                  <span class="visually-hidden">Next</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
