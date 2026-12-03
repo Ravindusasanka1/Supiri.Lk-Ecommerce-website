@@ -405,10 +405,35 @@ function renderCart() {
   });
 }
 
+/**
+ * Normalises a ?size= query value against the shop's available size pills.
+ * Trims, decodes, case-folds letter sizes (m -> M, xl -> XL), maps empty/"all" to "All",
+ * and falls back to "All" when the requested size does not match any available pill.
+ */
+function normaliseSizeParam(raw, validSizes) {
+  let value = String(raw == null ? '' : raw);
+  try {
+    value = decodeURIComponent(value);
+  } catch (e) {
+    // Keep raw string if malformed percent-encoding is passed.
+  }
+  value = value.trim();
+  if (!value || value.toLowerCase() === 'all') return 'All';
+  const normalised = /^\d+$/.test(value) ? value : value.toUpperCase();
+  if (Array.isArray(validSizes) && validSizes.length > 0) {
+    return validSizes.includes(normalised) ? normalised : 'All';
+  }
+  return normalised;
+}
+
 // Shop Grid Rendering & Filtering
 function setupShop() {
   const grid = document.getElementById('productGrid');
   if (!grid) return;
+  if (typeof grid._applyShopFilters === 'function') {
+    grid._applyShopFilters();
+    return;
+  }
 
   const searchInput = document.getElementById('searchInput');
   const catFilter = document.getElementById('categoryFilter');
@@ -425,18 +450,51 @@ function setupShop() {
     catFilter.value = initialCatParam;
   }
 
-  let activeSize = initialSizeParam || document.querySelector('.size-pill-filter.active')?.dataset.size || 'All';
-  if (initialSizeParam && sizePills.length) {
+  const validSizes = Array.from(sizePills)
+    .map(p => p.dataset.size)
+    .filter(Boolean);
+
+  function setActiveSizePill(size) {
     sizePills.forEach(p => {
-      p.classList.toggle('active', p.dataset.size === initialSizeParam);
+      const isMatch = p.dataset.size === size;
+      p.classList.toggle('active', isMatch);
+      p.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
     });
+  }
+
+  function syncSizeInUrl(size) {
+    if (!window.history || typeof window.history.replaceState !== 'function') return;
+    const params = new URLSearchParams(window.location.search);
+    if (!size || size === 'All') {
+      params.delete('size');
+    } else {
+      params.set('size', size);
+    }
+    const qs = params.toString();
+    const nextUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+    window.history.replaceState(null, '', nextUrl);
+  }
+
+  let activeSize = 'All';
+  if (sizePills.length) {
+    if (initialSizeParam !== null) {
+      activeSize = normaliseSizeParam(initialSizeParam, validSizes);
+      const rawTrimmed = initialSizeParam.trim();
+      if (rawTrimmed && rawTrimmed.toLowerCase() !== 'all' && activeSize === 'All') {
+        showToast(`Size "${escapeHtml(rawTrimmed)}" is unavailable — showing all sizes`);
+      }
+    } else {
+      const preActive = document.querySelector('.size-pill-filter.active')?.dataset.size;
+      activeSize = normaliseSizeParam(preActive || 'All', validSizes);
+    }
+    setActiveSizePill(activeSize);
   }
 
   sizePills.forEach(pill => {
     pill.addEventListener('click', () => {
-      sizePills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
       activeSize = pill.dataset.size || 'All';
+      setActiveSizePill(activeSize);
+      syncSizeInUrl(activeSize);
       applyFilters();
     });
   });
@@ -492,6 +550,7 @@ function setupShop() {
   sortFilter?.addEventListener('change', applyFilters);
   priceFilter?.addEventListener('change', applyFilters);
 
+  grid._applyShopFilters = applyFilters;
   applyFilters();
 }
 
@@ -895,7 +954,7 @@ function setupSmartSizeFinder() {
         </div>
       </div>
 
-      <a href="shop.html?size=${size}" class="btn btn-gold w-100 py-3">
+      <a href="shop.html?size=${encodeURIComponent(size)}" class="btn btn-gold w-100 py-3">
         Shop Items in Size ${size} <i class="bi bi-arrow-right ms-2"></i>
       </a>
     `;
