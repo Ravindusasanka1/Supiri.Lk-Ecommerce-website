@@ -980,6 +980,9 @@ footer {
 @media (max-width: 575.98px) {
   .contact-tab { padding:13px 8px; font-size:.58rem; }
   .hero-copy h1 { font-size:3.3rem; }
+  /* EER-123: g-5 sets a 3rem gutter, so its -24px row margins are wider than the
+     12px container padding and push every page 12px past a phone viewport. */
+  .row.g-5 { --bs-gutter-x: 1.5rem; }
 }
 
 .footer-copyright { width:100%; text-align:center; margin:0 auto; letter-spacing:.02em; }
