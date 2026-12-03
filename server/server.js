@@ -62,7 +62,8 @@ app.use('/api', rateLimit({
 
 app.use('/api/orders', requireAdmin, ordersRouter);
 app.use('/api/stats', requireAdmin, statsRouter);
-app.use('/api/products', requireAdmin, productsRouter);
+// Public GET for storefront catalogue; POST/PUT/PATCH/DELETE and ?all=1 requireAdmin inside router.
+app.use('/api/products', productsRouter);
 // Customer self-service: any signed-in user, scoped to their own data (EER-92).
 app.use('/api/customers/me', requireAuth, meRouter);
 app.use('/api/customers', requireAdmin, customersRouter);
