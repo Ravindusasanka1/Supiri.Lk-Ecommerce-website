@@ -29,6 +29,8 @@ router.get('/', async (req, res) => {
 
     const recentOrders = latestOrders.map((order) => ({
       id: extractOrderId(order.orderRef),
+      // Refs are random hex (SUP-9F3A1C2B), so the digits-only id is not readable; send the real ref too.
+      orderRef: order.orderRef,
       customer: order.customerName,
       date: formatDate(order.createdAt),
       amount: order.totalAmount,
