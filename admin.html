@@ -1,101 +1,177 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supiri.Lk — Admin Dashboard</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head><body><div class="container-fluid"><div class="row">
-<aside class="col-md-3 col-lg-2 admin-sidebar p-3"><a href="index.html" class="brand text-white">SUPIRI.LK<small>ADMIN PANEL</small></a><nav class="nav flex-column mt-4 gap-2"><a class="nav-link active" href="admin.html">Dashboard</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="inventory.html">Inventory</a><a class="nav-link" href="orders.html">Orders</a><a class="nav-link" href="payments.html">Payments</a><a class="nav-link" href="customers.html">Customers</a><a class="nav-link" href="settings.html">Settings</a><button type="button" class="nav-link btn btn-link text-start mt-3" onclick="adminLogout()">↪ Logout</button></nav></aside>
-<main class="col-md-9 col-lg-10 p-4 p-lg-5"><div class="admin-topbar d-flex justify-content-end align-items-center gap-2">
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supiri.Lk — Admin Dashboard</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"><link rel="stylesheet" href="css/style.css"></head><body><div class="container-fluid"><div class="row">
+<!-- Same grid as the other admin pages, so the shared sidebar CSS works everywhere. -->
+<aside class="col-md-3 col-lg-2 admin-sidebar p-3">
+<a href="index.html" class="brand text-white d-block mb-4">SUPIRI.LK<small>ADMIN PANEL</small></a>
+<nav class="nav flex-column gap-1">
+<a class="nav-link active" href="admin.html" aria-current="page"><i class="bi bi-grid me-2" aria-hidden="true"></i>Dashboard</a>
+<a class="nav-link" href="products.html"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>Products</a>
+<a class="nav-link" href="inventory.html"><i class="bi bi-stack me-2" aria-hidden="true"></i>Inventory</a>
+<a class="nav-link" href="orders.html"><i class="bi bi-receipt me-2" aria-hidden="true"></i>Orders</a>
+<a class="nav-link" href="payments.html"><i class="bi bi-credit-card me-2" aria-hidden="true"></i>Payments</a>
+<a class="nav-link" href="customers.html"><i class="bi bi-people me-2" aria-hidden="true"></i>Customers</a>
+<a class="nav-link" href="settings.html"><i class="bi bi-gear me-2" aria-hidden="true"></i>Settings</a>
+<button type="button" class="nav-link btn btn-link text-start mt-3" onclick="adminLogout()"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Logout</button>
+</nav>
+</aside>
+
+<main class="col-md-9 col-lg-10 p-4 p-lg-5 dash">
+<div class="admin-topbar d-flex justify-content-between align-items-end flex-wrap gap-3">
+<div><h1 class="dash-greeting" id="greeting">Dashboard</h1><p class="dash-date" id="today"></p></div>
 <a href="index.html" class="btn btn-outline-custom">Store</a>
-</div><div class="d-flex justify-content-between align-items-center"><div><h1 class="fw-bold">Dashboard</h1><p class="text-secondary">Live store dashboard</p></div></div><div class="row g-3 my-3" id="cards"></div><div class="row g-3 my-3" id="analytics"></div><div class="table-card mt-4"><div class="p-3 border-bottom"><h5>Recent Orders</h5></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div><div id="recentOrdersPager" class="p-3"></div></div></main></div></div><script src="js/api.js"></script><script src="js/table.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
-let recentOrders=[],recentPage=1;function renderRecentOrders(){const pg=paginate(recentOrders,recentPage,5);recentPage=pg.page;orders.innerHTML=pg.items.length?pg.items.map(o=>`<tr><td>#${o.id}</td><td>${escapeHtml(o.customer)}</td><td>Rs. ${Number(o.amount).toLocaleString()}</td><td>${escapeHtml(o.status)}</td></tr>`).join(''):'<tr><td colspan="4" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('recentOrdersPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:5,onChange:n=>{recentPage=n;renderRecentOrders()}})}async function load(){try{const d=await apiFetch('/dashboard');cards.innerHTML=`<div class="col-md-3"><a href="products.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.products}</div><div class="text-secondary">Products</div></div></a></div><div class="col-md-3"><a href="orders.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.orders}</div><div class="text-secondary">Orders</div></div></a></div><div class="col-md-3"><a href="inventory.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold text-danger">${d.lowStock}</div><div class="text-secondary">Low Stock</div></div></a></div><div class="col-md-3"><a href="customers.html" class="text-decoration-none"><div class="stat-card"><div class="display-6 fw-bold">${d.customers}</div><div class="text-secondary">Customers</div></div></a></div>`;recentOrders=d.recentOrders||[];renderRecentOrders()}catch(e){showError(e)}}
+</div>
 
-const ANALYTICS_API = 'http://localhost:5000';
-async function fetchJson(path) {
-  const auth = window.apiAuthHeaders ? await window.apiAuthHeaders() : {};
-  const res = await fetch(ANALYTICS_API + path, { headers: { ...auth } });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || data.message || `Request failed (${res.status})`);
-  }
-  return data;
+<!-- Headline numbers; every card links to the page where the admin acts on it. -->
+<div class="row g-3" id="kpis"></div>
+
+<div class="row g-3 mt-1">
+<div class="col-xl-8">
+<section class="dash-card">
+<div class="dash-card-head">
+<div>
+<h2 class="dash-card-title">Revenue</h2>
+<div class="period-total" id="periodTotal">—</div>
+<div class="period-meta" id="periodMeta"></div>
+</div>
+<div class="seg" role="group" aria-label="Chart period" id="periodSeg">
+<button type="button" data-days="7" aria-pressed="false">7D</button>
+<button type="button" data-days="14" aria-pressed="true">14D</button>
+<button type="button" data-days="30" aria-pressed="false">30D</button>
+<button type="button" data-days="90" aria-pressed="false">90D</button>
+</div>
+</div>
+<div class="chart-box"><canvas id="salesChart" role="img" aria-label="Daily revenue"></canvas><div class="chart-empty d-none" id="chartEmpty">No paid orders yet</div></div>
+</section>
+</div>
+<div class="col-xl-4">
+<section class="dash-card">
+<div class="dash-card-head"><h2 class="dash-card-title">Orders by status</h2><a href="orders.html" class="small fw-semibold text-gold">Manage</a></div>
+<div id="statusList"></div>
+<p class="period-meta mt-3 mb-0" id="cancelledNote"></p>
+</section>
+</div>
+</div>
+
+<section class="dash-card dash-card-flush mt-3">
+<div class="dash-card-head px-4 pt-3"><h2 class="dash-card-title">Recent orders</h2><a href="orders.html" class="small fw-semibold text-gold">View all</a></div>
+<div class="table-responsive"><table class="table dash-table"><thead><tr><th class="ps-4">Order</th><th>Customer</th><th>Date</th><th class="text-end">Amount</th><th class="pe-4">Status</th></tr></thead><tbody id="orders"><tr><td colspan="5" class="text-center py-4 text-muted">Loading…</td></tr></tbody></table></div>
+</section>
+</main></div></div>
+<script src="js/api.js"></script><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
+// One colour class per order status, shared by the status bars and the table pills.
+const STATUS_CLASS = { Pending: 'st-pending', Paid: 'st-paid', Shipped: 'st-shipped', Delivered: 'st-delivered', Cancelled: 'st-cancelled' };
+const rs = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString();
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+let chart = null;
+let chartRequest = 0;
+
+// Greeting and date follow Sri Lankan time, the same zone the server uses for daily revenue.
+function renderHeader() {
+  const now = new Date();
+  const hour = Number(now.toLocaleString('en-GB', { timeZone: 'Asia/Colombo', hour: 'numeric', hourCycle: 'h23' }));
+  greeting.textContent = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  today.textContent = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Colombo', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
-async function loadAnalytics() {
-  const container = document.getElementById('analytics');
+
+function kpiCard({ href, icon, label, value, sub, alert }) {
+  const alertClass = alert ? ' is-alert' : '';
+  return `<div class="col-sm-6 col-xl-3"><a href="${href}" class="dash-card kpi">
+    <span class="kpi-icon${alertClass}"><i class="bi ${icon}" aria-hidden="true"></i></span>
+    <span><span class="kpi-label">${label}</span><span class="kpi-value">${value}</span><span class="kpi-sub${alertClass}">${sub}</span></span>
+  </a></div>`;
+}
+
+function renderKpis(d, stats) {
+  const pending = (stats.byStatus && stats.byStatus.Pending) || 0;
+  kpis.innerHTML = [
+    { href: 'payments.html', icon: 'bi-cash-stack', label: 'Revenue', value: rs(stats.revenue), sub: `Avg order ${rs(stats.avgOrderValue)}` },
+    { href: 'orders.html', icon: 'bi-receipt', label: 'Orders', value: d.orders.toLocaleString(), sub: `${stats.orderCount} paid · ${pending} awaiting payment` },
+    { href: 'customers.html', icon: 'bi-people', label: 'Customers', value: d.customers.toLocaleString(), sub: 'All time' },
+    d.lowStock > 0
+      ? { href: 'inventory.html', icon: 'bi-exclamation-triangle', label: 'Products', value: d.products.toLocaleString(), sub: `${d.lowStock} low on stock`, alert: true }
+      : { href: 'products.html', icon: 'bi-box-seam', label: 'Products', value: d.products.toLocaleString(), sub: 'Stock levels healthy' },
+  ].map(kpiCard).join('');
+}
+
+function renderStatus(byStatus, cancelledAmount) {
+  const entries = Object.entries(byStatus || {});
+  const total = entries.reduce((sum, [, n]) => sum + n, 0);
+  statusList.innerHTML = total ? entries.map(([status, n]) => {
+    const pct = Math.round((n / total) * 100);
+    return `<div class="status-row ${STATUS_CLASS[status] || ''}">
+      <div class="status-row-top"><span>${escapeHtml(status)}</span><strong>${n} <span class="text-muted fw-normal">· ${pct}%</span></strong></div>
+      <div class="status-track"><div class="status-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('') : '<p class="text-muted mb-0">No orders yet</p>';
+  cancelledNote.textContent = cancelledAmount > 0 ? `${rs(cancelledAmount)} in cancelled orders` : '';
+}
+
+function renderOrders(list) {
+  orders.innerHTML = list.length ? list.map((o) => `<tr>
+    <td class="ps-4 fw-semibold">${escapeHtml(o.orderRef || '#' + o.id)}</td>
+    <td>${escapeHtml(o.customer)}</td>
+    <td class="text-muted">${escapeHtml(o.date)}</td>
+    <td class="text-end">${rs(o.amount)}</td>
+    <td class="pe-4"><span class="status-pill ${STATUS_CLASS[o.status] || ''}">${escapeHtml(o.status)}</span></td>
+  </tr>`).join('') : '<tr><td colspan="5" class="text-center py-4 text-muted">No orders yet</td></tr>';
+}
+
+// The server returns the last N days that had sales (not calendar days), so the label says so.
+async function loadChart(days) {
+  const request = ++chartRequest;
+  periodSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.days === String(days))));
+  const stats = await apiFetch('/stats?days=' + days);
+  if (request !== chartRequest) return stats; // a newer period was picked while this one loaded
+
+  const daily = Array.isArray(stats.daily) ? stats.daily : [];
+  const total = daily.reduce((sum, d) => sum + d.revenue, 0);
+  const count = daily.reduce((sum, d) => sum + d.orders, 0);
+  periodTotal.textContent = rs(total);
+  periodMeta.textContent = daily.length ? `${plural(count, 'paid order')} across the last ${plural(daily.length, 'day')} with sales` : '';
+  chartEmpty.classList.toggle('d-none', daily.length > 0);
+  salesChart.setAttribute('aria-label', `Daily revenue chart: ${rs(total)} from ${plural(count, 'order')}`);
+
+  if (chart) chart.destroy();
+  chart = null;
+  if (!daily.length) return stats; // an empty axis would show meaningless Rs. 0–1 ticks
+  chart = new Chart(salesChart, {
+    type: 'bar',
+    data: { labels: daily.map((d) => d.label), datasets: [{ data: daily.map((d) => d.revenue), backgroundColor: '#b9975b', hoverBackgroundColor: '#8d6d37', borderRadius: 6, maxBarThickness: 32 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (c) => `${rs(daily[c.dataIndex].revenue)} · ${plural(daily[c.dataIndex].orders, 'order')}` } },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#59554e' } },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: '#f0ece4' }, ticks: { color: '#59554e', callback: (v) => rs(v) } },
+      },
+    },
+  });
+  return stats;
+}
+
+async function load() {
+  renderHeader();
   try {
-    const data = await fetchJson('/api/stats');
-    const daily = Array.isArray(data.daily) ? data.daily : [];
-    const cancelledNote = Number(data.cancelledAmount) > 0
-      ? `<div class="small text-danger opacity-75 mt-1">Rs. ${Number(data.cancelledAmount).toLocaleString()} cancelled</div>`
-      : '';
-    const chartBody = daily.length > 0
-      ? '<div style="position:relative;height:240px"><canvas id="salesChart"></canvas></div>'
-      : '<p class="text-secondary mb-0">No sales data yet</p>';
-
-    container.innerHTML =
-      `<div class="col-md-4">` +
-        `<div class="stat-card h-100">` +
-          `<div class="display-6 fw-bold">Rs. ${Number(data.revenue).toLocaleString()}</div>` +
-          `<div class="text-secondary">Revenue</div>` +
-          `<div class="small text-muted mt-2">Excludes pending and cancelled orders</div>` +
-          cancelledNote +
-        `</div>` +
-      `</div>` +
-      `<div class="col-md-8">` +
-        `<div class="table-card h-100">` +
-          `<div class="p-3 border-bottom"><h5 class="mb-0">Sales — last 14 order days</h5></div>` +
-          `<div class="p-3">${chartBody}</div>` +
-        `</div>` +
-      `</div>`;
-
-    if (daily.length > 0) {
-      if (typeof Chart === 'undefined') {
-        throw new Error('Chart.js failed to load');
-      }
-      const ctx = document.getElementById('salesChart').getContext('2d');
-      new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: daily.map(d => d.label),
-          datasets: [{
-            label: 'Revenue (Rs.)',
-            data: daily.map(d => d.revenue),
-            backgroundColor: '#b9975b',
-            borderRadius: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label(context) {
-                  const entry = daily[context.dataIndex];
-                  const orderLabel = entry.orders === 1 ? '1 order' : `${entry.orders} orders`;
-                  return `Rs. ${Number(entry.revenue).toLocaleString()} (${orderLabel})`;
-                }
-              }
-            }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: {
-                callback(value) {
-                  return 'Rs. ' + Number(value).toLocaleString();
-                }
-              }
-            }
-          }
-        }
-      });
-    }
+    const [d, stats] = await Promise.all([apiFetch('/dashboard'), loadChart(14)]);
+    renderKpis(d, stats);
+    renderStatus(stats.byStatus, stats.cancelledAmount);
+    renderOrders(d.recentOrders || []);
   } catch (e) {
-    console.error(e);
-    container.innerHTML = '<div class="col-12"><div class="alert alert-danger mb-0" role="alert"></div></div>';
-    container.querySelector('.alert').textContent = 'Could not load sales analytics: ' + (e.message || 'Something went wrong');
+    showError(e);
   }
 }
+
+periodSeg.addEventListener('click', (e) => {
+  const button = e.target.closest('button[data-days]');
+  if (button) loadChart(Number(button.dataset.days)).catch(showError);
+});
+if (window.Chart) Chart.defaults.font.family = "'DM Sans', system-ui, sans-serif";
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/admin-auth.js"></script>
-<script>requireAdmin().then(function (ok) { if (ok) { load(); loadAnalytics(); } });</script></body></html>
+<script>requireAdmin().then(function (ok) { if (ok) load(); });</script></body></html>

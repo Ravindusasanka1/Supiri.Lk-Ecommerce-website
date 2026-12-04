@@ -1125,3 +1125,258 @@ footer {
   height: 3px;
   background-color: var(--gold);
 }
+
+/* ===== Admin panel (shared by every admin page) ===== */
+.admin-sidebar {
+  background: var(--ink);
+}
+
+/* Sticky from tablet up so the menu stays in view; on phones it stacks above the page. */
+@media (min-width: 768px) {
+  .admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+.admin-sidebar .nav-link {
+  color: rgba(255, 255, 255, 0.68);
+  border-radius: 8px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Inset shadow rather than a border, so the label does not shift on hover. */
+.admin-sidebar .nav-link:hover,
+.admin-sidebar .nav-link.active {
+  color: #ffffff;
+  background: rgba(185, 151, 91, 0.16);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.admin-topbar {
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Summary cards on the Inventory and Payments pages. */
+.stat-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+/* ===== Dashboard ===== */
+.dash-greeting {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.dash-date {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0.25rem 0 0;
+}
+
+.dash-card {
+  display: block;
+  height: 100%;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.25rem 1.4rem;
+}
+
+.dash-card-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.dash-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.dash-card-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+}
+
+.kpi {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi:hover {
+  color: var(--ink);
+  border-color: var(--gold);
+  box-shadow: 0 6px 18px rgba(17, 17, 15, 0.06);
+}
+
+.kpi-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 1.2rem;
+  background: var(--gold-light);
+  color: var(--gold-hover);
+}
+
+.kpi-icon.is-alert {
+  background: #f6e4e2;
+  color: var(--danger);
+}
+
+.kpi-label,
+.kpi-value,
+.kpi-sub {
+  display: block;
+}
+
+.kpi-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.kpi-value,
+.period-total {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-sub,
+.period-meta {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.kpi-sub.is-alert {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Segmented control for the chart period. */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+
+.seg button {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.seg button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(17, 17, 15, 0.12);
+}
+
+.chart-box {
+  position: relative;
+  height: 280px;
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.status-row + .status-row {
+  margin-top: 0.9rem;
+}
+
+.status-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  margin-bottom: 0.35rem;
+}
+
+.status-track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.status-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--st, var(--muted));
+}
+
+.dash-table {
+  margin: 0;
+}
+
+.dash-table th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom-color: var(--line);
+}
+
+.dash-table td {
+  vertical-align: middle;
+  border-color: var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--st, var(--muted));
+  background: var(--st-bg, var(--soft));
+}
+
+/* Order status colours; text colours keep at least 4.5:1 contrast on their pill background. */
+.st-pending { --st: #8a5a00; --st-bg: #fbf1dd; }
+.st-paid { --st: #23683f; --st-bg: #e3f1e8; }
+.st-shipped { --st: #2b5a8a; --st-bg: #e2ecf6; }
+.st-delivered { --st: #3d3a34; --st-bg: #ece9e2; }
+.st-cancelled { --st: #9a3f39; --st-bg: #f6e4e2; }
