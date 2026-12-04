@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { initializeApp, cert, getApps } = require('firebase-admin');
 const { getAuth } = require('firebase-admin/auth');
+const { getStorage } = require('firebase-admin/storage');
 
 const configured = process.env.FIREBASE_SERVICE_ACCOUNT || './firebase-service-account.json';
 const keyPath = path.isAbsolute(configured) ? configured : path.join(__dirname, configured);
@@ -20,5 +21,8 @@ if (!getApps().length) {
   initializeApp({ credential: cert(require(keyPath)) });
 }
 
-module.exports = { auth: getAuth() };
+module.exports = {
+  auth: getAuth(),
+  storage: getStorage(),
+};
 
