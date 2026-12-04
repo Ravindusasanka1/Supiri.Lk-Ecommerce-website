@@ -28,6 +28,7 @@ How it stays safe: the server sets every price from the Product collection, an o
 
 #### Accounts (Firebase Authentication)
 - Customers sign up, log in and reset their password from the account button. A customer sees "My orders" only after verifying their email.
+- First admin: register on the website, verify the email, put it in `FIRST_ADMIN_EMAIL` in `server/.env` and restart the server. This only applies while there is no admin. After that, add admins in the dashboard under Settings; the last admin cannot be removed there.
 - Admins use `admin-login.html`. To give admin access, run in `server/`: `node scripts/set-admin.js person@example.com` (add `--remove` to take it away). Needs `firebase-service-account.json`.
 - Firebase console > Authentication: enable **Email/Password** and list the site's domain under **Authorised domains**.
 - Run `npm run test:auth` in `server/` to check the access rules.

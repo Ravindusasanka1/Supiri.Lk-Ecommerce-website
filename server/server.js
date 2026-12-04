@@ -20,6 +20,7 @@ const { router: checkoutRouter, intentRouter, stripeWebhook } = require('./route
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
 const { toPublicError, logServerError } = require('./utils/errors');
+const { ensureFirstAdmin } = require('./services/admins');
 
 function getAllowedOrigins() {
   const configured = (process.env.CORS_ORIGIN || '')
@@ -83,21 +84,6 @@ app.use('/api/settings/public', publicSettingsRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
-// Public: bootstrap first admin (direct route).
-const firebase = require('./firebase');
-app.post('/api/admins/bootstrap', async (req, res) => {
-  const { uid, email } = req.body;
-  if (!uid || !email) return res.status(400).json({ error: 'uid and email required' });
-  try {
-    const listUsers = await firebase.auth.listUsers();
-    const hasAdmins = listUsers.users.some(u => u.customClaims?.admin === true);
-    if (hasAdmins) return res.status(403).json({ error: 'An admin already exists' });
-    await firebase.auth.setCustomUserClaims(uid, { admin: true });
-    res.json({ ok: true, message: 'First admin created' });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
 // Protected: admin management.
 app.use('/api/admins', requireAdmin, adminsRouter);
 // Image uploads (EER-88): POST is admin only, GET is public. Both are guarded inside the router.
@@ -131,6 +117,9 @@ async function start() {
   try {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB');
+    // Creates the first admin when there is none. A Firebase problem here must not stop the shop.
+    await ensureFirstAdmin(require('./firebase').auth, process.env.FIRST_ADMIN_EMAIL)
+      .catch((err) => logServerError('first admin check failed', err));
     // Only add app.set('trust proxy', 1) when running behind a reverse proxy;
     // enabling it otherwise lets clients spoof X-Forwarded-For and bypass rate limiting.
     app.listen(PORT, () => {
