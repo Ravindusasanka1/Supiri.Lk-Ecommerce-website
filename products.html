@@ -19,13 +19,51 @@
 <div class="col-md-8"><label class="form-label">Tag (optional)</label><input id="pTag" class="form-control" placeholder="e.g. NEW" maxlength="40"></div>
 <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-2"><input id="pActive" type="checkbox" class="form-check-input" checked><label class="form-check-label" for="pActive">Active on Storefront</label></div></div>
 <div class="col-12"><label class="form-label">Description</label><textarea id="pDescription" class="form-control" rows="2" maxlength="1000" placeholder="Product description shown on storefront..."></textarea></div>
-<div class="col-12"><label class="form-label fw-semibold">Product Colours</label><div class="row g-2"><div class="col-md-3"><input id="colorName" class="form-control" placeholder="e.g. Black"></div><div class="col-md-2"><input id="colorHex" type="color" class="form-control form-control-color w-100" value="#000000"></div><div class="col-md-4"><input id="colorImage" class="form-control" placeholder="assets/products/..."></div><div class="col-md-3"><button type="button" class="btn btn-outline-secondary w-100" onclick="addColor()">+ Add Colour</button></div></div><div id="colorList" class="mt-2"></div></div>
+<div class="col-12"><label class="form-label fw-semibold">Product Colours</label><div class="row g-2"><div class="col-md-3"><input id="colorName" class="form-control" placeholder="e.g. Black"></div><div class="col-md-2"><input id="colorHex" type="color" class="form-control form-control-color w-100" value="#000000"></div><div class="col-md-3"><input type="file" id="colorImageFile" class="form-control" accept="image/*"></div><div class="col-md-3" id="colorImageStatus"></div><div class="col-md-3"><button type="button" class="btn btn-outline-secondary w-100" onclick="addColor()">+ Add Colour</button></div></div><div id="colorList" class="mt-2"></div><input type="hidden" id="colorImage"></div>
 <div class="col-12"><label class="form-label fw-semibold">Shop the Look References</label><div class="row g-2"><div class="col-md-4"><select id="lookProductId" class="form-select"><option value="">Select product...</option></select></div><div class="col-md-2"><input id="lookSize" class="form-control" placeholder="Size (e.g. 32)"></div><div class="col-md-3"><input id="lookColor" class="form-control" placeholder="Colour (e.g. Cream)"></div><div class="col-md-3"><button type="button" class="btn btn-outline-secondary w-100" onclick="addLookItem()">+ Add Look</button></div></div><div id="lookList" class="mt-2"></div></div>
 </div></div><div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-dark-custom" onclick="saveProduct()">Save Product</button></div></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="shared/product-schema.js"></script><script src="js/api.js"></script><script src="js/table.js"></script><script src="js/debounce.js"></script>
 <script>
 let products=[], colors=[], lookItems=[], page=1, requestSeq=0;
 document.getElementById('pCategory').innerHTML=(window.ProductSchema?ProductSchema.CATEGORIES:['Shirts','T-Shirts','Trousers','Jeans','Accessories']).map(c=>`<option>${c}</option>`).join('');
+
+// Handle product color image upload (EER-88).
+async function uploadColorImage(file) {
+  const statusEl = document.getElementById('colorImageStatus');
+  if (!file) return;
+
+  statusEl.innerHTML = '<small class="text-muted">Uploading...</small>';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const user = firebase.auth().currentUser;
+    const token = user ? await user.getIdToken() : '';
+
+    const response = await fetch('/api/uploads/image', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token },
+      body: formData,
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Upload failed');
+    }
+
+    const data = await response.json();
+    document.getElementById('colorImage').value = data.url;
+    statusEl.innerHTML = `<img src="${escapeHtml(data.url)}" style="max-width:50px;max-height:50px;border-radius:4px;">`;
+  } catch (err) {
+    statusEl.innerHTML = `<small class="text-danger">${escapeHtml(err.message)}</small>`;
+  }
+}
+
+document.getElementById('colorImageFile').addEventListener('change', (e) => {
+  if (e.target.files.length > 0) uploadColorImage(e.target.files[0]);
+});
 function currentQuery(){ return (document.getElementById('search').value || '').trim(); }
 async function load(){
   const seq = ++requestSeq;

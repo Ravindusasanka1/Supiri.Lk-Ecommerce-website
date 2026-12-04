@@ -1,5 +1,6 @@
 const express = require('express');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const { escapeRegex, readSearchTerm } = require('../utils/search');
 const { toLegacyOrder } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
@@ -19,6 +20,17 @@ function isTransitionAllowed(currentStatus, nextStatus) {
     return currentStatus === 'Pending' || currentStatus === 'Paid';
   }
   return true;
+}
+
+// Release stock back to inventory when a paid order is cancelled (EER-84).
+// Reverses the stock deduction that happened when the order was paid.
+async function releaseStockOnCancel(order) {
+  if (order.status !== 'Paid' || !Array.isArray(order.items)) {
+    return; // No stock to release if order wasn't paid
+  }
+  for (const item of order.items) {
+    await Product.updateOne({ legacyId: item.productId }, { $inc: { stock: item.qty } });
+  }
 }
 
 router.get('/', validate({ query: schemas.searchQuery }), async (req, res) => {
@@ -76,7 +88,18 @@ router.patch(
         });
       }
 
+      const prevStatus = order.status;
       order.status = nextStatus;
+
+      // Release stock if cancelling a paid order (EER-84).
+      if (nextStatus === 'Cancelled' && prevStatus === 'Paid') {
+        try {
+          await releaseStockOnCancel(order);
+        } catch (stockErr) {
+          logServerError('PATCH /api/orders/:id/status stock release', stockErr);
+        }
+      }
+
       await order.save();
 
       try {

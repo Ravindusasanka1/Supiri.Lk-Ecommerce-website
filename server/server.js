@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const multer = require('multer');
 const ordersRouter = require('./routes/orders');
 const statsRouter = require('./routes/stats');
 const productsRouter = require('./routes/products');
@@ -15,6 +16,7 @@ const restocksRouter = require('./routes/restocks');
 const meRouter = require('./routes/me');
 const paymentsRouter = require('./routes/payments');
 const adminsRouter = require('./routes/admins');
+const uploadsRouter = require('./routes/uploads');
 const { router: checkoutRouter, intentRouter, stripeWebhook } = require('./routes/checkout');
 const requireAuth = require('./middleware/requireAuth');
 const requireAdmin = require('./middleware/requireAdmin');
@@ -59,6 +61,9 @@ app.use(cors({
 }));
 // Stripe webhook needs the raw body for signature checks, so it is mounted before express.json().
 app.post('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }), stripeWebhook);
+// File uploads need multipart/form-data before express.json().
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+app.post('/api/uploads/image', upload.single('file'), (req, res, next) => next());
 app.use(express.json({ limit: '100kb' }));
 app.use('/api', rateLimit({
   windowMs: 60 * 1000,
@@ -99,6 +104,8 @@ app.post('/api/admins/bootstrap', async (req, res) => {
 });
 // Protected: admin management.
 app.use('/api/admins', requireAdmin, adminsRouter);
+// Protected: file uploads to Firebase Storage (EER-88).
+app.use('/api/uploads', uploadsRouter);
 // Public: customers create a PaymentIntent (POST /api/payments/create-intent).
 // It must be mounted BEFORE the admin payments router, or requireAdmin would block customers.
 app.use('/api/payments', intentRouter);
