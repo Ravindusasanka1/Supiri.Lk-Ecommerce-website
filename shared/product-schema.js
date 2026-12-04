@@ -90,6 +90,14 @@
       maxlength: 40,
       default: '',
     },
+    // Main product photo (uploaded through /api/uploads/image). Colour images still override it.
+    image: {
+      type: 'string',
+      required: false,
+      trim: true,
+      maxlength: 500,
+      default: '',
+    },
     active: {
       type: 'boolean',
       default: true,
@@ -174,6 +182,7 @@
       outOfStockSizes: toCleanStringArray(src.outOfStockSizes),
       colors: normalizeColors(src.colors),
       tag: String(src.tag == null ? '' : src.tag).trim().slice(0, 40),
+      image: String(src.image == null ? '' : src.image).trim().slice(0, 500),
       active: src.active === undefined || src.active === null ? true : Boolean(src.active),
       look: normalizeLook(src.look),
     };

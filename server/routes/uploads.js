@@ -1,66 +1,74 @@
 /**
- * File upload routes for Firebase Storage (EER-88).
- * Handles image uploads for product colors and other admin assets.
+ * Image upload routes (EER-88).
+ * Handles product photos and colour images. The files are stored in MongoDB.
  */
 
 const express = require('express');
-const { storage } = require('../firebase');
+const mongoose = require('mongoose');
+const multer = require('multer');
+const Image = require('../models/Image');
 const requireAdmin = require('../middleware/requireAdmin');
 const { logServerError } = require('../utils/errors');
 
 const router = express.Router();
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+// Kept small because the photos share the database's storage quota.
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+// SVG is left out on purpose: it can carry scripts and would be served from the API's own origin.
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_SIZE, files: 1 } });
+
+function receiveFile(req, res, next) {
+  upload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    const message = err.code === 'LIMIT_FILE_SIZE' ? 'File too large (max 2 MB)' : 'Upload failed';
+    return res.status(400).json({ error: message });
+  });
+}
 
 /**
- * POST /api/uploads/image
- * Upload an image file to Firebase Storage.
- * Returns { url: "https://..." } with the public download URL.
+ * POST /api/uploads/image (admin only)
+ * Expects multipart/form-data with a 'file' field. Returns { url }.
  */
-router.post('/image', requireAdmin, async (req, res) => {
+router.post('/image', requireAdmin, receiveFile, async (req, res) => {
   try {
-    // Expect: multipart/form-data with 'file' field
-    if (!req.file) {
-      return res.status(400).json({ error: 'No file provided' });
-    }
-
     const file = req.file;
-    const bucket = storage.bucket();
-
-    // Validate file size
-    if (file.size > MAX_FILE_SIZE) {
-      return res.status(400).json({ error: 'File too large (max 5 MB)' });
+    if (!file) return res.status(400).json({ error: 'No file provided' });
+    if (!ALLOWED_TYPES.includes(file.mimetype)) {
+      return res.status(400).json({ error: 'Only JPG, PNG, WEBP or GIF images are allowed' });
     }
 
-    // Validate file type (images only)
-    if (!file.mimetype.startsWith('image/')) {
-      return res.status(400).json({ error: 'Only image files are allowed' });
-    }
-
-    // Generate unique filename: products/timestamp-random.ext
-    const ext = file.originalname.split('.').pop().toLowerCase();
-    const filename = `products/${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${ext}`;
-
-    const fileUpload = bucket.file(filename);
-
-    // Upload to Firebase Storage
-    await fileUpload.save(file.buffer, {
-      metadata: {
-        contentType: file.mimetype,
-        metadata: {
-          uploadedAt: new Date().toISOString(),
-          uploadedBy: req.user?.email || 'admin',
-        },
-      },
+    const image = await Image.create({
+      data: file.buffer,
+      contentType: file.mimetype,
+      uploadedBy: req.user?.email || 'admin',
     });
 
-    // Make file public and get download URL
-    await fileUpload.makePublic();
-    const url = `https://storage.googleapis.com/${bucket.name}/${filename}`;
-
+    // shortcut: the URL keeps the API host used at upload time, store relative paths if the API gets deployed.
+    const url = `${req.protocol}://${req.get('host')}/api/uploads/image/${image._id}`;
     return res.status(201).json({ url });
   } catch (err) {
     logServerError('POST /api/uploads/image', err);
     return res.status(500).json({ error: 'Upload failed' });
+  }
+});
+
+// Public, because storefront <img> tags cannot send an admin token.
+router.get('/image/:id', async (req, res) => {
+  try {
+    const image = mongoose.isValidObjectId(req.params.id) ? await Image.findById(req.params.id) : null;
+    if (!image) return res.status(404).json({ error: 'Image not found' });
+    res.set({
+      'Content-Type': image.contentType,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      // helmet defaults to same-origin, which would hide the photo from the storefront's origin.
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    return res.send(image.data);
+  } catch (err) {
+    logServerError('GET /api/uploads/image/:id', err);
+    return res.status(500).json({ error: 'Could not load image' });
   }
 });
 

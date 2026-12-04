@@ -21,6 +21,7 @@ const MUTABLE_FIELDS = [
   'outOfStockSizes',
   'colors',
   'tag',
+  'image',
   'active',
   'look',
 ];
@@ -115,6 +116,7 @@ router.post('/', requireAdmin, validate({ body: schemas.createProduct }), async 
       outOfStockSizes,
       colors,
       tag,
+      image,
       active,
       look,
     } = req.body;
@@ -139,6 +141,7 @@ router.post('/', requireAdmin, validate({ body: schemas.createProduct }), async 
       outOfStockSizes: outOfStockSizes || [],
       colors: colors || [],
       tag: tag || '',
+      image: image || '',
       active: active !== undefined ? active : true,
       look: look || [],
     });

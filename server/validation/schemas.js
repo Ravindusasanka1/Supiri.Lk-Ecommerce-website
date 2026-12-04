@@ -46,6 +46,7 @@ const productFields = {
   outOfStockSizes: Joi.array().items(Joi.string().trim().min(1).max(20)).max(20),
   colors: Joi.array().items(colorSchema).max(20),
   tag: Joi.string().trim().max(40).allow(''),
+  image: Joi.string().trim().max(500).allow(''),
   active: Joi.boolean(),
   look: Joi.array().items(lookItemSchema).max(20),
 };
@@ -62,6 +63,7 @@ const createProduct = Joi.object({
   outOfStockSizes: productFields.outOfStockSizes.default([]),
   colors: productFields.colors.default([]),
   tag: productFields.tag.default(''),
+  image: productFields.image.default(''),
   active: productFields.active.default(true),
   look: productFields.look.default([]),
 });
