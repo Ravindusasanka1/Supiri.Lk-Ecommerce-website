@@ -30,14 +30,16 @@ function safeErrorMessage(err, fallback) {
     const headers = { Accept: 'application/json', ...(await authHeaders()), ...(options.headers || {}) };
     let body = options.body;
 
-    if (body !== undefined && body !== null && typeof body !== "string") {
+    // File uploads pass FormData through untouched; the browser sets the multipart Content-Type itself.
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && body !== null && typeof body !== "string" && !isForm) {
       body = JSON.stringify(body);
     }
 
     const hasContentType = Object.keys(headers).some(
       (k) => k.toLowerCase() === "content-type"
     );
-    if (body !== undefined && body !== null && !hasContentType) {
+    if (body !== undefined && body !== null && !isForm && !hasContentType) {
       headers["Content-Type"] = "application/json";
     }
 

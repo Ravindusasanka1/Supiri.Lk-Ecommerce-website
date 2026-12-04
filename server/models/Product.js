@@ -95,6 +95,12 @@ const productSchema = new mongoose.Schema(
       maxlength: FIELD_DEFS.tag.maxlength,
       default: FIELD_DEFS.tag.default,
     },
+    image: {
+      type: String,
+      trim: FIELD_DEFS.image.trim,
+      maxlength: FIELD_DEFS.image.maxlength,
+      default: FIELD_DEFS.image.default,
+    },
     active: { type: Boolean, default: FIELD_DEFS.active.default },
     look: { type: [lookSchema], default: FIELD_DEFS.look.default },
   },

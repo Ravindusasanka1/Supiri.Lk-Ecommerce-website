@@ -10,6 +10,8 @@ function resolveColorImage(product, colorName) {
     const match = colors.find(c => c.name.toLowerCase() === String(colorName).toLowerCase());
     if (match && match.image) return match.image;
   }
+  // The main product photo comes before the colour images, so a product with a photo shows it first.
+  if (product && product.image) return product.image;
   const firstWithImg = colors.find(c => c.image);
   return (firstWithImg && firstWithImg.image) || DEFAULT_PRODUCT_IMAGE;
 }
@@ -777,7 +779,7 @@ function loadProductDetail() {
       const sizeVal = btn.dataset.size;
       let noticeBox = document.getElementById('restockNoticeBox');
       const addBtn = document.getElementById('addProduct');
-      const activeColor = document.querySelector('#colorOptions .color-option.active')?.dataset.color || (p.colors ? p.colors[0].name : 'Standard');
+      const activeColor = document.querySelector('#colorOptions .color-option.active')?.dataset.color || (p.colors?.[0]?.name || 'Standard');
 
       // Pre-fill modal fields
       openRestockModal(p, sizeVal, activeColor, false);
@@ -800,7 +802,7 @@ function loadProductDetail() {
         `;
 
         document.getElementById('triggerRestockNoticeBtn')?.addEventListener('click', () => {
-          const latestColor = document.querySelector('#colorOptions .color-option.active')?.dataset.color || (p.colors ? p.colors[0].name : 'Standard');
+          const latestColor = document.querySelector('#colorOptions .color-option.active')?.dataset.color || (p.colors?.[0]?.name || 'Standard');
           openRestockModal(p, sizeVal, latestColor, true);
         });
 
@@ -1402,9 +1404,8 @@ function openRestockModal(product, size, color, showModal = true) {
   const modalEl = document.getElementById('restockModal');
   if (!modalEl) return;
 
-  const colorName = color || (product.colors ? product.colors[0].name : 'Standard');
-  const colorObj = (product.colors || []).find(c => c.name.toLowerCase() === colorName.toLowerCase()) || product.colors?.[0];
-  const imgSrc = colorObj ? colorObj.image : (product.colors?.[0]?.image || 'assets/products/user-images/oxford-white.jpg');
+  const colorName = color || (product.colors?.[0]?.name || 'Standard');
+  const imgSrc = resolveColorImage(product, colorName);
 
   // Fill modal values
   const pIdEl = document.getElementById('restockProductId');
