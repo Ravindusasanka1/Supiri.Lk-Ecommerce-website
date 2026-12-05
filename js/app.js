@@ -1625,7 +1625,9 @@ async function setupCheckoutSuccess() {
   if (orderRef) {
     const stored = readLastOrder();
     const order = stored && stored.orderRef === orderRef ? stored : null;
-    clearCart();
+    // Only the tab that placed the order clears its cart; opening an old link in a
+    // new tab must not wipe the customer's current cart.
+    if (order) clearCart();
     renderCodConfirmation(box, orderRef, order);
     return;
   }
