@@ -175,7 +175,7 @@ test('coerces numeric strings and computes line totals', () => {
   ]);
 });
 
-test('leaves the legacy admin order shape unchanged', () => {
+test('serializes the legacy admin order shape with paymentMethod', () => {
   assert.deepStrictEqual(toLegacyOrder(fullOrder()), {
     id: 'order-id',
     orderRef: 'SUP-A44912D5',
@@ -183,5 +183,22 @@ test('leaves the legacy admin order shape unchanged', () => {
     date: '2026-10-01',
     amount: 9850,
     status: 'Paid',
+    paymentMethod: 'Card',
   });
+});
+
+test('toLegacyOrder falls back to Cash on Delivery when paymentMethod is missing or empty', () => {
+  assert.deepStrictEqual(toLegacyOrder(fullOrder({ paymentMethod: undefined })), {
+    id: 'order-id',
+    orderRef: 'SUP-A44912D5',
+    customer: 'Kamal Perera',
+    date: '2026-10-01',
+    amount: 9850,
+    status: 'Paid',
+    paymentMethod: 'Cash on Delivery',
+  });
+  assert.strictEqual(
+    toLegacyOrder(fullOrder({ paymentMethod: '' })).paymentMethod,
+    'Cash on Delivery'
+  );
 });
