@@ -7,6 +7,7 @@ const PAGES = [
   { name: 'cart', path: '/cart.html' },
   { name: 'wishlist', path: '/wishlist.html' },
   { name: 'size-finder', path: '/size-finder.html' },
+  { name: 'my-orders', path: '/my-orders.html' },
   { name: 'admin-login', path: '/admin-login.html' },
 ];
 
