@@ -241,3 +241,15 @@ test('1. Notify success marks Active Email alert Notified with notifiedAt and se
   assert.strictEqual(sendCalls[0].to, 'alice@example.com');
   assert.ok(sendCalls[0].subject);
 });
+
+test('2. Send failure returns 502, leaves alert Active with no notifiedAt, and 0 sends', async () => {
+  sendMode = 'fail';
+  const id = '660000000000000000000001';
+  const res = await api(`/api/restocks/${id}/notify`, { method: 'POST' });
+
+  assert.strictEqual(res.status, 502);
+  assert.match(res.data.error, /still Active/);
+  assert.strictEqual(alertsStore[0].status, 'Active');
+  assert.strictEqual(alertsStore[0].notifiedAt, undefined);
+  assert.strictEqual(sendCalls.length, 0);
+});
