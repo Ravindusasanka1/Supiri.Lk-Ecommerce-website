@@ -44,6 +44,12 @@ router.put('/', validate({ body: schemas.updateSettings }), async (req, res) => 
     if (Object.prototype.hasOwnProperty.call(body, 'guestCheckout')) {
       settings.guestCheckout = body.guestCheckout;
     }
+    // Only the fields sent are changed; slides are replaced as a whole list.
+    if (body.promoBar) {
+      for (const key of ['enabled', 'backgroundColor', 'textColor', 'rotateSeconds', 'slides']) {
+        if (body.promoBar[key] !== undefined) settings.set(`promoBar.${key}`, body.promoBar[key]);
+      }
+    }
 
     await settings.save();
     return res.status(200).json(toLegacySettings(settings));

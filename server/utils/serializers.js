@@ -37,6 +37,20 @@ function toLegacyCustomer(c) {
   };
 }
 
+// Plain copy of the promo bar settings. Slides with no text are left out, so an empty slide never shows.
+function toLegacyPromoBar(p = {}) {
+  const slides = Array.from(p.slides || [])
+    .map((x) => ({ text: x.text || '', linkText: x.linkText || '', linkUrl: x.linkUrl || '' }))
+    .filter((x) => x.text);
+  return {
+    enabled: Boolean(p.enabled),
+    backgroundColor: p.backgroundColor || '#000000',
+    textColor: p.textColor || '#ffffff',
+    rotateSeconds: p.rotateSeconds || 5,
+    slides,
+  };
+}
+
 function toLegacySettings(s) {
   return {
     storeName: s.storeName,
@@ -46,6 +60,7 @@ function toLegacySettings(s) {
     emailAlerts: Boolean(s.emailAlerts),
     maintenance: Boolean(s.maintenance),
     guestCheckout: Boolean(s.guestCheckout),
+    promoBar: toLegacyPromoBar(s.promoBar),
   };
 }
 
@@ -174,6 +189,7 @@ module.exports = {
   toAddressDTO,
   toCustomerProfileDTO,
   toLegacySettings,
+  toLegacyPromoBar,
   toLegacyRestock,
   toLegacyOrder,
   toCustomerOrderDetail,

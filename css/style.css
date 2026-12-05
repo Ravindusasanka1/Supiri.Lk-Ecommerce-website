@@ -1745,3 +1745,63 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
   }
 }
 
+
+/* Promo bar: the storefront offer strip set in admin settings. Stays hidden until js/promo-bar.js shows it. */
+.promo-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 2.75rem;
+  min-height: 2.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  background: var(--black);
+  color: #ffffff;
+}
+.promo-bar[hidden] { display: none; }
+.promo-slides {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 1.5rem;
+  overflow: hidden;
+}
+.promo-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  opacity: 0;
+  transform: translateY(60%);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+}
+.promo-slide.is-active { opacity: 1; transform: none; pointer-events: auto; }
+.promo-slide a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.promo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0.25rem 0.5rem;
+  line-height: 1;
+}
+.promo-nav--prev { left: 0.5rem; }
+.promo-nav--next { right: 0.5rem; }
+.promo-nav[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .promo-slide { transition: none; transform: none; }
+}

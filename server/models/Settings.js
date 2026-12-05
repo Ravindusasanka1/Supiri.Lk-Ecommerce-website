@@ -1,5 +1,17 @@
 const mongoose = require('mongoose');
 
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+// Storefront promo bar (Black Friday offer etc.). Off until the admin switches it on.
+const promoSlideSchema = new mongoose.Schema(
+  {
+    text: { type: String, trim: true, maxlength: 160, default: '' },
+    linkText: { type: String, trim: true, maxlength: 40, default: '' },
+    linkUrl: { type: String, trim: true, maxlength: 300, default: '' },
+  },
+  { _id: false }
+);
+
 const settingsSchema = new mongoose.Schema(
   {
     key: {
@@ -28,6 +40,17 @@ const settingsSchema = new mongoose.Schema(
     emailAlerts: { type: Boolean, default: true },
     maintenance: { type: Boolean, default: false },
     guestCheckout: { type: Boolean, default: true },
+    promoBar: {
+      enabled: { type: Boolean, default: false },
+      backgroundColor: { type: String, default: '#000000', match: HEX_COLOR },
+      textColor: { type: String, default: '#ffffff', match: HEX_COLOR },
+      rotateSeconds: { type: Number, min: 2, max: 30, default: 5 },
+      slides: {
+        type: [promoSlideSchema],
+        default: [],
+        validate: { validator: (v) => v.length <= 4, message: 'A promo bar can have at most 4 slides' },
+      },
+    },
   },
   { timestamps: true }
 );

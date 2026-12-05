@@ -18,7 +18,8 @@
     "test:cod": "node --test test/cod-checkout.test.js test/cod-cancel-stock.test.js test/cod-email.test.js",
     "test:schema": "node --test test/product-schema.test.js",
     "test:restocks": "node --test test/restocks.test.js",
-    "test:payments": "node --test test/payments-list.test.js"
+    "test:payments": "node --test test/payments-list.test.js",
+    "test:promo": "node --test test/promo-bar.test.js test/promo-bar-routes.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
