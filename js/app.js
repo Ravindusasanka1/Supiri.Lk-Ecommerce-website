@@ -1337,10 +1337,13 @@ function ensureCheckoutModalHTML() {
                     <label class="btn btn-outline-dark rounded-0 py-2 small fw-semibold" for="payMethodCod">
                       <i class="bi bi-cash-stack me-1"></i>Cash on Delivery
                     </label>
-                    <input type="radio" class="btn-check" name="paymentMethod" id="payMethodCard" value="card" autocomplete="off">
-                    <label class="btn btn-outline-dark rounded-0 py-2 small fw-semibold" for="payMethodCard">
+                    <input type="radio" class="btn-check" name="paymentMethod" id="payMethodCard" value="card" autocomplete="off" disabled>
+                    <label class="btn btn-outline-dark rounded-0 py-2 small fw-semibold" for="payMethodCard" title="Card payment is not available yet">
                       <i class="bi bi-credit-card me-1"></i>Card (Stripe)
                     </label>
+                  </div>
+                  <div class="alert alert-warning small py-2 mt-2 mb-0" role="note">
+                    <i class="bi bi-info-circle me-1"></i>Card payment (Stripe) is not available right now. Please choose Cash on Delivery.
                   </div>
                 </fieldset>
                 <div class="bg-paper p-3 border mb-3">
