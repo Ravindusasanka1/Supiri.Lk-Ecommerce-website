@@ -1628,3 +1628,18 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
    "scale" is separate from "transform", so hover and slide effects still work. */
 .product-image img[src*="p7-belt"], .detail-main-image img[src*="p7-belt"],
 .lux-stage img[src*="p7-belt"], .lux-cat__media img[src*="p7-belt"] { scale: .66; }
+
+/* Payment method buttons on checkout: both get the same width and height,
+   and long labels wrap inside the button instead of making it bigger. */
+.pay-method-group { gap: .5rem; }
+.pay-method-group > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: 0;
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.25;
+}
