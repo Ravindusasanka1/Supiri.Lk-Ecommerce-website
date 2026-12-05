@@ -305,3 +305,15 @@ test('7. Cancel via PATCH sets Cancelled and cancelledAt without sending email',
   assert.ok(res.data.cancelledAt);
   assert.strictEqual(sendCalls.length, 0);
 });
+
+test('8. PATCH /:id/status rejects Notified with 422 and sends nothing', async () => {
+  const id = '660000000000000000000001';
+  const res = await api(`/api/restocks/${id}/status`, {
+    method: 'PATCH',
+    body: { status: 'Notified' },
+  });
+
+  assert.strictEqual(res.status, 422);
+  assert.strictEqual(alertsStore[0].status, 'Active');
+  assert.strictEqual(sendCalls.length, 0);
+});
