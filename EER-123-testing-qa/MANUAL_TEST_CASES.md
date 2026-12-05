@@ -91,6 +91,7 @@ customer routes need a customer ID token.
 | TC-93 | EER-81 | Compact order lists stay unchanged | 1. Open `#authModal` and `account.html` while signed in | Compact order summaries remain unchanged with no `View details` button |
 | TC-94 | EER-81 | Order detail error, Retry, and 401 handling | 1. Stop API and click `View details`<br>2. Start API and click `Retry` | Shows inline error with `role="alert"` and `Retry` button; clicking `Retry` bypasses cache and loads details; a `401` closes the modal and switches page to signed-out |
 | TC-95 | EER-81 | Order detail keyboard & 320px accessibility | 1. Open modal with Tab/Enter, close with Escape<br>2. Inspect modal at 320px viewport width | Focus returns to the triggering `View details` button on close; `#orderDetailBody` toggles `aria-busy` inside `aria-live="polite"`; items stack as cards with zero horizontal overflow at 320px |
+| TC-96 | EER-81 | Admin status change appears in the customer timeline | 1. As an admin, change a COD order from `Paid` to `Shipped`<br>2. As that customer, open the order's `View details` | `statusHistory` gains a `Shipped` step with its time, the timeline marks it `Current`, and the header badge also reads `Shipped` |
 
 ## C. Automated suites
 
