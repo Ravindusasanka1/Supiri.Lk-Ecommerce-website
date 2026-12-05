@@ -4,7 +4,7 @@ const Customer = require('../models/Customer');
 const Order = require('../models/Order');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
-const { toLegacyOrder, toAddressDTO, toCustomerProfileDTO } = require('../utils/serializers');
+const { toLegacyOrder, toCustomerOrderDetail, toAddressDTO, toCustomerProfileDTO } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
 
 const router = express.Router();
@@ -301,5 +301,36 @@ router.get('/orders', async (req, res) => {
     return res.status(status).json({ error: message });
   }
 });
+
+// GET /api/customers/me/orders/:orderRef - signed-in customer's own order detail (EER-81).
+// Read-only (never calls ensureVerifiedCustomer) and returns 404 for both missing and
+// other customers' orders so existence is never revealed.
+router.get(
+  '/orders/:orderRef',
+  validate({ params: schemas.orderRefParam }),
+  async (req, res) => {
+    try {
+      const customer = await findCustomerForUser(req.user);
+      if (!customer) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      const order = await Order.findOne({
+        orderRef: req.params.orderRef,
+        $or: [{ customer: customer._id }, { customerEmail: customer.email }],
+      });
+
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      return res.status(200).json(toCustomerOrderDetail(order));
+    } catch (err) {
+      logServerError('GET /api/customers/me/orders/:orderRef', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
+    }
+  }
+);
 
 module.exports = router;

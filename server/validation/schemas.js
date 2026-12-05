@@ -13,6 +13,9 @@ const objectIdParam = Joi.object({
 const addressIdParam = Joi.object({
   addressId: Joi.string().pattern(/^[0-9a-fA-F]{24}$/).required(),
 });
+const orderRefParam = Joi.object({
+  orderRef: Joi.string().trim().pattern(/^SUP-[A-Za-z0-9]{4,20}$/).required(),
+});
 
 const searchQuery = Joi.object({
   q: Joi.string().trim().max(100).allow(''),
@@ -190,6 +193,7 @@ module.exports = {
   productIdParam,
   objectIdParam,
   addressIdParam,
+  orderRefParam,
   searchQuery,
   createProduct,
   updateProduct,
