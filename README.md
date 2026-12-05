@@ -28,10 +28,12 @@ How it stays safe: the server sets every price from the Product collection, an o
 
 #### Accounts (Firebase Authentication)
 - Customers sign up, log in and reset their password from the account button. A customer sees "My orders" only after verifying their email.
+- Each order on My Orders has a **View details** action showing its item lines, totals, delivery address and status timeline. Details come from `GET /api/customers/me/orders/:orderRef`, scoped to the signed-in customer; another customer's reference returns `404`.
 - First admin: register on the website, verify the email, put it in `FIRST_ADMIN_EMAIL` in `server/.env` and restart the server. This only applies while there is no admin. After that, add admins in the dashboard under Settings; the last admin cannot be removed there.
 - Admins use `admin-login.html`. To give admin access, run in `server/`: `node scripts/set-admin.js person@example.com` (add `--remove` to take it away). Needs `firebase-service-account.json`.
 - Firebase console > Authentication: enable **Email/Password** and list the site's domain under **Authorised domains**.
 - Run `npm run test:auth` in `server/` to check the access rules.
+- Run `node --test test/order-detail.test.js` in `server/` to check the customer order-detail DTO and the internal fields it withholds.
 
 #### Payment API
 | Endpoint | Who | What it does |

@@ -31,6 +31,23 @@ async function fetchCustomerOrders(user) {
   return Array.isArray(data) ? data : [];
 }
 
+/** Fetches details for a single order owned by the signed-in customer (EER-81). */
+async function fetchCustomerOrderDetail(user, orderRef) {
+  if (!user || !orderRef) return null;
+  const res = await fetch(`${AUTH_API}/api/customers/me/orders/${encodeURIComponent(orderRef)}`, {
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    const err = new Error((data && data.error) || 'Order details could not be loaded right now.');
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json().catch(() => null);
+  return data && data.orderRef ? data : null;
+}
+
 /**
  * Renders customer orders into `container`.
  * Default `compact` variant powers the #authModal and account.html summary card;
@@ -78,20 +95,28 @@ function renderCustomerOrders(orders, container, options = {}) {
             <th class="py-3 ps-4">Order</th>
             <th class="py-3">Date</th>
             <th class="py-3">Total</th>
-            <th class="py-3 pe-4 text-end">Status</th>
+            <th class="py-3 text-end">Status</th>
+            <th class="py-3 pe-4 text-end"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          ${list.map((o) => `
+          ${list.map((o) => {
+            const safeRef = escapeHtml(o.orderRef);
+            return `
             <tr>
-              <td class="ps-4 fw-semibold font-monospace">${escapeHtml(o.orderRef)}</td>
+              <td class="ps-4 fw-semibold font-monospace">${safeRef}</td>
               <td class="text-secondary">${escapeHtml(o.date)}</td>
               <td class="fw-semibold">Rs. ${Number(o.amount).toLocaleString('en-LK')}</td>
-              <td class="pe-4 text-end">
+              <td class="text-end">
                 <span class="badge ${orderStatusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
               </td>
-            </tr>
-          `).join('')}
+              <td class="pe-4 text-end">
+                <button type="button" class="btn btn-outline-custom btn-sm"
+                        data-view-order="${safeRef}"
+                        aria-label="View details for order ${safeRef}">View details</button>
+              </td>
+            </tr>`;
+          }).join('')}
         </tbody>
       </table>
     </div>
@@ -99,18 +124,25 @@ function renderCustomerOrders(orders, container, options = {}) {
 
   const cardsHtml = `
     <div class="d-md-none d-flex flex-column gap-3">
-      ${list.map((o) => `
+      ${list.map((o) => {
+        const safeRef = escapeHtml(o.orderRef);
+        return `
         <div class="border bg-white p-3">
           <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-            <span class="fw-semibold font-monospace">${escapeHtml(o.orderRef)}</span>
+            <span class="fw-semibold font-monospace">${safeRef}</span>
             <span class="badge ${orderStatusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
           </div>
           <div class="d-flex justify-content-between align-items-center small">
             <span class="text-secondary">${escapeHtml(o.date)}</span>
             <span class="fw-semibold text-dark">Rs. ${Number(o.amount).toLocaleString('en-LK')}</span>
           </div>
-        </div>
-      `).join('')}
+          <div class="mt-3 pt-2 border-top">
+            <button type="button" class="btn btn-outline-custom btn-sm w-100"
+                    data-view-order="${safeRef}"
+                    aria-label="View details for order ${safeRef}">View details</button>
+          </div>
+        </div>`;
+      }).join('')}
     </div>
   `;
 
@@ -118,6 +150,7 @@ function renderCustomerOrders(orders, container, options = {}) {
 }
 
 window.fetchCustomerOrders = fetchCustomerOrders;
+window.fetchCustomerOrderDetail = fetchCustomerOrderDetail;
 window.renderCustomerOrders = renderCustomerOrders;
 window.orderStatusBadgeClass = orderStatusBadgeClass;
 

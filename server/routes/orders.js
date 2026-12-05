@@ -90,6 +90,9 @@ router.patch(
 
       const prevStatus = order.status;
       order.status = nextStatus;
+      // Append-only trail so the customer's order timeline shows every admin change (EER-81).
+      // Without this the timeline would stop at the last Stripe/checkout entry.
+      order.statusHistory.push({ status: nextStatus });
 
       // Release stock if cancelling a paid order (EER-84).
       if (nextStatus === 'Cancelled' && prevStatus === 'Paid') {
