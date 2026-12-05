@@ -74,6 +74,64 @@ function toLegacyOrder(o) {
   };
 }
 
+function toIsoString(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+function toCustomerOrderDetail(o) {
+  const createdIso = toIsoString(o.createdAt);
+  const rawItems = Array.isArray(o.items) ? o.items : [];
+  const items = rawItems.map((item) => {
+    const qty = Number(item.qty) || 0;
+    const price = Number(item.price) || 0;
+    return {
+      productId: Number(item.productId) || 0,
+      name: item.name || '',
+      size: item.size || '',
+      color: item.color || 'Standard',
+      qty,
+      price,
+      lineTotal: qty * price,
+    };
+  });
+
+  const addr = o.shippingAddress || {};
+  const shippingAddress = {
+    line1: addr.line1 || '',
+    line2: addr.line2 || '',
+    city: addr.city || '',
+    district: addr.district || '',
+    postalCode: addr.postalCode || '',
+  };
+
+  const status = o.status || 'Pending';
+  const rawHistory = Array.isArray(o.statusHistory) ? o.statusHistory : [];
+  const statusHistory = rawHistory.length > 0
+    ? rawHistory.map((h) => ({
+        status: h.status || status,
+        changedAt: toIsoString(h.changedAt) || createdIso,
+      }))
+    : [{ status, changedAt: createdIso }];
+
+  return {
+    orderRef: o.orderRef || '',
+    date: formatDate(o.createdAt),
+    placedAt: createdIso,
+    status,
+    paymentMethod: o.paymentMethod || 'Cash on Delivery',
+    items,
+    subtotal: Number(o.subtotal) || 0,
+    deliveryFee: Number(o.deliveryFee) || 0,
+    totalAmount: Number(o.totalAmount) || 0,
+    shippingAddress,
+    customerName: o.customerName || '',
+    customerPhone: o.customerPhone || '',
+    statusHistory,
+  };
+}
+
 function toAddressDTO(a) {
   return {
     id: String(a._id),
@@ -109,5 +167,6 @@ module.exports = {
   toLegacySettings,
   toLegacyRestock,
   toLegacyOrder,
+  toCustomerOrderDetail,
 };
 
