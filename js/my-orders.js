@@ -440,8 +440,23 @@
     });
 
     el('ordersLoadMoreBtn')?.addEventListener('click', () => {
+      const listEl = el('ordersList');
+      const prevVisible = listEl
+        ? Array.from(listEl.querySelectorAll('[data-view-order]')).filter((b) => b.offsetParent !== null).length
+        : 0;
       visibleCount += PAGE_SIZE;
       applyFilterAndRender();
+
+      const loadMoreWrap = el('ordersLoadMoreWrap');
+      if (loadMoreWrap && loadMoreWrap.classList.contains('d-none')) {
+        const nextButtons = listEl
+          ? Array.from(listEl.querySelectorAll('[data-view-order]')).filter((b) => b.offsetParent !== null)
+          : [];
+        const target = nextButtons[prevVisible] || el('ordersCountLabel');
+        if (target && typeof target.focus === 'function') {
+          target.focus();
+        }
+      }
     });
 
     el('ordersList')?.addEventListener('click', (e) => {
