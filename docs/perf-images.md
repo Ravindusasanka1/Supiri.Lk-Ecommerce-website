@@ -121,7 +121,26 @@ Honest reading of these numbers:
   Worth a follow-up ticket (reserve space / render the error state earlier);
   it does not occur with a live backend in the same way.
 
-## Verification
+## Verification (this branch, 2026-12-06)
 
-_Pending Playwright + screenshot checks on this branch — filled in by the
-next commit._
+- **Playwright (Chromium)** — `tests/layout.spec.js` + `tests/my-orders.spec.js`
+  from `EER-123-testing-qa`: **52 passed** (1.3m), matching the pre-change
+  baseline for the same specs.
+- **Server unit tests** — `node --test test/*.test.js` in `server/`:
+  **119/119 passed**, including `images.test.js` (5 tests: WebP rewriting for
+  colour images and for the main product photo, remote-URL passthrough).
+- **Optimizer idempotency** — re-running `node tools/optimize-images.js` on
+  the finished branch is a no-op: converted=0, skipped=60, working tree clean.
+- **Screenshots** — `index`, `shop`, `product?id=1`, `cart`, `my-orders` at
+  375/768/1440px widths (backend down, same condition as the Lighthouse runs):
+  0 broken images across all 15 captures (every `<img>` reported a non-zero
+  natural size after scrolling through lazy-loaded content), and the
+  hero/logo rendering matches the before-set layout with no crop or stretch.
+- **Static audits** — no `<img>` without `width`/`height` remains in any HTML
+  file or JS template; declared dimensions were checked against the actual
+  WebP/PNG intrinsic sizes for all static images, all 57 entries of the
+  `PRODUCT_IMAGE_DIMS` table in `js/app.js`, and all 7 hero slides
+  (0 mismatches; the admin upload previews in `products.html` declare a fixed
+  600×800 pair under their existing 50px CSS cap because uploaded photos have
+  no known intrinsic size at template time). No stale
+  `assets/products/*.png|jpg` references remain in storefront HTML/JS.
