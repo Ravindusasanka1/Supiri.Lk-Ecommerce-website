@@ -335,3 +335,13 @@ test('10. GET /?status=Active returns only Active alerts', async () => {
   assert.strictEqual(res.data.length, 2);
   assert.strictEqual(res.data.every((a) => a.status === 'Active'), true);
 });
+
+test('11. Auth: POST /:id/notify returns 401 without token and 403 for non-admin without sending', async () => {
+  const id = '660000000000000000000001';
+  const anon = await api(`/api/restocks/${id}/notify`, { method: 'POST', token: null });
+  const nonAdmin = await api(`/api/restocks/${id}/notify`, { method: 'POST', token: 'user' });
+
+  assert.strictEqual(anon.status, 401);
+  assert.strictEqual(nonAdmin.status, 403);
+  assert.strictEqual(sendCalls.length, 0);
+});
