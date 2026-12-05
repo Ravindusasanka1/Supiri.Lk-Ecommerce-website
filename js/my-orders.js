@@ -498,7 +498,16 @@
       return;
     }
 
+    let authResolved = false;
+    const authTimeout = setTimeout(() => {
+      if (!authResolved) {
+        setViewState('signed-out');
+      }
+    }, 6000);
+
     firebase.auth().onAuthStateChanged((user) => {
+      authResolved = true;
+      clearTimeout(authTimeout);
       currentUser = user || null;
       allOrders = [];
       detailCache.clear();
