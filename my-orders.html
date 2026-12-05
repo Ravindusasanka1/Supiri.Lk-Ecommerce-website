@@ -193,20 +193,20 @@
                 <button type="submit" class="btn btn-dark-custom w-100 py-3">Log In</button>
               </form>
             </div>
-            <div class="tab-pane fade" id="registerTab">
+            <div class="tab-pane fade" id="registerTab" role="tabpanel" aria-labelledby="registerTabBtn" tabindex="0">
               <form id="registerForm">
                 <div class="mb-3">
-                  <label class="form-label small text-uppercase fw-bold">Full Name</label>
+                  <label class="form-label small text-uppercase fw-bold" for="regName">Full Name</label>
                   <input id="regName" type="text" class="form-control rounded-0" placeholder="Kamal Perera" required>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label small text-uppercase fw-bold">Email Address</label>
+                  <label class="form-label small text-uppercase fw-bold" for="regEmail">Email Address</label>
                   <input id="regEmail" type="email" class="form-control rounded-0" placeholder="kamal@example.com"
                     required>
                 </div>
                 <div class="mb-4">
-                  <label class="form-label small text-uppercase fw-bold">Password</label>
-                  <input type="password" class="form-control rounded-0" placeholder="Create a strong password" required>
+                  <label class="form-label small text-uppercase fw-bold" for="regPassword">Password</label>
+                  <input id="regPassword" type="password" class="form-control rounded-0" placeholder="Create a strong password" required>
                 </div>
                 <button type="submit" class="btn btn-gold w-100 py-3">Create Account</button>
               </form>
