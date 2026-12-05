@@ -327,3 +327,11 @@ test('9. Delete one removes only that alert', async () => {
   assert.strictEqual(alertsStore.length, 3);
   assert.strictEqual(alertsStore.some((a) => String(a._id) === id), false);
 });
+
+test('10. GET /?status=Active returns only Active alerts', async () => {
+  const res = await api('/api/restocks?status=Active');
+
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.data.length, 2);
+  assert.strictEqual(res.data.every((a) => a.status === 'Active'), true);
+});
