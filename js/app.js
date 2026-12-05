@@ -1497,12 +1497,25 @@ function setupStripeCheckout() {
 
     if (method === 'cod') {
       submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Placing order…';
+      let redirectTo = '';
       try {
         const data = await submitCodOrder(items, customer);
         const totalLabel = Number.isFinite(Number(data.totalAmount)) ? money(Number(data.totalAmount)) : currentTotalText;
         codOrderPlaced = true;
+        saveLastOrder({
+          orderRef: data.orderRef,
+          totalAmount: data.totalAmount,
+          paymentMethod: 'Cash on Delivery',
+          placedAt: new Date().toISOString(),
+          items: getCart().map(resolveCartItem).map(x => ({
+            name: x.name, size: x.size, color: x.color, qty: x.qty, price: x.price
+          })),
+          customer
+        });
+        clearCart();
         successBox.textContent = `Order ${data.orderRef} placed (Cash on Delivery). Total: ${totalLabel}.`;
         successBox.classList.remove('d-none');
+        redirectTo = `checkout-success.html?order=${encodeURIComponent(data.orderRef)}&method=cod`;
       } catch (err) {
         errorBox.textContent = safeCheckoutError(err.message, 'Could not place your Cash on Delivery order. Please try again.');
         errorBox.classList.remove('d-none');
@@ -1512,6 +1525,7 @@ function setupStripeCheckout() {
         methodRadios.forEach(r => { r.disabled = false; });
         syncPaymentMethodUI();
       }
+      if (redirectTo) window.location.assign(redirectTo);
       return;
     }
 
