@@ -79,6 +79,68 @@ router.post('/', validate({ body: schemas.createRestock }), async (req, res) => 
   }
 });
 
+router.post(
+  '/:id/notify',
+  validate({ params: schemas.objectIdParam }, restockIdOptions),
+  async (req, res) => {
+    try {
+      const alert = await RestockAlert.findById(req.params.id);
+      if (!alert) {
+        return res.status(404).json({ error: 'Restock alert not found' });
+      }
+      if (alert.channel !== 'Email') {
+        return res.status(400).json({ error: 'Only Email restock alerts can be notified.' });
+      }
+      if (alert.status === 'Notified') {
+        return res.status(409).json({ error: 'This restock alert has already been notified.' });
+      }
+      if (alert.status === 'Cancelled') {
+        return res.status(409).json({ error: 'A cancelled restock alert cannot be notified.' });
+      }
+
+      const alertId = String(alert._id || req.params.id);
+      if (inFlightNotifyIds.has(alertId)) {
+        return res.status(409).json({ error: 'This restock alert is already being notified.' });
+      }
+
+      inFlightNotifyIds.add(alertId);
+      try {
+        const product = alert.product ? await Product.findById(alert.product) : null;
+        const result = await sendRestockAlertEmail(alert, product);
+        if (!result.ok) {
+          if (result.status === 'Failed') {
+            logServerError('POST /api/restocks/:id/notify email', new Error(result.error || 'Email send failed'));
+          }
+          const mapped = mapSendFailure(result);
+          return res.status(mapped.status).json({ error: mapped.message });
+        }
+
+        alert.status = 'Notified';
+        alert.notifiedAt = new Date();
+        try {
+          await alert.save();
+        } catch (saveErr) {
+          logServerError('POST /api/restocks/:id/notify save', saveErr);
+          return res.status(500).json({
+            error: 'The email was sent, but the alert could not be updated. Refresh and check its status.',
+          });
+        }
+
+        return res.status(200).json(toLegacyRestock(alert));
+      } finally {
+        inFlightNotifyIds.delete(alertId);
+      }
+    } catch (err) {
+      if (err.name === 'CastError') {
+        return res.status(404).json({ error: 'Restock alert not found' });
+      }
+      logServerError('POST /api/restocks/:id/notify', err);
+      const { status, message } = toPublicError(err);
+      return res.status(status).json({ error: message });
+    }
+  }
+);
+
 router.patch(
   '/:id/status',
   validate({ params: schemas.objectIdParam, body: schemas.restockStatus }, restockIdOptions),
