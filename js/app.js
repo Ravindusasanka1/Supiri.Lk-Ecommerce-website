@@ -1136,11 +1136,11 @@ function setupSmartSizeFinder() {
 const PAYMENT_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
 
 /** fetch with a short timeout, so a dead API never blocks the storefront from rendering. */
-async function fetchWithTimeout(url, ms = 4000) {
+async function fetchWithTimeout(url, ms = 4000, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
@@ -1789,52 +1789,79 @@ function ensureRestockModalHTML() {
   document.body.appendChild(modalDiv.firstElementChild);
 }
 
+function safeRestockError(err, fallback) {
+  if (err && err.name === 'AbortError') {
+    return 'The restock service is unreachable. Please try again shortly.';
+  }
+  const raw = typeof err === 'string' ? err : (err && err.message ? err.message : '');
+  const text = String(raw || '').trim();
+  if (!text) return fallback || 'Could not register restock alert. Please try again.';
+  if (text === 'Failed to fetch' || /^networkerror/i.test(text)) {
+    return 'The restock service is unreachable. Please try again shortly.';
+  }
+  return safeCheckoutError(text, fallback || 'The restock service is having trouble right now. Please try again in a moment.');
+}
+
 let __restockEventsBound = false;
 function setupRestockModalEvents() {
   const form = document.getElementById('restockAlertForm');
 
   if (form && !__restockEventsBound) {
     __restockEventsBound = true;
-    form.onsubmit = (e) => {
+    form.onsubmit = async (e) => {
       e.preventDefault();
-      const pId = document.getElementById('restockProductId')?.value || 1;
-      const size = document.getElementById('restockSizeValue')?.value || 'S';
-      const color = document.getElementById('restockColorValue')?.value || 'Standard';
-      const pName = document.getElementById('restockProductName')?.textContent || 'Product';
-      const email = document.getElementById('restockEmailInput')?.value.trim() || '';
+      const productId = Number(document.getElementById('restockProductId')?.value);
+      const size = (document.getElementById('restockSizeValue')?.value || '').trim();
+      const color = (document.getElementById('restockColorValue')?.value || 'Standard').trim() || 'Standard';
+      const productName = (document.getElementById('restockProductName')?.textContent || 'Product').trim();
+      const emailEl = document.getElementById('restockEmailInput');
+      const consentEl = document.getElementById('restockConsent');
+      const contact = (emailEl?.value || '').trim();
 
-      if (!email || !email.includes('@')) {
+      if (!contact || !contact.includes('@')) {
         alert('Please enter a valid email address.');
         return;
       }
 
-      // Save subscription in localStorage
-      const alerts = JSON.parse(localStorage.getItem('supiriRestockAlerts') || '[]');
-      const newAlert = {
-        id: Date.now(),
-        productId: Number(pId),
-        productName: pName,
-        size,
-        color,
-        channel: 'Email',
-        contact: email,
-        date: new Date().toLocaleDateString('en-LK') + ' ' + new Date().toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit' }),
-        status: 'Active'
-      };
-      alerts.push(newAlert);
-      localStorage.setItem('supiriRestockAlerts', JSON.stringify(alerts));
+      try {
+        const res = await fetchWithTimeout(`${PAYMENT_API}/api/restocks/subscribe`, 8000, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId,
+            size,
+            color,
+            contact,
+            channel: 'Email',
+            productName,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(safeRestockError(data.error, 'Could not register restock alert. Please try again.'));
+        }
 
-      // Close modal
-      const modalEl = document.getElementById('restockModal');
-      if (modalEl && window.bootstrap) {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
+        // Close modal only on 2xx
+        const modalEl = document.getElementById('restockModal');
+        if (modalEl && window.bootstrap) {
+          bootstrap.Modal.getInstance(modalEl)?.hide();
+        }
+
+        const safeEmail = escapeHtml(contact);
+        const safeName = escapeHtml(productName);
+        const safeSize = escapeHtml(size);
+        if (res.status === 200 && data.duplicate === true) {
+          showToast(`✓ You're already on the list for <strong>${safeName} (${safeSize})</strong> on <strong>${safeEmail}</strong>.`);
+        } else {
+          showToast(`✓ Restock alert registered! We'll notify you on <strong>${safeEmail}</strong> when <strong>${safeName} (${safeSize})</strong> is restocked.`);
+        }
+
+        // Reset inputs
+        if (emailEl) emailEl.value = '';
+        if (consentEl) consentEl.checked = consentEl.defaultChecked;
+      } catch (err) {
+        showToast(escapeHtml(safeRestockError(err)));
       }
-
-      // Show toast confirmation
-      showToast(`✓ Restock alert registered! We'll notify you on <strong>${email}</strong> when <strong>${pName} (${size})</strong> is restocked.`);
-
-      // Reset inputs
-      if (document.getElementById('restockEmailInput')) document.getElementById('restockEmailInput').value = '';
     };
   }
 }
