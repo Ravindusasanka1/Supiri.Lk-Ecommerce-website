@@ -33,6 +33,12 @@ router.post('/', subscribeLimiter, validate({ body: schemas.createRestock }), as
       return res.status(404).json({ error: 'Product not found' });
     }
 
+    // Only sizes the product actually offers can be subscribed to (sold-out sizes included).
+    const offeredSizes = [...(product.sizes || []), ...(product.outOfStockSizes || [])];
+    if (offeredSizes.length > 0 && !offeredSizes.includes(body.size)) {
+      return res.status(400).json({ error: 'This size is not available for the selected product.' });
+    }
+
     const color = body.color || 'Standard';
     const channel = body.channel || 'Email';
     const contact = String(body.contact).trim().toLowerCase();
