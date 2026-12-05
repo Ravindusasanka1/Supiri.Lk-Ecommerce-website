@@ -12,6 +12,7 @@ const settingsRouter = require('./routes/settings');
 const publicSettingsRouter = require('./routes/publicSettings');
 const dashboardRouter = require('./routes/dashboard');
 const restocksRouter = require('./routes/restocks');
+const restockSubscribeRouter = require('./routes/restock-subscribe');
 const meRouter = require('./routes/me');
 const paymentsRouter = require('./routes/payments');
 const adminsRouter = require('./routes/admins');
@@ -83,6 +84,8 @@ app.use('/api/customers', requireAdmin, customersRouter);
 app.use('/api/settings/public', publicSettingsRouter);
 app.use('/api/settings', requireAdmin, settingsRouter);
 app.use('/api/dashboard', requireAdmin, dashboardRouter);
+// Public: a guest can subscribe to a restock alert. It can only create, never read.
+app.use('/api/restocks/subscribe', restockSubscribeRouter);
 app.use('/api/restocks', requireAdmin, restocksRouter);
 // Protected: admin management.
 app.use('/api/admins', requireAdmin, adminsRouter);
