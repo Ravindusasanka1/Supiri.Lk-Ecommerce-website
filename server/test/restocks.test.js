@@ -229,3 +229,15 @@ async function api(path, { method = 'GET', token = 'admin', body } = {}) {
   const data = await res.json().catch(() => null);
   return { status: res.status, data };
 }
+
+test('1. Notify success marks Active Email alert Notified with notifiedAt and sends 1 email', async () => {
+  const id = '660000000000000000000001';
+  const res = await api(`/api/restocks/${id}/notify`, { method: 'POST' });
+
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.data.status, 'Notified');
+  assert.ok(res.data.notifiedAt);
+  assert.strictEqual(sendCalls.length, 1);
+  assert.strictEqual(sendCalls[0].to, 'alice@example.com');
+  assert.ok(sendCalls[0].subject);
+});
