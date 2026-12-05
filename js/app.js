@@ -1187,9 +1187,49 @@ function checkDeliveryDetails(form) {
 }
 
 /**
- * Adds the checkout pop-up (delivery details + order summary) to the page once.
- * It has no card fields on purpose: the card is typed on Stripe's page,
- * where Stripe detects Visa/Mastercard and checks the expiry date and CVC.
+ * Sanitizes checkout error text so raw driver, network, or stack messages never reach the modal.
+ */
+const CHECKOUT_TECHNICAL_ERROR = /(ssl|tls|mongodb|mongoose|mongo[a-z]*error|econnrefused|etimedout|enotfound|eai_again|getaddrinfo|topology|server selection|\bat .+:\d+:\d+|stack trace)/i;
+
+function safeCheckoutError(rawMessage, fallback) {
+  const text = String(rawMessage || '').trim();
+  if (!text) return fallback || 'Could not complete checkout. Please try again.';
+  if (text === 'Failed to fetch' || /^networkerror/i.test(text)) {
+    return 'Checkout service is unreachable. Please try again shortly.';
+  }
+  if (typeof window.safeErrorMessage === 'function') {
+    const cleaned = window.safeErrorMessage({ message: text }, fallback);
+    if (cleaned !== text) return cleaned;
+  }
+  if (CHECKOUT_TECHNICAL_ERROR.test(text)) {
+    return fallback || 'The server is having trouble right now. Please try again in a moment.';
+  }
+  return text;
+}
+
+/**
+ * Sends a Cash on Delivery order to POST /api/checkout/cod using the same payload as Stripe.
+ * @param {Array<{id:number,size:string,color:string,qty:number}>} items
+ * @param {Object} customer
+ * @returns {Promise<{orderRef:string,totalAmount:number}>}
+ */
+async function submitCodOrder(items, customer) {
+  const res = await fetch(`${PAYMENT_API}/api/checkout/cod`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items, customer })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(safeCheckoutError(data.error, 'Could not place your Cash on Delivery order. Please try again.'));
+  }
+  return data;
+}
+
+/**
+ * Adds the checkout pop-up (delivery details + payment method + order summary) to the page once.
+ * It has no card fields on purpose: card payments redirect to Stripe's hosted page,
+ * while Cash on Delivery creates a pending order directly via /api/checkout/cod.
  */
 function ensureCheckoutModalHTML() {
   if (document.getElementById('stripeCheckoutModal')) return;
@@ -1202,7 +1242,7 @@ function ensureCheckoutModalHTML() {
       <div class="modal-content stripe-modal-content">
         <div class="stripe-header d-flex justify-content-between align-items-center">
           <div>
-            <span class="stripe-badge mb-1 d-inline-block"><i class="bi bi-shield-lock me-1"></i> Stripe Secure Checkout</span>
+            <span id="checkoutHeaderBadge" class="stripe-badge mb-1 d-inline-block"><i class="bi bi-cash-stack me-1"></i> Cash on Delivery</span>
             <h5 class="serif mb-0 text-white" id="stripeCheckoutTitle">Complete Your Order</h5>
           </div>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -1253,7 +1293,20 @@ function ensureCheckoutModalHTML() {
                 </div>
               </div>
               <div class="col-lg-6">
-                <h6 class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">2. Secure Payment</h6>
+                <h6 id="checkoutStep2Heading" class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">2. Payment Method</h6>
+                <fieldset class="mb-3">
+                  <legend class="visually-hidden">Payment Method</legend>
+                  <div class="btn-group w-100" role="group" aria-label="Choose payment method">
+                    <input type="radio" class="btn-check" name="paymentMethod" id="payMethodCod" value="cod" autocomplete="off" checked>
+                    <label class="btn btn-outline-dark rounded-0 py-2 small fw-semibold" for="payMethodCod">
+                      <i class="bi bi-cash-stack me-1"></i>Cash on Delivery
+                    </label>
+                    <input type="radio" class="btn-check" name="paymentMethod" id="payMethodCard" value="card" autocomplete="off">
+                    <label class="btn btn-outline-dark rounded-0 py-2 small fw-semibold" for="payMethodCard">
+                      <i class="bi bi-credit-card me-1"></i>Card (Stripe)
+                    </label>
+                  </div>
+                </fieldset>
                 <div class="bg-paper p-3 border mb-3">
                   <div id="checkoutSummary" class="small mb-2"></div>
                   <div class="d-flex justify-content-between align-items-center border-top pt-2">
@@ -1261,15 +1314,18 @@ function ensureCheckoutModalHTML() {
                     <span class="fw-bold fs-5 text-gold stripe-pay-amount">Rs. 0</span>
                   </div>
                 </div>
-                <div class="small text-secondary mb-3">
-                  <i class="bi bi-lock-fill text-gold me-1"></i>
-                  You'll enter your card on Stripe's secure payment page. Supiri.Lk never sees or stores your card details.
+                <div id="checkoutMethodNote" class="small text-secondary mb-3">
+                  <i class="bi bi-truck text-gold me-1"></i>
+                  Pay in cash when your order is delivered. No online card details required.
                 </div>
-                <div id="checkoutError" class="alert alert-danger small py-2 d-none" role="alert"></div>
+                <div id="checkoutStatus" aria-live="polite">
+                  <div id="checkoutError" class="alert alert-danger small py-2 d-none" role="alert"></div>
+                  <div id="checkoutSuccess" class="alert alert-success small py-2 d-none" role="status"></div>
+                </div>
                 <!-- .btn is display:inline-flex, which removes the spaces around a loose <span>
                      ("PAYRS. 5,340SECURELY"). Wrapping the whole label in one span keeps normal spacing. -->
                 <button id="stripeSubmitBtn" type="submit" class="btn btn-gold w-100 py-3">
-                  <span>Pay <span class="stripe-pay-amount">Rs. 0</span> securely with Stripe</span><i class="bi bi-arrow-right ms-2"></i>
+                  <span>Place order (Cash on Delivery)</span><i class="bi bi-arrow-right ms-2"></i>
                 </button>
               </div>
             </div>
@@ -1282,8 +1338,8 @@ function ensureCheckoutModalHTML() {
 }
 
 /**
- * Connects the "Proceed to checkout" buttons and the checkout form.
- * On submit it asks our server to create a Stripe payment page, then sends the customer there.
+ * Connects the "Proceed to checkout" buttons, payment method selector, and checkout form.
+ * Supports Cash on Delivery (/api/checkout/cod) and Card via Stripe (/api/checkout/session).
  */
 function setupStripeCheckout() {
   if (new URLSearchParams(location.search).get('checkout') === 'cancelled') {
@@ -1296,6 +1352,61 @@ function setupStripeCheckout() {
   const stripeForm = document.getElementById('stripePaymentForm');
   const submitBtn = document.getElementById('stripeSubmitBtn');
   const errorBox = document.getElementById('checkoutError');
+  const successBox = document.getElementById('checkoutSuccess');
+  const headerBadge = document.getElementById('checkoutHeaderBadge');
+  const methodNote = document.getElementById('checkoutMethodNote');
+  const methodRadios = stripeForm.querySelectorAll('input[name="paymentMethod"]');
+
+  let selectedMethod = stripeForm.querySelector('input[name="paymentMethod"]:checked')?.value || 'cod';
+  let currentTotalText = 'Rs. 0';
+  let isSubmitting = false;
+  let codOrderPlaced = false;
+
+  function clearStatusMessages() {
+    errorBox.textContent = '';
+    errorBox.classList.add('d-none');
+    successBox.textContent = '';
+    successBox.classList.add('d-none');
+  }
+
+  function syncPaymentMethodUI() {
+    if (selectedMethod === 'cod') {
+      if (headerBadge) {
+        headerBadge.innerHTML = '<i class="bi bi-cash-stack me-1"></i> Cash on Delivery';
+      }
+      if (methodNote) {
+        methodNote.innerHTML = '<i class="bi bi-truck text-gold me-1"></i> Pay in cash when your order is delivered. No online card details required.';
+      }
+    } else {
+      if (headerBadge) {
+        headerBadge.innerHTML = '<i class="bi bi-shield-lock me-1"></i> Stripe Secure Checkout';
+      }
+      if (methodNote) {
+        methodNote.innerHTML = '<i class="bi bi-lock-fill text-gold me-1"></i> You\'ll enter your card on Stripe\'s secure payment page. Supiri.Lk never sees or stores your card details.';
+      }
+    }
+
+    // A COD order is already recorded; keep the button locked until the modal is reopened
+    // so a second click cannot create a duplicate order.
+    if (codOrderPlaced) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>Order placed</span><i class="bi bi-check2 ms-2"></i>';
+      return;
+    }
+
+    submitBtn.innerHTML = selectedMethod === 'cod'
+      ? '<span>Place order (Cash on Delivery)</span><i class="bi bi-arrow-right ms-2"></i>'
+      : `<span>Pay <span class="stripe-pay-amount">${escapeHtml(currentTotalText)}</span> securely with Stripe</span><i class="bi bi-arrow-right ms-2"></i>`;
+  }
+
+  methodRadios.forEach(radio => {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      selectedMethod = radio.value;
+      clearStatusMessages();
+      if (!isSubmitting) syncPaymentMethodUI();
+    });
+  });
 
   openCheckoutBtns.forEach(btn => {
     btn.addEventListener('click', e => {
@@ -1310,11 +1421,16 @@ function setupStripeCheckout() {
 
       const resolvedCart = cart.map(resolveCartItem).filter(x => !x.unavailable);
       const { delivery, total } = cartTotals(cart);
+      currentTotalText = money(total);
       document.getElementById('checkoutSummary').innerHTML =
         resolvedCart.map(x => `<div class="d-flex justify-content-between"><span>${escapeHtml(x.name)} (${escapeHtml(x.size)} / ${escapeHtml(x.color)}) × ${Number(x.qty)}</span><span>${money(x.price * x.qty)}</span></div>`).join('') +
         `<div class="d-flex justify-content-between text-muted"><span>Delivery</span><span>${delivery ? money(delivery) : 'Free'}</span></div>`;
-      document.querySelectorAll('.stripe-pay-amount').forEach(el => el.textContent = money(total));
-      errorBox.classList.add('d-none');
+      document.querySelectorAll('.stripe-pay-amount').forEach(el => el.textContent = currentTotalText);
+      selectedMethod = stripeForm.querySelector('input[name="paymentMethod"]:checked')?.value || 'cod';
+      codOrderPlaced = false;
+      submitBtn.disabled = false;
+      syncPaymentMethodUI();
+      clearStatusMessages();
 
       if (stripeModalEl && window.bootstrap) {
         (bootstrap.Modal.getInstance(stripeModalEl) || new bootstrap.Modal(stripeModalEl)).show();
@@ -1322,22 +1438,49 @@ function setupStripeCheckout() {
     });
   });
 
-  // Submit: validate the form, send the cart to the server and redirect to Stripe.
+  // Submit: validate delivery details, then either place a COD order or redirect to Stripe.
   stripeForm.addEventListener('submit', async e => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!checkDeliveryDetails(stripeForm)) {
       stripeForm.reportValidity();
       return;
     }
+
     const f = new FormData(stripeForm);
     const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'address2', 'city', 'district', 'postalCode'].map(k => [k, String(f.get(k) || '').trim()]));
     // Only ids, sizes, colours and quantities are sent. The server sets every price itself.
     const items = getCart().map(x => ({ id: x.id, size: x.size, color: x.color, qty: x.qty }));
-    const label = submitBtn.innerHTML;
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Redirecting to Stripe...`;
-    errorBox.classList.add('d-none');
+    const method = stripeForm.querySelector('input[name="paymentMethod"]:checked')?.value || selectedMethod;
+    selectedMethod = method;
 
+    isSubmitting = true;
+    submitBtn.disabled = true;
+    methodRadios.forEach(r => { r.disabled = true; });
+    clearStatusMessages();
+
+    if (method === 'cod') {
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Placing order…';
+      try {
+        const data = await submitCodOrder(items, customer);
+        const totalLabel = Number.isFinite(Number(data.totalAmount)) ? money(Number(data.totalAmount)) : currentTotalText;
+        codOrderPlaced = true;
+        successBox.textContent = `Order ${data.orderRef} placed (Cash on Delivery). Total: ${totalLabel}.`;
+        successBox.classList.remove('d-none');
+      } catch (err) {
+        errorBox.textContent = safeCheckoutError(err.message, 'Could not place your Cash on Delivery order. Please try again.');
+        errorBox.classList.remove('d-none');
+      } finally {
+        isSubmitting = false;
+        if (!codOrderPlaced) submitBtn.disabled = false;
+        methodRadios.forEach(r => { r.disabled = false; });
+        syncPaymentMethodUI();
+      }
+      return;
+    }
+
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Redirecting to Stripe...';
+    let redirecting = false;
     try {
       const res = await fetch(`${PAYMENT_API}/api/checkout/session`, {
         method: 'POST',
@@ -1345,15 +1488,27 @@ function setupStripeCheckout() {
         body: JSON.stringify({ items, customer })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not start checkout. Please try again.');
+      if (!res.ok) {
+        let msg = safeCheckoutError(data.error, 'Could not start card checkout. Please try again.');
+        if (res.status === 503 || /online payments are not available|payment service is unavailable/i.test(msg)) {
+          msg = `${msg} Please select Cash on Delivery instead.`;
+        }
+        throw new Error(msg);
+      }
       // Only ever send the customer to Stripe's real checkout domain.
       if (new URL(data.url).origin !== 'https://checkout.stripe.com') throw new Error('Unexpected payment page. Checkout stopped for your safety.');
+      redirecting = true;
       window.location.assign(data.url);
     } catch (err) {
-      errorBox.textContent = err.message === 'Failed to fetch' ? 'Payment service is unreachable. Please try again shortly.' : err.message;
+      errorBox.textContent = safeCheckoutError(err.message, 'Payment service is unreachable. Please try again shortly.');
       errorBox.classList.remove('d-none');
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = label;
+    } finally {
+      isSubmitting = false;
+      if (!redirecting) {
+        submitBtn.disabled = false;
+        methodRadios.forEach(r => { r.disabled = false; });
+        syncPaymentMethodUI();
+      }
     }
   });
 }
