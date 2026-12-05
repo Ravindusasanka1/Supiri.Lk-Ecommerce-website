@@ -47,12 +47,38 @@
     }
   }
 
+  // Product photos that have a copy with the backdrop removed, in assets/products/cutout/.
+  // Photos uploaded from the admin panel are not in this list and are shown as they are.
+  var CUTOUTS = [
+    'p1-black', 'p1-light-blue', 'p1-white', 'p2-black',
+    'p2-navy', 'p2-white', 'p3-beige', 'p3-black',
+    'p3-cream', 'p4-sand', 'p5-black', 'p5-white',
+    'p7-belt-black', 'p7-belt-brown', 'p7-belt-tan', 'user-images/basic-cream',
+    'user-images/basic-white', 'user-images/liner-cream', 'user-images/liner-white', 'user-images/oxford-black',
+    'user-images/oxford-blue', 'user-images/oxford-white', 'user-images/polo-black', 'user-images/polo-blue',
+    'user-images/polo-white', 'user-images/smart-trouser-cream', 'user-images/smart-trouser-navy', 'user-images/smart-trouser-stone'
+  ];
+
+  function cutout(path) {
+    var match = /^assets\/products\/(.+)\.jpg$/.exec(path || '');
+    return match && CUTOUTS.indexOf(match[1]) !== -1 ? 'assets/products/cutout/' + match[1] + '.png' : path;
+  }
+
+  function useCutouts(product) {
+    return Object.assign({}, product, {
+      image: cutout(product.image),
+      colors: (product.colors || []).map(function (c) {
+        return Object.assign({}, c, { image: cutout(c.image) });
+      }),
+    });
+  }
+
   function normalizeList(rawList) {
     if (!Array.isArray(rawList)) return [];
     if (window.ProductSchema && typeof window.ProductSchema.normalizeProduct === 'function') {
-      return rawList.map(window.ProductSchema.normalizeProduct);
+      return rawList.map(window.ProductSchema.normalizeProduct).map(useCutouts);
     }
-    return rawList;
+    return rawList.map(useCutouts);
   }
 
   var Catalog = {

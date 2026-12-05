@@ -4,25 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Supiri.Lk — Premium Gents Collection</title>
+  <link rel="icon" type="image/png" href="assets/logo/favicon.png">
   <meta name="description" content="Premium menswear crafted for the modern Sri Lankan gentleman. From boardroom to weekend — we have your wardrobe covered.">
-  <script>
-    if (localStorage.getItem('supiriTheme') === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
-  </script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
 </head>
 <body>
 
   <!-- Header Navbar -->
   <nav class="navbar navbar-expand-lg sticky-top supiri-navbar">
     <div class="container py-2">
-      <a class="navbar-brand brand" href="index.html" aria-label="Supiri.LK home">
-        <span class="brand-main">SUPIRI</span><span class="brand-dot">.LK</span>
-        <small>GENTS COLLECTION</small>
-      </a>
+      <a class="navbar-brand brand-logo" href="index.html" aria-label="the supiri.lk — home"><img class="logo-img logo-for-light" src="assets/logo/logo-on-light.png" alt="the supiri.lk" width="805" height="328"><img class="logo-img logo-for-dark" src="assets/logo/logo-on-dark.png" alt="the supiri.lk" width="806" height="328"></a>
       <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navCollapse" aria-controls="navCollapse" aria-expanded="false" aria-label="Toggle navigation">
         <i class="bi bi-list fs-3"></i>
       </button>
@@ -56,146 +50,133 @@
 
   <!-- Main Content -->
   <main>
-    <!-- Hero Section -->
-    <section class="hero py-5">
-      <div class="container py-lg-4">
-        <div class="row align-items-center g-5 py-lg-4">
-          <div class="col-lg-6 py-lg-4">
-            <div class="hero-copy">
-              <div class="hero-kicker mb-3">THE NEW MEN'S EDIT</div>
-              <h1>Dressed for<br><span>Every Occasion</span></h1>
-              <p class="lead text-white-50 mt-4 mb-4" style="font-size: 1.1rem; line-height: 1.7;">
-                Premium menswear crafted for the modern Sri Lankan gentleman. From boardroom to weekend — we have your wardrobe covered.
-              </p>
-              <a href="shop.html" class="btn btn-gold px-5 py-3 me-3 mb-2">
-                Shop the collection <i class="bi bi-arrow-right ms-2"></i>
-              </a>
-              <a href="size-finder.html" class="btn btn-outline-light rounded-0 px-4 py-3 mb-2" style="font-size:0.82rem; letter-spacing:0.12em; text-transform:uppercase; font-weight:600;">
-                Smart Size Guide
-              </a>
+    <!-- Hero: words are plain HTML, the product showcase on the right is a small React component (js/home-hero.js). -->
+    <section class="lux-hero">
+      <div class="container">
+        <div class="row align-items-center g-5">
+          <div class="col-lg-6">
+            <p class="lux-kicker">The new men's edit</p>
+            <h1>Dressed for<br><em>every occasion</em></h1>
+            <p class="lux-lead">Premium menswear crafted for the modern Sri Lankan gentleman. From boardroom to weekend, we have your wardrobe covered.</p>
+            <div class="d-flex flex-wrap gap-3">
+              <a href="shop.html" class="btn lux-btn lux-btn--solid">Shop the collection <i class="bi bi-arrow-right ms-2"></i></a>
+              <a href="size-finder.html" class="btn lux-btn lux-btn--ghost">Find my size</a>
             </div>
           </div>
           <div class="col-lg-6">
-            <!-- Hero slideshow: uses the Bootstrap 5 carousel (already loaded on this page).
-                 "carousel-fade" makes each product fade into the next one; it changes every 4 seconds
-                 and pauses while the mouse is over it. Each slide links to that product's page. -->
-            <div class="hero-art shadow-lg">
-              <div id="heroSlideshow" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000" data-bs-pause="hover" aria-label="Featured pieces">
-                <div class="carousel-indicators">
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Oxford Casual Shirt"></button>
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="1" aria-label="Classic Polo"></button>
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="2" aria-label="Linen Shirt"></button>
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="3" aria-label="Smart Trouser"></button>
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="4" aria-label="Slim Chino"></button>
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="5" aria-label="Basic Tee"></button>
-                  <button type="button" data-bs-target="#heroSlideshow" data-bs-slide-to="6" aria-label="Handcrafted Leather Belt"></button>
-                </div>
-                <div class="carousel-inner">
-                  <!-- The first slide loads straight away; the others use loading="lazy" so the page opens faster. -->
-                  <a class="carousel-item active" href="product.html?id=1">
-                    <img src="assets/products/p1-white.jpg" alt="Oxford Casual Shirt in white">
-                    <span class="hero-slide-caption">Oxford Casual Shirt <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                  <a class="carousel-item" href="product.html?id=2">
-                    <img src="assets/products/user-images/polo-black.jpg" alt="Classic Polo in black" loading="lazy">
-                    <span class="hero-slide-caption">Classic Polo <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                  <a class="carousel-item" href="product.html?id=4">
-                    <img src="assets/products/user-images/liner-white.jpg" alt="Linen Shirt in white" loading="lazy">
-                    <span class="hero-slide-caption">Linen Shirt <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                  <a class="carousel-item" href="product.html?id=6">
-                    <img src="assets/products/user-images/smart-trouser-navy.jpg" alt="Smart Trouser in navy" loading="lazy">
-                    <span class="hero-slide-caption">Smart Trouser <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                  <a class="carousel-item" href="product.html?id=3">
-                    <img src="assets/products/p3-cream.jpg" alt="Slim Chino in cream" loading="lazy">
-                    <span class="hero-slide-caption">Slim Chino <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                  <a class="carousel-item" href="product.html?id=5">
-                    <img src="assets/products/user-images/basic-cream.jpg" alt="Basic Tee in cream" loading="lazy">
-                    <span class="hero-slide-caption">Basic Tee <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                  <a class="carousel-item" href="product.html?id=7">
-                    <img src="assets/products/p7-belt-brown.jpg" alt="Handcrafted Leather Belt in dark brown" loading="lazy">
-                    <span class="hero-slide-caption">Handcrafted Leather Belt <i class="bi bi-arrow-right"></i></span>
-                  </a>
-                </div>
-                <!-- Previous / next arrows for people who want to browse by hand. -->
-                <button class="carousel-control-prev" type="button" data-bs-target="#heroSlideshow" data-bs-slide="prev">
-                  <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                  <span class="visually-hidden">Previous</span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#heroSlideshow" data-bs-slide="next">
-                  <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                  <span class="visually-hidden">Next</span>
-                </button>
-              </div>
+            <div id="heroRoot">
+              <div class="lux-show"><a class="lux-stage" href="product.html?id=1"><img class="is-active" src="assets/products/cutout/p1-white.png" alt="Oxford Casual Shirt"></a></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Shop by Category Section -->
-    <section class="py-5 py-lg-6 bg-cream">
-      <div class="container py-4">
-        <div class="text-center mb-5">
-          <div class="section-label mb-2">COLLECTION</div>
-          <h2 class="section-title display-6 serif">The Full Collection</h2>
-        </div>
+    <section class="lux-feats" aria-label="Shopping tools">
+      <div class="container">
         <div class="row g-4">
+          <div class="col-6 col-lg-3"><div class="lux-feat"><i class="bi bi-rulers" aria-hidden="true"></i><div><strong>Smart Size Guide</strong><span>A size from your measurements</span></div></div></div>
+          <div class="col-6 col-lg-3"><div class="lux-feat"><i class="bi bi-layers" aria-hidden="true"></i><div><strong>Shop the Look</strong><span>Complete outfits together</span></div></div></div>
+          <div class="col-6 col-lg-3"><div class="lux-feat"><i class="bi bi-heart" aria-hidden="true"></i><div><strong>Wishlist</strong><span>Save pieces for later</span></div></div></div>
+          <div class="col-6 col-lg-3"><div class="lux-feat"><i class="bi bi-bell" aria-hidden="true"></i><div><strong>Restock Alerts</strong><span>Ask to hear when a size returns</span></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Our Brands: the list is written twice so the strip can loop with no gap. -->
+    <section class="brands" aria-labelledby="brandsTitle">
+      <div class="container text-center">
+        <h2 id="brandsTitle">Our brands</h2>
+      </div>
+      <div class="brand-marquee">
+        <div class="brand-track">
+          <ul class="brand-group">
+            <li class="brand-item brand-item--serif">Polo Ralph Lauren</li>
+            <li class="brand-item brand-item--wide">Tommy Hilfiger</li>
+            <li class="brand-item brand-item--thin">Calvin Klein</li>
+            <li class="brand-item brand-item--heavy">Levi's</li>
+            <li class="brand-item brand-item--wide">Lacoste</li>
+            <li class="brand-item brand-item--serif">ZARA</li>
+            <li class="brand-item brand-item--heavy">H&amp;M</li>
+            <li class="brand-item brand-item--heavy">UNIQLO</li>
+            <li class="brand-item brand-item--script">Emerald</li>
+            <li class="brand-item brand-item--script">Signature</li>
+            <li class="brand-item brand-item--heavy">Moose</li>
+            <li class="brand-item brand-item--wide">Carnage</li>
+          </ul>
+          <ul class="brand-group" aria-hidden="true">
+            <li class="brand-item brand-item--serif">Polo Ralph Lauren</li>
+            <li class="brand-item brand-item--wide">Tommy Hilfiger</li>
+            <li class="brand-item brand-item--thin">Calvin Klein</li>
+            <li class="brand-item brand-item--heavy">Levi's</li>
+            <li class="brand-item brand-item--wide">Lacoste</li>
+            <li class="brand-item brand-item--serif">ZARA</li>
+            <li class="brand-item brand-item--heavy">H&amp;M</li>
+            <li class="brand-item brand-item--heavy">UNIQLO</li>
+            <li class="brand-item brand-item--script">Emerald</li>
+            <li class="brand-item brand-item--script">Signature</li>
+            <li class="brand-item brand-item--heavy">Moose</li>
+            <li class="brand-item brand-item--wide">Carnage</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="lux-section lux-section--tint">
+      <div class="container">
+        <div class="lux-head text-center">
+          <div class="section-label mb-2">COLLECTION</div>
+          <h2>Shop by category</h2>
+        </div>
+        <div class="row g-3 g-lg-4">
           <div class="col-6 col-lg-3">
-            <a class="category-card" href="shop.html?cat=Shirts">
-              <span class="section-label">01</span>
-              <div>
-                <h3 class="mt-4 mb-2">Shirts</h3>
-                <span class="small text-secondary">Explore collection <i class="bi bi-arrow-up-right ms-1"></i></span>
-              </div>
+            <a class="lux-cat" href="shop.html?cat=Shirts">
+              <span class="lux-cat__media"><img src="assets/products/cutout/user-images/liner-white.png" alt="" loading="lazy"></span>
+              <span class="lux-cat__text"><small>01</small><strong>Shirts</strong><span>Explore <i class="bi bi-arrow-up-right"></i></span></span>
             </a>
           </div>
           <div class="col-6 col-lg-3">
-            <a class="category-card" href="shop.html?cat=T-Shirts">
-              <span class="section-label">02</span>
-              <div>
-                <h3 class="mt-4 mb-2">T-Shirts</h3>
-                <span class="small text-secondary">Explore collection <i class="bi bi-arrow-up-right ms-1"></i></span>
-              </div>
+            <a class="lux-cat" href="shop.html?cat=T-Shirts">
+              <span class="lux-cat__media"><img src="assets/products/cutout/user-images/polo-blue.png" alt="" loading="lazy"></span>
+              <span class="lux-cat__text"><small>02</small><strong>T-Shirts</strong><span>Explore <i class="bi bi-arrow-up-right"></i></span></span>
             </a>
           </div>
           <div class="col-6 col-lg-3">
-            <a class="category-card" href="shop.html?cat=Trousers">
-              <span class="section-label">03</span>
-              <div>
-                <h3 class="mt-4 mb-2">Trousers</h3>
-                <span class="small text-secondary">Explore collection <i class="bi bi-arrow-up-right ms-1"></i></span>
-              </div>
+            <a class="lux-cat" href="shop.html?cat=Trousers">
+              <span class="lux-cat__media"><img src="assets/products/cutout/user-images/smart-trouser-stone.png" alt="" loading="lazy"></span>
+              <span class="lux-cat__text"><small>03</small><strong>Trousers</strong><span>Explore <i class="bi bi-arrow-up-right"></i></span></span>
             </a>
           </div>
           <div class="col-6 col-lg-3">
-            <a class="category-card" href="shop.html">
-              <span class="section-label">04</span>
-              <div>
-                <h3 class="mt-4 mb-2">New In</h3>
-                <span class="small text-secondary">Explore collection <i class="bi bi-arrow-up-right ms-1"></i></span>
-              </div>
+            <a class="lux-cat" href="shop.html">
+              <span class="lux-cat__media"><img src="assets/products/cutout/p7-belt-tan.png" alt="" loading="lazy"></span>
+              <span class="lux-cat__text"><small>04</small><strong>All pieces</strong><span>View all <i class="bi bi-arrow-up-right"></i></span></span>
             </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Featured Pieces Section -->
-    <section class="py-5">
-      <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-end mb-4">
+    <section class="lux-section">
+      <div class="container">
+        <div class="lux-head d-flex justify-content-between align-items-end flex-wrap gap-3">
           <div>
             <div class="section-label mb-2">CURATED FOR YOU</div>
-            <h2 class="section-title display-6 serif mb-0">Featured Pieces</h2>
+            <h2 class="mb-0">Featured pieces</h2>
           </div>
-          <a href="shop.html" class="small text-uppercase fw-semibold tracking-wider">View all <i class="bi bi-arrow-right ms-1"></i></a>
+          <a href="shop.html" class="lux-link">View all <i class="bi bi-arrow-right ms-1"></i></a>
         </div>
         <div class="row g-4" id="productGrid"></div>
+      </div>
+    </section>
+
+    <section class="lux-fit">
+      <div class="container d-flex justify-content-between align-items-center flex-wrap gap-4">
+        <div>
+          <h2>Not sure about your size?</h2>
+          <p class="mb-0">Enter your measurements and get a size recommendation.</p>
+        </div>
+        <a href="size-finder.html" class="btn lux-btn lux-btn--ink">Open Smart Size Guide <i class="bi bi-arrow-right ms-2"></i></a>
       </div>
     </section>
   </main>
@@ -205,9 +186,9 @@
     <div class="container py-5">
       <div class="row g-5">
         <div class="col-md-5">
-          <div class="brand text-white">
-            <span class="brand-main">SUPIRI</span><span class="brand-dot">.LK</span>
-            <small class="text-white-50">GENTS COLLECTION</small>
+          <div class="brand-lockup brand-lockup--light">
+            <div class="brand-logo brand-logo--light"><img class="logo-img logo-for-dark" src="assets/logo/logo-on-dark.png" alt="the supiri.lk" width="806" height="328"></div>
+            <div class="brand-lockup__tag">GENTS COLLECTION</div>
           </div>
           <p class="small text-white-50 mt-3" style="max-width: 360px;">Modern menswear, thoughtfully curated for everyday confidence in Sri Lanka.</p>
         </div>
@@ -394,5 +375,8 @@
   <script src="js/catalog.js"></script>
   <script src="js/app.js"></script>
   <script src="js/customer-auth.js"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="js/home-hero.js"></script>
 </body>
 </html>
