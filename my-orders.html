@@ -91,14 +91,14 @@
       <div id="ordersContent" class="d-none">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
           <div class="d-flex align-items-center gap-2 flex-wrap" id="orderStatusFilters" role="group" aria-label="Filter orders by status">
-            <button type="button" class="size-pill-filter active" data-status="All" aria-pressed="true">All</button>
-            <button type="button" class="size-pill-filter" data-status="Pending" aria-pressed="false">Pending</button>
-            <button type="button" class="size-pill-filter" data-status="Paid" aria-pressed="false">Paid</button>
-            <button type="button" class="size-pill-filter" data-status="Shipped" aria-pressed="false">Shipped</button>
-            <button type="button" class="size-pill-filter" data-status="Delivered" aria-pressed="false">Delivered</button>
-            <button type="button" class="size-pill-filter" data-status="Cancelled" aria-pressed="false">Cancelled</button>
+            <button type="button" class="size-pill-filter active" data-status="All" aria-pressed="true" aria-controls="ordersList">All</button>
+            <button type="button" class="size-pill-filter" data-status="Pending" aria-pressed="false" aria-controls="ordersList">Pending</button>
+            <button type="button" class="size-pill-filter" data-status="Paid" aria-pressed="false" aria-controls="ordersList">Paid</button>
+            <button type="button" class="size-pill-filter" data-status="Shipped" aria-pressed="false" aria-controls="ordersList">Shipped</button>
+            <button type="button" class="size-pill-filter" data-status="Delivered" aria-pressed="false" aria-controls="ordersList">Delivered</button>
+            <button type="button" class="size-pill-filter" data-status="Cancelled" aria-pressed="false" aria-controls="ordersList">Cancelled</button>
           </div>
-          <span class="small text-secondary" id="ordersCountLabel"></span>
+          <span class="small text-secondary" id="ordersCountLabel" role="status" aria-live="polite" tabindex="-1"></span>
         </div>
 
         <div id="ordersList"></div>
