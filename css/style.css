@@ -1779,7 +1779,7 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
   flex-wrap: wrap;
   opacity: 0;
   transform: translateY(60%);
-  transition: opacity 1.2s ease, transform 1.2s ease;
+  transition: opacity 0.6s ease, transform 0.6s ease;
   pointer-events: none;
 }
 .promo-slide.is-active { opacity: 1; transform: none; pointer-events: auto; }
