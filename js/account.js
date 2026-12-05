@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const ACCOUNT_API = (window.SUPIRI_API_BASE || 'https://vatican-ashley-never-brass.trycloudflare.com').replace(/\/+$/, '');
+  const ACCOUNT_API = (window.SUPIRI_API_BASE || 'https://processes-shall-demanding-leo.trycloudflare.com').replace(/\/+$/, '');
   const FALLBACK_DISTRICTS = [
     'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha', 'Hambantota',
     'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar', 'Matale',

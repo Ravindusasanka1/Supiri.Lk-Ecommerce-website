@@ -8,7 +8,7 @@
 
   var CACHE_KEY = 'supiriCatalogCache_v1';
   var CACHE_TTL_MS = 60 * 1000;
-  var API_BASE = (window.SUPIRI_API_BASE || 'https://vatican-ashley-never-brass.trycloudflare.com').replace(/\/+$/, '');
+  var API_BASE = (window.SUPIRI_API_BASE || 'https://processes-shall-demanding-leo.trycloudflare.com').replace(/\/+$/, '');
 
   var state = {
     items: [],
