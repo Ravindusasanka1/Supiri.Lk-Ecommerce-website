@@ -73,6 +73,7 @@ function toLegacyOrder(o) {
     date: formatDate(o.createdAt),
     amount: o.totalAmount,
     status: o.status,
+    paymentMethod: o.paymentMethod || 'Cash on Delivery',
   };
 }
 
