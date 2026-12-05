@@ -42,3 +42,28 @@ test('toProductDTO rewrites stored legacy .jpg color images to .webp', () => {
   assert.strictEqual(dto.colors[0].image, 'assets/products/user-images/oxford-white.webp');
   assert.strictEqual(dto.colors[1].image, 'https://example.com/custom.png');
 });
+
+test('toProductDTO rewrites the main product image to .webp when available', () => {
+  const dto = toProductDTO({
+    legacyId: 2,
+    sku: 'TS-POL-02',
+    name: 'Classic Polo',
+    category: 'T-Shirts',
+    image: 'assets/products/p2-black.jpg',
+    colors: [{ name: 'Black', hex: '#111111', image: '' }],
+  });
+  assert.strictEqual(dto.image, 'assets/products/p2-black.webp');
+});
+
+test('toProductDTO preserves a remote main product image unchanged', () => {
+  const remote = 'https://firebasestorage.googleapis.com/v0/b/demo/o/polo.jpg?alt=media';
+  const dto = toProductDTO({
+    legacyId: 2,
+    sku: 'TS-POL-02',
+    name: 'Classic Polo',
+    category: 'T-Shirts',
+    image: remote,
+    colors: [{ name: 'Black', hex: '#111111', image: '' }],
+  });
+  assert.strictEqual(dto.image, remote);
+});
