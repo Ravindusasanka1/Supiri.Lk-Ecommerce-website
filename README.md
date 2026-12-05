@@ -50,3 +50,10 @@ Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }]
 - **Seed & migration**:
   - Run `npm run migrate:catalog` in `server/` to idempotently upsert the 7 canonical storefront products by `legacyId` on an existing database without touching orders, customers, or settings.
   - Run `npm run test:schema` in `server/` to verify Mongoose schema alignment, normalization, route access rules, and checkout price consistency.
+
+### 🔔 Restock alerts
+- A guest on a product page can subscribe to a sold-out size. The storefront posts to `POST /api/restocks/subscribe`.
+- The endpoint is public, limited to 10 requests a minute per IP, and can only create a subscription.
+- Body: `{ productId, size, color?, contact, channel? }`. The size must be one the product lists (sold-out sizes included).
+- Repeating the same product, size, colour, channel and contact returns `200 { duplicate: true }` instead of creating a second active alert. Contact matching is case-insensitive.
+- `GET`, `PATCH` and `DELETE` on `/api/restocks` stay admin-only because they expose every subscriber's contact details.
