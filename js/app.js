@@ -1332,7 +1332,7 @@ function ensureCheckoutModalHTML() {
                 <h6 id="checkoutStep2Heading" class="text-uppercase tracking-wider small fw-bold mb-3 border-bottom pb-2">2. Payment Method</h6>
                 <fieldset class="mb-3">
                   <legend class="visually-hidden">Payment Method</legend>
-                  <div class="btn-group w-100" role="group" aria-label="Choose payment method">
+                  <div class="btn-group w-100 pay-method-group" role="group" aria-label="Choose payment method">
                     <input type="radio" class="btn-check" name="paymentMethod" id="payMethodCod" value="cod" autocomplete="off" checked>
                     <label class="btn btn-outline-dark rounded-0 py-2 small fw-semibold" for="payMethodCod">
                       <i class="bi bi-cash-stack me-1"></i>Cash on Delivery
