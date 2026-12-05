@@ -17,6 +17,7 @@ const { STRIPE_SESSION_ID, toStripeAmount } = require('../utils/checkout');
 const {
   stripe, webhookSecret, frontendUrl, INTENT_FLOW,
   readCheckoutRequest, createPendingOrder, syncOrderWithSession, syncOrderWithPaymentIntent,
+  reserveStock, releaseStock, StockShortageError,
 } = require('../services/stripe');
 const { toPublicError, logServerError } = require('../utils/errors');
 
@@ -74,15 +75,21 @@ function cancelAfterStripeError(order, note) {
 
 // POST /api/checkout/cod -> { orderRef, totalAmount } for Cash on Delivery (EER-78).
 // No Stripe required; order stays Pending until manually marked Paid by admin.
+// Stock is taken as soon as the order is placed, so the same item cannot be sold twice.
 router.post('/cod', limiter(10, 10), async (req, res) => {
   const request = await readRequestOrRespond(req, res, 'POST /api/checkout/cod lookup');
   if (!request) return undefined;
   const { priced, customer } = request;
 
+  let reserved = null;
   try {
-    const order = await createPendingOrder(priced, customer, 'Cash on Delivery');
+    reserved = await reserveStock(priced.items);
+    const order = await createPendingOrder(priced, customer, 'Cash on Delivery', { stockReserved: true });
     return res.status(201).json({ orderRef: order.orderRef, totalAmount: order.totalAmount });
   } catch (err) {
+    if (err instanceof StockShortageError) return res.status(400).json({ error: err.message });
+    // The order was not saved, so give back the stock we took for it.
+    if (reserved) await releaseStock(reserved).catch((relErr) => logServerError('POST /api/checkout/cod stock release', relErr));
     logServerError('POST /api/checkout/cod', err);
     const { status, message } = toPublicError(err);
     return res.status(status).json({ error: message });

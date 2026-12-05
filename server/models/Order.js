@@ -55,6 +55,8 @@ const orderSchema = new mongoose.Schema(
       enum: ['Cash on Delivery', 'Card', 'Bank Transfer'],
       default: 'Cash on Delivery',
     },
+    // True when the order took its stock at creation (Cash on Delivery), so cancelling it gives the stock back.
+    stockReserved: { type: Boolean, default: false },
     paidAt: { type: Date },
     shippedAt: { type: Date },
     deliveredAt: { type: Date },

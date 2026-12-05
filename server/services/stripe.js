@@ -77,9 +77,10 @@ async function readCheckoutRequest(body) {
  * @param {Object} priced    Output of priceCart (items, subtotal, deliveryFee, totalAmount).
  * @param {Object} customer  Output of validateCustomer.
  * @param {string} [paymentMethod] Payment method ('Card', 'Cash on Delivery', 'Bank Transfer'). Defaults to 'Card'.
+ * @param {Object} [extra] Extra order fields, e.g. { stockReserved: true } for Cash on Delivery.
  * @returns {Promise<Object>} The new Order document.
  */
-async function createPendingOrder(priced, customer, paymentMethod = 'Card') {
+async function createPendingOrder(priced, customer, paymentMethod = 'Card', extra = {}) {
   // Find the customer by email, or create them the first time they order.
   const dbCustomer = await Customer.findOneAndUpdate(
     { email: customer.email },
@@ -101,6 +102,7 @@ async function createPendingOrder(priced, customer, paymentMethod = 'Card') {
       postalCode: customer.postalCode,
     },
     ...priced,
+    ...extra,
     status: 'Pending',
     paymentMethod,
     statusHistory: [{ status: 'Pending' }],
@@ -243,6 +245,54 @@ async function afterPaid(order) {
   );
 }
 
+/** Thrown when a product no longer has enough stock. Routes answer it with 400, not 500. */
+class StockShortageError extends Error {}
+
+/**
+ * Takes the stock for a Cash on Delivery order right away, so two customers cannot both
+ * buy the last item. Each product is reduced only if enough stock is still left, in one
+ * atomic update. If any product fails, the stock already taken is put back.
+ *
+ * @param {Array} items  priced.items from priceCart: { productId, name, qty, ... }.
+ * @returns {Promise<Array<{productId: number, qty: number}>>} What was reserved (needed to undo it).
+ * @throws {StockShortageError} If a product has too little stock now.
+ */
+async function reserveStock(items) {
+  // Add up quantities per product, because one product can appear in several sizes or colours.
+  const wanted = new Map();
+  for (const i of items) {
+    const entry = wanted.get(i.productId) || { qty: 0, name: i.name };
+    entry.qty += i.qty;
+    wanted.set(i.productId, entry);
+  }
+  const taken = [];
+  try {
+    for (const [productId, { qty, name }] of wanted) {
+      const res = await Product.updateOne({ legacyId: productId, stock: { $gte: qty } }, { $inc: { stock: -qty } });
+      if (res.modifiedCount === 0) {
+        // splice() empties `taken`, so the catch below cannot put the same stock back twice.
+        await releaseStock(taken.splice(0));
+        throw new StockShortageError(`${name}: not enough stock left. Please update your cart.`);
+      }
+      taken.push({ productId, qty });
+    }
+    return taken;
+  } catch (err) {
+    await releaseStock(taken.splice(0)).catch((relErr) => console.error('Stock release failed after an error', relErr));
+    throw err;
+  }
+}
+
+/**
+ * Puts reserved stock back (used when a reservation is undone).
+ * @param {Array<{productId: number, qty: number}>} reserved  Output of reserveStock.
+ */
+async function releaseStock(reserved) {
+  for (const { productId, qty } of reserved) {
+    await Product.updateOne({ legacyId: productId }, { $inc: { stock: qty } });
+  }
+}
+
 module.exports = {
   stripe,
   webhookSecret,
@@ -252,4 +302,7 @@ module.exports = {
   createPendingOrder,
   syncOrderWithSession,
   syncOrderWithPaymentIntent,
+  reserveStock,
+  releaseStock,
+  StockShortageError,
 };

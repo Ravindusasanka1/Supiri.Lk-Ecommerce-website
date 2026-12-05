@@ -22,12 +22,10 @@ function isTransitionAllowed(currentStatus, nextStatus) {
   return true;
 }
 
-// Release stock back to inventory when a paid order is cancelled (EER-84).
-// Reverses the stock deduction that happened when the order was paid.
+// Puts back the stock an order is holding when it is cancelled (EER-84).
+// Called after the status changes, so the caller decides whether stock is held.
 async function releaseStockOnCancel(order) {
-  if (order.status !== 'Paid' || !Array.isArray(order.items)) {
-    return; // No stock to release if order wasn't paid
-  }
+  if (!Array.isArray(order.items)) return;
   for (const item of order.items) {
     await Product.updateOne({ legacyId: item.productId }, { $inc: { stock: item.qty } });
   }
@@ -94,8 +92,13 @@ router.patch(
       // Without this the timeline would stop at the last Stripe/checkout entry.
       order.statusHistory.push({ status: nextStatus });
 
-      // Release stock if cancelling a paid order (EER-84).
-      if (nextStatus === 'Cancelled' && prevStatus === 'Paid') {
+      // Stock is held by a Paid order (taken on payment) and by a Cash on Delivery order (taken when
+      // placed). A Pending order that Stripe would pay has not taken stock, so nothing is given back.
+      // Paid Cash on Delivery orders from before stock was reserved never took stock, so they are skipped.
+      const stockHeld = prevStatus === 'Paid'
+        ? (order.stockReserved || order.paymentMethod !== 'Cash on Delivery')
+        : (prevStatus === 'Pending' && order.stockReserved);
+      if (nextStatus === 'Cancelled' && stockHeld) {
         try {
           await releaseStockOnCancel(order);
         } catch (stockErr) {
