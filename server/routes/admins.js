@@ -3,15 +3,12 @@ const express = require('express');
 const router = express.Router();
 const firebase = require('../firebase');
 const setAdmin = require('../scripts/set-admin');
-
-// Bootstrap endpoint moved to server.js as a public route (outside this protected router).
+const { listAdmins, removeAdmin } = require('../services/admins');
 
 // Get all admins (EER-86: protected route).
 router.get('/', async (req, res) => {
   try {
-    const listUsers = await firebase.auth.listUsers();
-    const admins = listUsers.users
-      .filter(u => u.customClaims?.admin === true)
+    const admins = (await listAdmins(firebase.auth))
       .map(u => ({ email: u.email, uid: u.uid, emailVerified: u.emailVerified }));
     res.json({ admins });
   } catch (err) {
@@ -35,7 +32,7 @@ router.post('/', async (req, res) => {
 router.delete('/:email', async (req, res) => {
   const email = decodeURIComponent(req.params.email);
   try {
-    await setAdmin(firebase.auth, email, { remove: true });
+    await removeAdmin(firebase.auth, email);
     res.json({ ok: true, message: `Admin access removed from ${email}` });
   } catch (err) {
     res.status(400).json({ error: err.message });
