@@ -95,39 +95,16 @@ async function sendRestockAlertEmail(alert, product) {
 }
 
 /**
- * Send a restock notification email for a single alert and mark it Notified.
+ * Send a restock notification email for a single alert and mark it Notified
+ * only after delivery succeeds and persists.
  * @param {object} alert
  * @param {object|null} product
- * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', reason?: string, error?: string }>}
  */
 async function notifyRestockAlert(alert, product) {
-  if (!alert) {
-    return { ok: false, status: 'Skipped', error: 'Restock alert is required' };
-  }
-  if (alert.channel !== 'Email') {
-    return { ok: false, status: 'Skipped', error: 'Channel is not Email' };
-  }
-
-  const to = String(alert.contact || '').trim();
-  if (!to.includes('@')) {
-    return { ok: false, status: 'Skipped', error: 'Alert has no email contact' };
-  }
-
-  if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
-    return { ok: false, status: 'Skipped', error: 'SMTP is not configured' };
-  }
-
-  const mail = restockEmail(alert, product);
-
-  try {
-    await sendMail({
-      to,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-    });
-  } catch (err) {
-    return { ok: false, status: 'Failed', error: err.message };
+  const sendResult = await sendRestockAlertEmail(alert, product);
+  if (!sendResult.ok) {
+    return sendResult;
   }
 
   if (alert.status !== 'Notified') {
@@ -137,6 +114,11 @@ async function notifyRestockAlert(alert, product) {
       await alert.save();
     } catch (saveErr) {
       console.error('Failed to mark restock alert as Notified:', saveErr.message);
+      return {
+        ok: false,
+        status: 'Failed',
+        error: 'The alert was sent but could not be marked Notified',
+      };
     }
   }
 
