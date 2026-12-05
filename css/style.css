@@ -1658,3 +1658,19 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
   color: #ffffff !important;
 }
 
+[data-theme="dark"] .page-my-orders #ordersList thead.table-light,
+[data-theme="dark"] .page-my-orders #orderDetailBody thead.table-light {
+  --bs-table-bg: var(--soft);
+  --bs-table-color: var(--ink);
+  --bs-table-border-color: var(--line);
+}
+[data-theme="dark"] .page-my-orders #orderDetailBody thead.table-light th {
+  background-color: var(--soft) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+[data-theme="dark"] .page-my-orders #orderDetailBody .bg-light-subtle {
+  background-color: var(--soft) !important;
+  color: var(--ink);
+}
+
