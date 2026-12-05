@@ -5,7 +5,7 @@ const { toLegacyRestock } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
-const { sendRestockAlertEmail, notifyRestockAlert } = require('../utils/notify');
+const { sendRestockAlertEmail } = require('../utils/notify');
 
 const router = express.Router();
 const restockIdOptions = { params: { status: 404, message: 'Restock alert not found' } };
@@ -153,24 +153,24 @@ router.patch(
         return res.status(404).json({ error: 'Restock alert not found' });
       }
 
-      const previousStatus = alert.status;
-      alert.status = nextStatus;
       if (nextStatus === 'Notified') {
-        alert.notifiedAt = new Date();
-      } else if (nextStatus === 'Cancelled') {
-        alert.cancelledAt = new Date();
+        return res.status(422).json({ error: 'Use POST /api/restocks/:id/notify to notify a restock alert.' });
+      }
+      if (alert.status === 'Notified') {
+        return res.status(409).json({ error: 'A notified restock alert cannot be changed.' });
+      }
+
+      if (nextStatus === 'Cancelled') {
+        alert.status = 'Cancelled';
+        if (!alert.cancelledAt) {
+          alert.cancelledAt = new Date();
+        }
+      } else if (nextStatus === 'Active') {
+        alert.status = 'Active';
+        alert.cancelledAt = undefined;
       }
 
       await alert.save();
-
-      if (nextStatus === 'Notified' && previousStatus !== 'Notified') {
-        try {
-          const product = alert.product ? await Product.findById(alert.product) : null;
-          await notifyRestockAlert(alert, product);
-        } catch (mailErr) {
-          logServerError('PATCH /api/restocks/:id/status email', mailErr);
-        }
-      }
       return res.status(200).json(toLegacyRestock(alert));
     } catch (err) {
       if (err.name === 'CastError') {
@@ -217,4 +217,3 @@ router.delete(
 );
 
 module.exports = router;
-
