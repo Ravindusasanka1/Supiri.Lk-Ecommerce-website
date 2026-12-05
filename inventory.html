@@ -97,6 +97,20 @@ async function handleRestockAction(action,id,btn){
     }
     return;
   }
+  if(action==='cancel'){
+    if(!confirm(`Cancel restock alert for ${alertItem.contact}?`))return;
+    btn.disabled=true;
+    try{
+      await apiFetch('/restocks/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:'Cancelled'})});
+      await load();
+      showRestockToast('Restock alert cancelled.','success');
+    }catch(e){
+      console.error(e);
+      showRestockToast(safeErrorMessage(e),'danger');
+      btn.disabled=false;
+    }
+    return;
+  }
 }
 async function clearRestockAlerts(){if(!confirm('Clear all restock alert subscriptions?'))return;try{await apiFetch('/restocks',{method:'DELETE'});await load();}catch(e){showError(e)}}
 </script>
