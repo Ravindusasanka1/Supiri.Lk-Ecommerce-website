@@ -175,7 +175,12 @@ test('coerces numeric strings and computes line totals', () => {
   ]);
 });
 
-test('serializes the legacy admin order shape with paymentMethod', () => {
+const LIST_ITEMS = [
+  { productId: 1, name: 'Linen Shirt', size: 'M', color: 'Sand', qty: 2, price: 4000, lineTotal: 8000 },
+  { productId: 2, name: 'Cotton Scarf', size: '', color: 'Standard', qty: 1, price: 1500, lineTotal: 1500 },
+];
+
+test('serializes the legacy admin order shape with paymentMethod and items', () => {
   assert.deepStrictEqual(toLegacyOrder(fullOrder()), {
     id: 'order-id',
     orderRef: 'SUP-A44912D5',
@@ -184,7 +189,42 @@ test('serializes the legacy admin order shape with paymentMethod', () => {
     amount: 9850,
     status: 'Paid',
     paymentMethod: 'Card',
+    items: LIST_ITEMS,
   });
+});
+
+test('the order list items match the customer detail items exactly', () => {
+  const order = fullOrder();
+  assert.deepStrictEqual(toLegacyOrder(order).items, toCustomerOrderDetail(order).items);
+  assert.deepStrictEqual(toLegacyOrder(order).items, LIST_ITEMS);
+});
+
+test('the order list defaults items to [] when the order has no items', () => {
+  const list = toLegacyOrder({ _id: 'o1', orderRef: 'SUP-1', createdAt: new Date('2026-10-02T00:00:00.000Z'), totalAmount: 100 });
+  assert.deepStrictEqual(list.items, []);
+  assert.deepStrictEqual(toLegacyOrder({ _id: 'o1', items: null, createdAt: new Date('2026-10-02T00:00:00.000Z') }).items, []);
+});
+
+test('the order list keeps every other field name', () => {
+  assert.deepStrictEqual(Object.keys(toLegacyOrder(fullOrder())).sort(), [
+    'amount',
+    'customer',
+    'date',
+    'id',
+    'items',
+    'orderRef',
+    'paymentMethod',
+    'status',
+  ]);
+});
+
+test('the order list leaves out internal fields, as the detail does', () => {
+  const list = toLegacyOrder(fullOrder());
+  // "customer" is the customer's name in the list (an existing field), not the internal id.
+  for (const key of WITHHELD_FIELDS.filter((k) => k !== 'customer')) {
+    assert.strictEqual(key in list, false, `${key} must not be in the order list`);
+  }
+  assert.strictEqual(JSON.stringify(list).includes('kamal@example.com'), false);
 });
 
 test('toLegacyOrder falls back to Cash on Delivery when paymentMethod is missing or empty', () => {
@@ -196,6 +236,7 @@ test('toLegacyOrder falls back to Cash on Delivery when paymentMethod is missing
     amount: 9850,
     status: 'Paid',
     paymentMethod: 'Cash on Delivery',
+    items: LIST_ITEMS,
   });
   assert.strictEqual(
     toLegacyOrder(fullOrder({ paymentMethod: '' })).paymentMethod,

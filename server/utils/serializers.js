@@ -65,28 +65,10 @@ function toLegacyRestock(a) {
   };
 }
 
-function toLegacyOrder(o) {
-  return {
-    id: String(o._id),
-    orderRef: o.orderRef,
-    customer: o.customerName,
-    date: formatDate(o.createdAt),
-    amount: o.totalAmount,
-    status: o.status,
-    paymentMethod: o.paymentMethod || 'Cash on Delivery',
-  };
-}
-
-function toIsoString(value) {
-  if (!value) return '';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
-}
-
-function toCustomerOrderDetail(o) {
-  const createdIso = toIsoString(o.createdAt);
+// Order lines in the shape shared by the customer detail and the admin/customer order lists.
+function toOrderItems(o) {
   const rawItems = Array.isArray(o.items) ? o.items : [];
-  const items = rawItems.map((item) => {
+  return rawItems.map((item) => {
     const qty = Number(item.qty) || 0;
     const price = Number(item.price) || 0;
     return {
@@ -99,6 +81,30 @@ function toCustomerOrderDetail(o) {
       lineTotal: qty * price,
     };
   });
+}
+
+function toLegacyOrder(o) {
+  return {
+    id: String(o._id),
+    orderRef: o.orderRef,
+    customer: o.customerName,
+    date: formatDate(o.createdAt),
+    amount: o.totalAmount,
+    status: o.status,
+    paymentMethod: o.paymentMethod || 'Cash on Delivery',
+    items: toOrderItems(o),
+  };
+}
+
+function toIsoString(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+}
+
+function toCustomerOrderDetail(o) {
+  const createdIso = toIsoString(o.createdAt);
+  const items = toOrderItems(o);
 
   const addr = o.shippingAddress || {};
   const shippingAddress = {
