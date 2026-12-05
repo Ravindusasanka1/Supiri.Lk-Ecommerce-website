@@ -12,7 +12,7 @@ function safeErrorMessage(err, fallback) {
 
 // Admin pages read and write the Express API in server/. There is no localStorage data store any more.
 (function () {
-  const API_BASE = (window.SUPIRI_API_BASE || "http://localhost:5000").replace(/\/+$/, "");
+  const API_BASE = (window.SUPIRI_API_BASE || "https://changelog-mpg-coming-engineering.trycloudflare.com").replace(/\/+$/, "");
 
   async function authHeaders() {
     if (typeof firebase === 'undefined' || !firebase.auth) return {};
