@@ -90,13 +90,14 @@ function renderCustomerOrders(orders, container, options = {}) {
   const tableHtml = `
     <div class="table-responsive border bg-white d-none d-md-block">
       <table class="table align-middle mb-0">
+        <caption class="visually-hidden">Your orders</caption>
         <thead class="table-light">
           <tr class="small text-uppercase tracking-wider">
-            <th class="py-3 ps-4">Order</th>
-            <th class="py-3">Date</th>
-            <th class="py-3">Total</th>
-            <th class="py-3 text-end">Status</th>
-            <th class="py-3 pe-4 text-end"><span class="visually-hidden">Actions</span></th>
+            <th scope="col" class="py-3 ps-4">Order</th>
+            <th scope="col" class="py-3">Date</th>
+            <th scope="col" class="py-3">Total</th>
+            <th scope="col" class="py-3 text-end">Status</th>
+            <th scope="col" class="py-3 pe-4 text-end"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -147,6 +148,18 @@ function renderCustomerOrders(orders, container, options = {}) {
   `;
 
   container.innerHTML = tableHtml + cardsHtml;
+  const wrapper = container.querySelector('.table-responsive');
+  if (wrapper) {
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      wrapper.setAttribute('tabindex', '0');
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', 'Orders table');
+    } else {
+      wrapper.removeAttribute('tabindex');
+      wrapper.removeAttribute('role');
+      wrapper.removeAttribute('aria-label');
+    }
+  }
 }
 
 window.fetchCustomerOrders = fetchCustomerOrders;
