@@ -68,6 +68,28 @@ function clearCart() {
   }
 }
 
+const LAST_ORDER_KEY = 'supiriLastOrder';
+
+/**
+ * Saves the confirmed order so checkout-success.html can show it after the
+ * redirect. sessionStorage is per-tab and disappears when the tab closes.
+ */
+function saveLastOrder(order) {
+  try {
+    sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+  } catch (e) { /* storage blocked: the page falls back to the URL reference */ }
+}
+
+/** Reads the confirmed order for this tab, or null when there is none. */
+function readLastOrder() {
+  try {
+    const raw = sessionStorage.getItem(LAST_ORDER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function updateCartBadge() {
   const cart = getCart();
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
