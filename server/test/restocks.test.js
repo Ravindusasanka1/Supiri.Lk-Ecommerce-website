@@ -253,3 +253,15 @@ test('2. Send failure returns 502, leaves alert Active with no notifiedAt, and 0
   assert.strictEqual(alertsStore[0].notifiedAt, undefined);
   assert.strictEqual(sendCalls.length, 0);
 });
+
+test('3. SMTP unset returns 503 with explicit error, leaves alert Active, and 0 sends', async () => {
+  delete process.env.SMTP_HOST;
+  const id = '660000000000000000000001';
+  const res = await api(`/api/restocks/${id}/notify`, { method: 'POST' });
+
+  assert.strictEqual(res.status, 503);
+  assert.match(res.data.error, /not configured/i);
+  assert.strictEqual(alertsStore[0].status, 'Active');
+  assert.strictEqual(alertsStore[0].notifiedAt, undefined);
+  assert.strictEqual(sendCalls.length, 0);
+});
