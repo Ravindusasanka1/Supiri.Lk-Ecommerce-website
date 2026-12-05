@@ -103,20 +103,22 @@
     const subtotal = Number(detail.subtotal) || 0;
     const deliveryFee = Number(detail.deliveryFee) || 0;
     const totalAmount = Number(detail.totalAmount) || 0;
-    const hideSubtotal = subtotal === 0 && deliveryFee === 0 && totalAmount === 0;
+    const showSubtotal = subtotal > 0;
+    const showDelivery = deliveryFee > 0 || showSubtotal;
 
     const totalsHtml = `
       <div class="border-top pt-3 mt-3 small">
-        ${hideSubtotal ? '' : `
+        ${showSubtotal ? `
           <div class="d-flex justify-content-between mb-1">
             <span class="text-secondary">Subtotal</span>
             <span>${safeText(formatMoney(subtotal))}</span>
-          </div>`}
-        <div class="d-flex justify-content-between mb-2">
-          <span class="text-secondary">Delivery</span>
-          <span>${deliveryFee > 0 ? safeText(formatMoney(deliveryFee)) : 'Free'}</span>
-        </div>
-        <div class="d-flex justify-content-between fw-bold fs-6 border-top pt-2">
+          </div>` : ''}
+        ${showDelivery ? `
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-secondary">Delivery</span>
+            <span>${deliveryFee > 0 ? safeText(formatMoney(deliveryFee)) : 'Free'}</span>
+          </div>` : ''}
+        <div class="d-flex justify-content-between fw-bold fs-6${showSubtotal || showDelivery ? ' border-top pt-2' : ''}">
           <span>Total</span>
           <span>${safeText(formatMoney(totalAmount))}</span>
         </div>
