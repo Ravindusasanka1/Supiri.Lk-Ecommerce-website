@@ -415,3 +415,19 @@ test('14. Automatic notify without SMTP on 0 -> 5 sends nothing and keeps alerts
   assert.strictEqual(alertsStore[0].status, 'Active');
   assert.strictEqual(alertsStore[0].notifiedAt, undefined);
 });
+
+test('15. Concurrent notify for the same alert rejects second request with 409', async () => {
+  sendMode = 'slow';
+  const id = '660000000000000000000001';
+
+  const firstPromise = api(`/api/restocks/${id}/notify`, { method: 'POST' });
+  await new Promise((r) => setTimeout(r, 30));
+  const secondRes = await api(`/api/restocks/${id}/notify`, { method: 'POST' });
+  assert.strictEqual(secondRes.status, 409);
+
+  if (slowRelease) slowRelease();
+  const firstRes = await firstPromise;
+  assert.strictEqual(firstRes.status, 200);
+  assert.strictEqual(firstRes.data.status, 'Notified');
+  assert.strictEqual(sendCalls.length, 1);
+});
