@@ -99,6 +99,7 @@ customer routes need a customer ID token.
 | TC-101 | Restock Notify | Already Notified duplicate guard | 1. Inspect a `Notified` row on `inventory.html`<br>2. Call `POST /api/restocks/:id/notify` directly | `Notify` button is disabled ("Only active alerts can be notified"); direct API call returns `409` and sends nothing |
 | TC-102 | Restock Notify | Admin Cancel alert | 1. Click `Cancel` on an `Active` row and confirm | `PATCH /api/restocks/:id/status` sends `{ "status": "Cancelled" }`; badge becomes `Cancelled` with `Cancelled` timestamp; `Cancel` button disappears; 0 emails sent |
 | TC-103 | Restock Notify | Admin Delete alert & Clear All | 1. Click `Delete` on a row and confirm<br>2. Click `Clear All` when alerts exist vs when empty | `Delete` removes only that row; `Clear All` warns with alert count, deletes all rows, and disables when table is empty |
+| TC-104 | Restock Notify | Status filter & pagination reset | 1. Switch `#restockStatusFilter` between `All statuses`, `Active`, `Notified`, `Cancelled` | Rows filter client-side, `restockPage` resets to 1, and top "Restock Alerts" stat continues to count all `Active` alerts |
 
 ## C. Automated suites
 
