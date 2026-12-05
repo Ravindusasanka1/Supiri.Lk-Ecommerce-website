@@ -1869,7 +1869,6 @@ function setupRestockModalEvents() {
             color,
             contact,
             channel: 'Email',
-            productName,
           }),
         });
         const data = await res.json().catch(() => ({}));

@@ -54,7 +54,7 @@ router.post('/', subscribeLimiter, validate({ body: schemas.createRestock }), as
     await RestockAlert.create({
       product: product._id,
       productId: product.legacyId,
-      productName: body.productName || product.name,
+      productName: product.name,
       size: body.size,
       color,
       channel,
