@@ -93,6 +93,7 @@ customer routes need a customer ID token.
 | TC-95 | EER-81 | Order detail keyboard & 320px accessibility | 1. Open modal with Tab/Enter, close with Escape<br>2. Inspect modal at 320px viewport width | Focus returns to the triggering `View details` button on close; `#orderDetailBody` toggles `aria-busy` inside `aria-live="polite"`; items stack as cards with zero horizontal overflow at 320px |
 | TC-96 | EER-81 | Admin status change appears in the customer timeline | 1. As an admin, change a COD order from `Paid` to `Shipped`<br>2. As that customer, open the order's `View details` | `statusHistory` gains a `Shipped` step with its time, the timeline marks it `Current`, and the header badge also reads `Shipped` |
 | TC-97 | Restock Notify | Admin manual Notify success | 1. With valid SMTP settings, open `inventory.html` as admin<br>2. Click `Notify` on an `Active` `Email` alert and confirm | `POST /api/restocks/:id/notify` returns `200`; row shows `Notified` badge + `Sent` timestamp, success toast appears, and email is delivered |
+| TC-98 | Restock Notify | Send failure stays Active | 1. Force SMTP failure (e.g. unreachable SMTP host)<br>2. Click `Notify` and confirm | API returns `502`; danger toast shows "still Active" message; alert remains `Active` with no `notifiedAt` |
 
 ## C. Automated suites
 
