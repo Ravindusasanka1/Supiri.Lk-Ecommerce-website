@@ -17,7 +17,7 @@ customer routes need a customer ID token.
 | TC-07 | EER-87 | Customer sees only their own orders | 1. `GET /api/customers/me/orders` with customer token A<br>2. Repeat with token B | Only that customer's orders; no cross-customer leakage |
 | TC-08 | EER-92 | Customer routes require a token | 1. `GET /api/customers/me/orders` with no token | `401` |
 | TC-09 | EER-98 | Server errors never leak internals | 1. Force a database error on `GET /api/products`<br>2. Inspect the 500 body | Generic message only - no stack trace, Mongo text or OpenSSL text |
-| TC-10 | EER-61 | Restock lifecycle | 1. `POST /api/restocks`<br>2. `PATCH /api/restocks/:id/status`<br>3. `DELETE /api/restocks/:id` | Created, status updated, then removed |
+| TC-10 | EER-61 | Restock lifecycle | 1. `POST /api/restocks`<br>2. `PATCH /api/restocks/:id/status` with `{ "status": "Cancelled" }`<br>3. `DELETE /api/restocks/:id` | Created, status updated to `Cancelled` (with `cancelledAt`), then removed (`PATCH` with `Notified` returns `422`) |
 | TC-11 | EER-61 | Restock validation | 1. `POST /api/restocks` with a missing product<br>2. `GET /api/restocks?status=Bogus` | `400` on both - no unhandled crash |
 | TC-12 | EER-62 | Settings read and update | 1. `GET /api/settings`<br>2. `PUT /api/settings` with a changed value<br>3. `GET /api/settings` | Value persists; invalid body returns `400` |
 | TC-13 | EER-62 | Dashboard and stats | 1. `GET /api/dashboard`<br>2. `GET /api/stats` | Aggregate counts returned, no `500` |
