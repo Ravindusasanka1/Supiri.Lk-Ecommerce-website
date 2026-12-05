@@ -1,13 +1,49 @@
 /**
- * EER-118: Order status email notification helper.
- * Delegates transport to server/services/email.js and templates to
- * server/utils/emailTemplates.js.
+ * EER-118: Order and restock email notification helpers.
+ * Delegates transport to server/services/email.js, templates to server/utils/emailTemplates.js,
+ * and writes one delivery-log row per attempt through server/services/emailLog.js.
  */
 
 const { sendMail } = require('../services/email');
+const { recordEmail } = require('../services/emailLog');
 const RestockAlert = require('../models/RestockAlert');
 const Settings = require('../models/Settings');
-const { orderStatusEmail, restockEmail, adminNewOrderEmail } = require('./emailTemplates');
+const {
+  orderStatusEmail,
+  restockEmail,
+  adminNewOrderEmail,
+  codOrderConfirmationEmail,
+} = require('./emailTemplates');
+
+const SMTP_OFF = 'SMTP is not configured';
+
+function smtpConfigured() {
+  return Boolean(process.env.SMTP_HOST && process.env.SMTP_HOST.trim());
+}
+
+/**
+ * Sends one email and logs the attempt.
+ * @param {{ type: string, to: string, subject: string, html: string, text: string, isSkip?: (msg: string) => boolean }} mail
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
+ */
+async function deliver({ type, to, subject, html, text, isSkip = () => false }) {
+  try {
+    await sendMail({ to, subject, html, text });
+  } catch (err) {
+    const error = String((err && err.message) || 'Failed to send email');
+    const result = isSkip(error) ? 'Skipped' : 'Failed';
+    await recordEmail({ type, to, subject, result, error });
+    return { ok: false, status: result, error };
+  }
+  await recordEmail({ type, to, subject, result: 'Sent' });
+  return { ok: true, status: 'Sent' };
+}
+
+/** Records a skip (no send attempted) and returns the result. */
+async function skip(type, to, subject, error) {
+  await recordEmail({ type, to, subject, result: 'Skipped', error });
+  return { ok: false, status: 'Skipped', error };
+}
 
 /**
  * Send an order status update email to the order's customer.
@@ -16,37 +52,42 @@ const { orderStatusEmail, restockEmail, adminNewOrderEmail } = require('./emailT
  * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
  */
 async function notifyOrderStatus(order, status) {
+  const type = 'Order status';
   const to =
     order && typeof order.customerEmail === 'string'
       ? order.customerEmail.trim()
       : '';
   if (!to) {
-    return {
-      ok: false,
-      status: 'Skipped',
-      error: 'Order has no customer email address',
-    };
+    return skip(type, '', '', 'Order has no customer email address');
   }
-
-  if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
-    return {
-      ok: false,
-      status: 'Skipped',
-      error: 'SMTP is not configured',
-    };
+  if (!smtpConfigured()) {
+    return skip(type, to, '', SMTP_OFF);
   }
 
   const mail = orderStatusEmail(order, status || order.status);
+  return deliver({ type, to, subject: mail.subject, html: mail.html, text: mail.text });
+}
 
+/**
+ * Sends the customer a confirmation when a Cash on Delivery order is placed.
+ * Never throws, so a failed email cannot break checkout.
+ * @param {object} order
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
+ */
+async function notifyCodOrderConfirmation(order) {
+  const type = 'COD order confirmation';
   try {
-    await sendMail({
-      to,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-    });
-    return { ok: true, status: 'Sent' };
+    const to = order && typeof order.customerEmail === 'string' ? order.customerEmail.trim() : '';
+    if (!to) {
+      return skip(type, '', '', 'Order has no customer email address');
+    }
+    if (!smtpConfigured()) {
+      return skip(type, to, '', SMTP_OFF);
+    }
+    const mail = codOrderConfirmationEmail(order);
+    return await deliver({ type, to, subject: mail.subject, html: mail.html, text: mail.text });
   } catch (err) {
+    await recordEmail({ type, to: '', subject: '', result: 'Failed', error: err.message });
     return { ok: false, status: 'Failed', error: err.message };
   }
 }
@@ -58,6 +99,7 @@ async function notifyOrderStatus(order, status) {
  * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', reason?: string, error?: string }>}
  */
 async function sendRestockAlertEmail(alert, product) {
+  const type = 'Restock alert';
   if (!alert) {
     return { ok: false, status: 'Skipped', reason: 'alert', error: 'Restock alert is required' };
   }
@@ -67,30 +109,30 @@ async function sendRestockAlertEmail(alert, product) {
 
   const to = String(alert.contact || '').trim();
   if (!to.includes('@')) {
+    await recordEmail({ type, to, subject: '', result: 'Skipped', error: 'Alert has no email contact' });
     return { ok: false, status: 'Skipped', reason: 'contact', error: 'Alert has no email contact' };
   }
 
-  if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
-    return { ok: false, status: 'Skipped', reason: 'no-smtp', error: 'SMTP is not configured' };
+  if (!smtpConfigured()) {
+    await recordEmail({ type, to, subject: '', result: 'Skipped', error: SMTP_OFF });
+    return { ok: false, status: 'Skipped', reason: 'no-smtp', error: SMTP_OFF };
   }
 
   const mail = restockEmail(alert, product);
-
-  try {
-    await sendMail({
-      to,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-    });
-  } catch (err) {
-    const msg = String((err && err.message) || 'Failed to send email');
-    if (msg.startsWith('SMTP is not configured') || msg.startsWith('Invalid SMTP_PORT')) {
-      return { ok: false, status: 'Skipped', reason: 'no-smtp', error: msg };
-    }
-    return { ok: false, status: 'Failed', reason: 'send-failed', error: msg };
+  const result = await deliver({
+    type,
+    to,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+    isSkip: (msg) => msg.startsWith('SMTP is not configured') || msg.startsWith('Invalid SMTP_PORT'),
+  });
+  if (result.status === 'Skipped') {
+    return { ok: false, status: 'Skipped', reason: 'no-smtp', error: result.error };
   }
-
+  if (result.status === 'Failed') {
+    return { ok: false, status: 'Failed', reason: 'send-failed', error: result.error };
+  }
   return { ok: true, status: 'Sent' };
 }
 
@@ -135,7 +177,7 @@ async function notifyRestockSubscribers(product) {
   if (!product || Number(product.stock) <= 0) {
     return empty;
   }
-  if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
+  if (!smtpConfigured()) {
     return empty;
   }
 
@@ -170,31 +212,33 @@ async function notifyRestockSubscribers(product) {
  * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
  */
 async function notifyAdminNewOrder(order) {
+  const type = 'Admin new order';
   try {
     if (!order) {
       return { ok: false, status: 'Skipped', error: 'Order is required' };
     }
-    if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
-      return { ok: false, status: 'Skipped', error: 'SMTP is not configured' };
+    if (!smtpConfigured()) {
+      return skip(type, '', '', SMTP_OFF);
     }
     const settings = await Settings.getSingleton();
     if (settings.emailAlerts === false) {
-      return { ok: false, status: 'Skipped', error: 'Admin email alerts are disabled' };
+      return skip(type, '', '', 'Admin email alerts are disabled');
     }
     const to = String(settings.adminEmail || '').trim();
     if (!to.includes('@')) {
-      return { ok: false, status: 'Skipped', error: 'Settings has no admin email' };
+      return skip(type, '', '', 'Settings has no admin email');
     }
     const mail = adminNewOrderEmail(order);
-    await sendMail({ to, subject: mail.subject, html: mail.html, text: mail.text });
-    return { ok: true, status: 'Sent' };
+    return await deliver({ type, to, subject: mail.subject, html: mail.html, text: mail.text });
   } catch (err) {
+    await recordEmail({ type, to: '', subject: '', result: 'Failed', error: err.message });
     return { ok: false, status: 'Failed', error: err.message };
   }
 }
 
 module.exports = {
   notifyOrderStatus,
+  notifyCodOrderConfirmation,
   sendRestockAlertEmail,
   notifyRestockAlert,
   notifyRestockSubscribers,

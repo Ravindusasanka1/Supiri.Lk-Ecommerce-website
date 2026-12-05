@@ -342,12 +342,24 @@ function adminNewOrderEmail(order) {
   };
 }
 
+// Sent to the customer right after a Cash on Delivery order is placed.
+function codOrderConfirmationEmail(order) {
+  const mail = orderStatusEmail(order, 'Pending');
+  const subject = `Order confirmed - ${order.orderRef || 'your order'}`;
+  const text = mail.text.replace(
+    `Order: ${order.orderRef || ''}`,
+    `Order: ${order.orderRef || ''}\nPayment: Cash on Delivery - pay in cash when your order is delivered`
+  );
+  return { subject, html: mail.html, text };
+}
+
 module.exports = {
   STORE_NAME,
   ORDER_STATUS_EMAILS,
   escapeHtml,
   formatMoney,
   orderStatusEmail,
+  codOrderConfirmationEmail,
   restockEmail,
   adminNewOrderEmail,
 };
