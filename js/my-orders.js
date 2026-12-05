@@ -363,6 +363,7 @@
         variant: 'full',
         filtered: activeStatus !== 'All',
       });
+      syncScrollableTableRegion();
     }
 
     const loadMoreWrap = el('ordersLoadMoreWrap');
