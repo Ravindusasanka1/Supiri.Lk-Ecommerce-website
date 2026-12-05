@@ -161,6 +161,15 @@
         return na !== nb ? na - nb : a.idx - b.idx;
       });
 
+    // The final step is only "current" when it matches the order's real status. Orders whose
+    // status was changed before the API recorded history would otherwise mark a stale step as
+    // current, contradicting the badge in the header.
+    const actualStatus = detail.status || 'Pending';
+    const lastEntry = sortedHistory[sortedHistory.length - 1];
+    if (!lastEntry || lastEntry.status !== actualStatus) {
+      sortedHistory.push({ status: actualStatus, changedAt: '', idx: sortedHistory.length, undated: true });
+    }
+
     const timelineHtml = sortedHistory.length
       ? `
         <ol class="list-unstyled mb-0">
@@ -169,7 +178,9 @@
             const entryBadge = typeof window.orderStatusBadgeClass === 'function'
               ? window.orderStatusBadgeClass(entry.status)
               : 'bg-secondary';
-            const when = formatReadableDate(entry.changedAt, detail.date) || '—';
+            const when = entry.undated
+              ? 'Date not recorded'
+              : (formatReadableDate(entry.changedAt, detail.date) || '—');
             return `
               <li class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-2 ${index < sortedHistory.length - 1 ? 'border-bottom' : ''}"${isCurrent ? ' aria-current="step"' : ''}>
                 <div class="d-flex align-items-center flex-wrap gap-2">
