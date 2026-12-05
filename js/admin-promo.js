@@ -95,10 +95,10 @@ var PromoEditor = (function () {
     var msg = $('promoMsg');
     var body = readSettings();
     if (body.enabled && !body.slides.some(function (s) { return s.text; })) {
-      return showError('Add at least one offer with text, or switch the promo bar off.');
+      return showError(new Error('Add at least one offer with text, or switch the promo bar off.'));
     }
     if (!(body.rotateSeconds >= 2 && body.rotateSeconds <= 30)) {
-      return showError('Seconds per offer must be from 2 to 30.');
+      return showError(new Error('Seconds per offer must be from 2 to 30.'));
     }
     apiFetch('/settings', { method: 'PUT', body: JSON.stringify({ promoBar: body }) })
       .then(function (saved) {
