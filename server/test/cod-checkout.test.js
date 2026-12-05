@@ -15,7 +15,9 @@
  *   free from Rs. 10,000).
  *
  * Order saved:   status "Pending", paymentMethod "Cash on Delivery", statusHistory [Pending].
- *   Stock is NOT reduced here. It is reduced when the admin marks the order Paid.
+ *   Stock is reserved when the order is placed: each product is reduced in one atomic update
+ *   that only succeeds if enough stock is left. If any product fails, the stock already taken
+ *   is put back. The admin marking the order Paid does not change stock again.
  *   Stripe is never called.
  *
  * Error responses (all JSON { error: string }):
@@ -48,10 +50,14 @@ const { DATABASE_MESSAGE, GENERIC_MESSAGE } = require('../utils/errors');
 // Fake product catalogue.
 //   1: Oxford Casual Shirt, Rs. 4,990, 5 in stock, sizes S (out of stock), M, L; White and Blue.
 //   2: switched off by the admin (active: false).
+//   3: Blue Tee, Rs. 2,000, 1 in stock.
 const PRODUCTS = [
   { legacyId: 1, name: 'Oxford Casual Shirt', price: 4990, stock: 5, sizes: ['S', 'M', 'L'], outOfStockSizes: ['S'], colors: [{ name: 'White' }, { name: 'Blue' }] },
   { legacyId: 2, name: 'Old Shirt', price: 100, stock: 9, sizes: ['M'], colors: [{ name: 'White' }], active: false },
+  { legacyId: 3, name: 'Blue Tee', price: 2000, stock: 1, sizes: ['M'], colors: [{ name: 'White' }] },
 ];
+// The fake database's stock levels. Product.updateOne changes these, as MongoDB would.
+let store;
 const CUSTOMER = { name: 'Kamal Perera', email: 'Kamal@Example.com', phone: '077 123 4567', address: 'No. 45, Galle Road', city: 'Colombo', district: 'Colombo', postalCode: '00300' };
 const line = (o) => ({ id: 1, size: 'M', color: 'White', qty: 1, ...o });
 
@@ -74,11 +80,19 @@ const post = (body, { ip = freshIp(), raw } = {}) => fetch(`${baseUrl}/cod`, {
 });
 
 beforeEach(() => {
-  calls = { created: null, productUpdates: 0, stripeCalls: 0 };
-  Product.find = () => ({ lean: async () => PRODUCTS });
+  calls = { created: null, stripeCalls: 0 };
+  store = { 1: 5, 2: 9, 3: 1 };
+  Product.find = () => ({ lean: async () => PRODUCTS.map((p) => ({ ...p, stock: store[p.legacyId] })) });
+  // Works like MongoDB's updateOne: the filter's stock condition must hold for the update to happen.
+  Product.updateOne = async (filter, update) => {
+    const id = filter.legacyId;
+    const min = filter.stock && filter.stock.$gte;
+    if (min !== undefined && store[id] < min) return { modifiedCount: 0 };
+    store[id] += update.$inc.stock;
+    return { modifiedCount: 1 };
+  };
   Settings.getSingleton = async () => ({ deliveryFee: 350 });
   Customer.findOneAndUpdate = async () => ({ _id: 'customer1' });
-  Product.updateOne = async () => { calls.productUpdates += 1; return { modifiedCount: 1 }; };
   Order.create = async (doc) => { calls.created = doc; return { ...doc, _id: 'order1' }; };
   // Stripe must never be touched by Cash on Delivery.
   const forbid = async () => { calls.stripeCalls += 1; throw new Error('Stripe must not be called for COD'); };
@@ -130,11 +144,41 @@ test('the saved order is Pending, Cash on Delivery, with server-side totals', as
   assert.strictEqual(doc.items[0].price, 4990);
 });
 
-test('COD never calls Stripe and never reduces stock at order time', async () => {
-  const res = await post({ items: [line({ qty: 1 })], customer: CUSTOMER });
+test('COD never calls Stripe, and takes the stock when the order is placed', async () => {
+  const res = await post({ items: [line({ qty: 2 })], customer: CUSTOMER });
   assert.strictEqual(res.status, 201);
   assert.strictEqual(calls.stripeCalls, 0);
-  assert.strictEqual(calls.productUpdates, 0);
+  assert.strictEqual(store[1], 3); // 5 - 2
+});
+
+test('two customers cannot both buy the last item', async () => {
+  const first = await post({ items: [line({ qty: 5 })], customer: CUSTOMER });
+  assert.strictEqual(first.status, 201);
+  const second = await post({ items: [line({ qty: 1, color: 'Blue' })], customer: CUSTOMER });
+  assert.strictEqual(second.status, 400);
+  assert.strictEqual(store[1], 0); // never goes below zero
+});
+
+test('a stale stock check still cannot oversell: the reservation is refused and nothing is taken', async () => {
+  // The browser-side check sees 5 in stock for both orders, as if they ran at the same moment.
+  Product.find = () => ({ lean: async () => [{ ...PRODUCTS[0], stock: 5 }] });
+  assert.strictEqual((await post({ items: [line({ qty: 5 })], customer: CUSTOMER })).status, 201);
+  const second = await post({ items: [line({ qty: 1 })], customer: CUSTOMER });
+  assert.strictEqual(second.status, 400);
+  assert.match((await second.json()).error, /Oxford Casual Shirt: not enough stock left/);
+  assert.strictEqual(store[1], 0);
+  assert.strictEqual(calls.created.paymentMethod, 'Cash on Delivery'); // only the first order was saved
+});
+
+test('if one product in the cart is short, the stock already taken for the others is put back', async () => {
+  // Product 1 can be reserved, but product 3 has only 1 left and 2 are wanted.
+  Product.find = () => ({ lean: async () => PRODUCTS.map((p) => ({ ...p, stock: 99 })) });
+  const res = await post({ items: [line({ qty: 2 }), line({ id: 3, qty: 2 })], customer: CUSTOMER });
+  assert.strictEqual(res.status, 400);
+  assert.match((await res.json()).error, /Blue Tee/);
+  assert.strictEqual(store[1], 5); // restored
+  assert.strictEqual(store[3], 1); // untouched
+  assert.strictEqual(calls.created, null);
 });
 
 test('a paymentMethod, status or price sent by the browser is ignored', async () => {
@@ -245,11 +289,13 @@ test('500 with a generic message for an unexpected error, and no internal detail
   const body = await res.json();
   assert.strictEqual(body.error, GENERIC_MESSAGE);
   assert.ok(!JSON.stringify(body).includes('secret_index'));
+  assert.strictEqual(store[1], 5); // the stock taken for the failed order is put back
 });
 
 // ---------- 429: rate limit (10 requests per 10 minutes per IP) ----------
 
 test('the 11th COD request from one IP within 10 minutes gets 429', async () => {
+  store[1] = 100; // enough stock for the 10 orders this test places
   const ip = freshIp();
   for (let i = 1; i <= 10; i += 1) {
     const res = await post({ items: [line()], customer: CUSTOMER }, { ip });

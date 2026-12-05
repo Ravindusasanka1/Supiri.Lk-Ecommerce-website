@@ -15,7 +15,7 @@
     "test:account": "node --test test/account.test.js",
     "set-admin": "node scripts/set-admin.js",
     "test:checkout": "node --test test/checkout.test.js test/payment-intent.test.js",
-    "test:cod": "node --test test/cod-checkout.test.js",
+    "test:cod": "node --test test/cod-checkout.test.js test/cod-cancel-stock.test.js",
     "test:schema": "node --test test/product-schema.test.js",
     "test:restocks": "node --test test/restocks.test.js"
   },
