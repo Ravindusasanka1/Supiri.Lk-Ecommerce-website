@@ -17,13 +17,13 @@
 </nav>
 </aside>
 <main class="col-md-9 col-lg-10 p-4 p-lg-5"><div class="admin-topbar d-flex justify-content-end align-items-center gap-2"><a href="index.html" class="btn btn-outline-custom">Store</a></div>
-<h1 class="fw-bold">Payments</h1><p class="text-secondary">Stripe card payments confirmed by the server. Card details are never stored here. Refunds are done in the Stripe Dashboard.</p>
+<h1 class="fw-bold">Payments</h1><p class="text-secondary">Stripe card payments and Cash on Delivery orders. Card details are never stored here. Card refunds are done in the Stripe Dashboard.</p>
 <div class="d-flex gap-2 align-items-center mb-3">
   <select id="statusFilter" class="form-select" style="max-width:180px" aria-label="Filter by status"><option value="">All statuses</option><option>Paid</option><option>Pending</option><option>Cancelled</option><option>Shipped</option><option>Delivered</option></select>
   <button class="btn btn-outline-custom" type="button" onclick="loadPayments().catch(showError)">Refresh</button>
 </div>
 <div class="row g-3 mb-3" id="paymentStats"></div>
-<div class="table-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Status</th><th>Paid at</th><th>Stripe ref</th></tr></thead><tbody id="paymentRows"><tr><td colspan="7" class="text-center text-secondary py-4">Loading…</td></tr></tbody></table></div></div>
+<div class="table-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Payment Method</th><th>Status</th><th>Paid at</th><th>Stripe ref</th></tr></thead><tbody id="paymentRows"><tr><td colspan="8" class="text-center text-secondary py-4">Loading…</td></tr></tbody></table></div></div>
 </main></div></div>
 <script src="js/api.js"></script>
 <script>
@@ -31,24 +31,26 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const rs = v => 'Rs. ' + Number(v || 0).toLocaleString('en-LK');
 const when = v => v ? esc(new Date(v).toLocaleString('en-LK')) : '—';
 const badge = s => ({Paid:'success',Pending:'warning',Cancelled:'secondary',Shipped:'info',Delivered:'primary'}[s] || 'light');
+const isCodNoRef = o => o.paymentMethod === 'Cash on Delivery' && !o.stripePaymentIntentId;
 
 async function loadPayments(){
   const status = document.getElementById('statusFilter').value;
   const list = await apiFetch('/payments' + (status ? '?status=' + encodeURIComponent(status) : ''));
   const paid = list.filter(o => ['Paid','Shipped','Delivered'].includes(o.status));
   document.getElementById('paymentStats').innerHTML =
-    `<div class="col-md-4"><div class="stat-card"><div class="display-6 fw-bold">${rs(paid.reduce((s,o)=>s+o.totalAmount,0))}</div><div class="text-secondary">Collected (shown)</div></div></div>
-     <div class="col-md-4"><div class="stat-card"><div class="display-6 fw-bold">${paid.length}</div><div class="text-secondary">Paid orders</div></div></div>
+    `<div class="col-md-4"><div class="stat-card"><div class="display-6 fw-bold">${rs(paid.reduce((s,o)=>s+o.totalAmount,0))}</div><div class="text-secondary">Paid total (shown)</div></div></div>
+     <div class="col-md-4"><div class="stat-card"><div class="display-6 fw-bold">${paid.length}</div><div class="text-secondary">Paid orders (shown)</div></div></div>
      <div class="col-md-4"><div class="stat-card"><div class="display-6 fw-bold text-danger">${list.filter(o=>o.paymentIssue).length}</div><div class="text-secondary">Need review</div></div></div>`;
   document.getElementById('paymentRows').innerHTML = list.length ? list.map(o => `<tr>
     <td class="font-monospace">${esc(o.orderRef)}<div class="small text-secondary">${when(o.createdAt)}</div></td>
     <td>${esc(o.customerName)}<div class="small text-secondary">${esc(o.customerEmail)} · ${esc(o.customerPhone)}</div><div class="small text-secondary">${esc(o.shippingAddress?.line1)}, ${esc(o.shippingAddress?.city)}</div></td>
     <td class="small">${(o.items||[]).map(i => `${esc(i.name)} (${esc(i.size)}/${esc(i.color)}) × ${Number(i.qty)}`).join('<br>')}</td>
     <td>${rs(o.totalAmount)}</td>
+    <td>${esc(o.paymentMethod || 'Cash on Delivery')}</td>
     <td><span class="badge text-bg-${badge(o.status)}">${esc(o.status)}</span>${o.paymentIssue ? `<div class="small text-danger">${esc(o.paymentIssue)}</div>` : ''}</td>
-    <td class="small">${when(o.paidAt)}</td>
-    <td class="small font-monospace">${o.stripePaymentIntentId ? esc(o.stripePaymentIntentId) : '—'}</td></tr>`).join('')
-    : '<tr><td colspan="7" class="text-center text-secondary py-4">No payments yet.</td></tr>';
+    <td class="small">${isCodNoRef(o) ? '—' : when(o.paidAt)}</td>
+    <td class="small font-monospace">${isCodNoRef(o) || !o.stripePaymentIntentId ? '—' : esc(o.stripePaymentIntentId)}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="text-center text-secondary py-4">No payments yet.</td></tr>';
 }
 document.getElementById('statusFilter').addEventListener('change', () => loadPayments().catch(showError));
 </script>
