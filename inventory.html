@@ -125,7 +125,22 @@ async function handleRestockAction(action,id,btn){
     }
   }
 }
-async function clearRestockAlerts(){if(!confirm('Clear all restock alert subscriptions?'))return;try{await apiFetch('/restocks',{method:'DELETE'});await load();}catch(e){showError(e)}}
+async function clearRestockAlerts(){
+  if(restockAlerts.length===0)return;
+  const count=restockAlerts.length;
+  if(!confirm(`Clear all ${count} restock alert subscription${count===1?'':'s'}? This cannot be undone.`))return;
+  const btn=document.getElementById('clearRestockBtn');
+  if(btn)btn.disabled=true;
+  try{
+    await apiFetch('/restocks',{method:'DELETE'});
+    await load();
+    showRestockToast('All restock alerts cleared.','success');
+  }catch(e){
+    console.error(e);
+    showRestockToast(safeErrorMessage(e),'danger');
+    if(btn)btn.disabled=restockAlerts.length===0;
+  }
+}
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
