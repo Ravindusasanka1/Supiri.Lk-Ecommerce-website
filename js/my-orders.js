@@ -459,6 +459,8 @@
       }
     });
 
+    window.addEventListener('resize', syncScrollableTableRegion);
+
     el('ordersList')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-view-order]');
       if (!btn) return;
