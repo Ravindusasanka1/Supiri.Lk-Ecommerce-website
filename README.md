@@ -58,4 +58,4 @@ Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }]
 - The endpoint is public, limited to 10 requests a minute per IP, and can only create a subscription.
 - Body: `{ productId, size, color?, contact, channel? }`. The size must be one the product lists (sold-out sizes included).
 - Repeating the same product, size, colour, channel and contact returns `200 { duplicate: true }` instead of creating a second active alert. Contact matching is case-insensitive.
-- `GET`, `PATCH` and `DELETE` on `/api/restocks` stay admin-only because they expose every subscriber's contact details.
+- `GET`, `PATCH`, `POST` and `DELETE` on `/api/restocks` stay admin-only because they expose every subscriber's contact details.
