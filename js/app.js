@@ -1693,6 +1693,8 @@ function openRestockModal(product, size, color, showModal = true) {
   if (sizeBadgeEl) sizeBadgeEl.textContent = size;
   if (sizeNoticeEl) sizeNoticeEl.textContent = `Size ${size}`;
   if (imgEl) imgEl.src = imgSrc;
+  const errEl = document.getElementById('restockFormError');
+  if (errEl) errEl.textContent = '';
 
   // Setup channel toggles & form submission listeners
   setupRestockModalEvents();
@@ -1752,13 +1754,13 @@ function ensureRestockModalHTML() {
             Leave your email address below and we will automatically send you a notification as soon as <strong id="restockProductSizeNotice">Size S</strong> becomes available again.
           </p>
 
-          <form id="restockAlertForm">
+          <form id="restockAlertForm" novalidate>
             <input type="hidden" id="restockProductId">
             <input type="hidden" id="restockSizeValue">
             <input type="hidden" id="restockColorValue">
 
             <div id="restockEmailGroup" class="mb-3">
-              <label class="form-label small text-uppercase fw-bold">Email Address <span class="text-danger">*</span></label>
+              <label class="form-label small text-uppercase fw-bold" for="restockEmailInput">Email Address <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text bg-light rounded-0 border-end-0"><i class="bi bi-envelope text-muted"></i></span>
                 <input id="restockEmailInput" type="email" class="form-control rounded-0 border-start-0" placeholder="yourname@example.com" required>
@@ -1772,9 +1774,10 @@ function ensureRestockModalHTML() {
               </label>
             </div>
 
-            <button type="submit" class="btn btn-gold w-100 py-3 d-flex align-items-center justify-content-center gap-2">
+            <button id="restockSubmitBtn" type="submit" class="btn btn-gold w-100 py-3 d-flex align-items-center justify-content-center gap-2">
               <i class="bi bi-bell-fill"></i> SUBSCRIBE FOR RESTOCK ALERT
             </button>
+            <div id="restockFormError" class="text-danger small mt-2" role="alert"></div>
           </form>
         </div>
         <div class="modal-footer bg-light py-2 px-4 border-top">
@@ -1802,25 +1805,58 @@ function safeRestockError(err, fallback) {
   return safeCheckoutError(text, fallback || 'The restock service is having trouble right now. Please try again in a moment.');
 }
 
+const RESTOCK_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 let __restockEventsBound = false;
 function setupRestockModalEvents() {
   const form = document.getElementById('restockAlertForm');
 
   if (form && !__restockEventsBound) {
     __restockEventsBound = true;
+    let isSubmitting = false;
+
+    const setRestockError = (msg) => {
+      const errEl = document.getElementById('restockFormError');
+      if (errEl) errEl.textContent = msg || '';
+    };
+
     form.onsubmit = async (e) => {
       e.preventDefault();
+      if (isSubmitting) return;
+
       const productId = Number(document.getElementById('restockProductId')?.value);
       const size = (document.getElementById('restockSizeValue')?.value || '').trim();
       const color = (document.getElementById('restockColorValue')?.value || 'Standard').trim() || 'Standard';
       const productName = (document.getElementById('restockProductName')?.textContent || 'Product').trim();
       const emailEl = document.getElementById('restockEmailInput');
       const consentEl = document.getElementById('restockConsent');
+      const submitBtn = document.getElementById('restockSubmitBtn') || form.querySelector('button[type="submit"]');
       const contact = (emailEl?.value || '').trim();
 
-      if (!contact || !contact.includes('@')) {
-        alert('Please enter a valid email address.');
+      setRestockError('');
+
+      if (!Number.isInteger(productId) || productId <= 0 || !size) {
+        setRestockError('Please select a valid product and size before subscribing.');
         return;
+      }
+
+      if (!RESTOCK_EMAIL_PATTERN.test(contact)) {
+        setRestockError('Please enter a valid email address.');
+        emailEl?.focus();
+        return;
+      }
+
+      if (consentEl && !consentEl.checked) {
+        setRestockError('Please confirm that you would like to be notified when this item is restocked.');
+        consentEl.focus();
+        return;
+      }
+
+      isSubmitting = true;
+      const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Subscribing...';
       }
 
       try {
@@ -1860,7 +1896,13 @@ function setupRestockModalEvents() {
         if (emailEl) emailEl.value = '';
         if (consentEl) consentEl.checked = consentEl.defaultChecked;
       } catch (err) {
-        showToast(escapeHtml(safeRestockError(err)));
+        setRestockError(safeRestockError(err));
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHtml;
+        }
       }
     };
   }
