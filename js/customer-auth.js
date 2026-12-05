@@ -6,11 +6,11 @@ const AUTH_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/
 
 function orderStatusBadgeClass(status) {
   const map = {
-    Pending: 'bg-warning text-dark',
-    Paid: 'bg-success',
-    Shipped: 'bg-primary',
-    Delivered: 'bg-success-subtle text-success-emphasis border',
-    Cancelled: 'bg-danger-subtle text-danger-emphasis border',
+    Pending: 'bg-warning text-dark badge-status-pending',
+    Paid: 'bg-success badge-status-paid',
+    Shipped: 'bg-primary badge-status-shipped',
+    Delivered: 'bg-success-subtle text-success-emphasis border badge-status-delivered',
+    Cancelled: 'bg-danger-subtle text-danger-emphasis border badge-status-cancelled',
   };
   return map[status] || 'bg-secondary';
 }
@@ -69,16 +69,16 @@ function renderCustomerOrders(orders, container, options = {}) {
     if (options.filtered) {
       container.innerHTML = `
         <div class="border bg-white p-5 text-center">
-          <i class="bi bi-funnel display-5 text-muted mb-3 d-block"></i>
-          <h5 class="serif mb-2">No orders with this status</h5>
+          <i class="bi bi-funnel display-5 text-muted mb-3 d-block" aria-hidden="true"></i>
+          <h2 class="serif h5 mb-2">No orders with this status</h2>
           <p class="small text-secondary mb-0">Try choosing a different status filter above.</p>
         </div>
       `;
     } else {
       container.innerHTML = `
         <div class="border bg-white p-5 text-center">
-          <i class="bi bi-bag-check display-4 text-muted mb-3 d-block"></i>
-          <h4 class="serif mb-2">You haven't placed any orders yet.</h4>
+          <i class="bi bi-bag-check display-4 text-muted mb-3 d-block" aria-hidden="true"></i>
+          <h2 class="serif h4 mb-2">You haven't placed any orders yet.</h2>
           <p class="small text-secondary mb-4">When you complete a purchase, your orders and delivery status will appear here.</p>
           <a href="shop.html" class="btn btn-dark-custom btn-sm px-4 py-2">Start shopping</a>
         </div>
@@ -90,13 +90,14 @@ function renderCustomerOrders(orders, container, options = {}) {
   const tableHtml = `
     <div class="table-responsive border bg-white d-none d-md-block">
       <table class="table align-middle mb-0">
+        <caption class="visually-hidden">Your orders</caption>
         <thead class="table-light">
           <tr class="small text-uppercase tracking-wider">
-            <th class="py-3 ps-4">Order</th>
-            <th class="py-3">Date</th>
-            <th class="py-3">Total</th>
-            <th class="py-3 text-end">Status</th>
-            <th class="py-3 pe-4 text-end"><span class="visually-hidden">Actions</span></th>
+            <th scope="col" class="py-3 ps-4">Order</th>
+            <th scope="col" class="py-3">Date</th>
+            <th scope="col" class="py-3">Total</th>
+            <th scope="col" class="py-3 text-end">Status</th>
+            <th scope="col" class="py-3 pe-4 text-end"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -147,6 +148,18 @@ function renderCustomerOrders(orders, container, options = {}) {
   `;
 
   container.innerHTML = tableHtml + cardsHtml;
+  const wrapper = container.querySelector('.table-responsive');
+  if (wrapper) {
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      wrapper.setAttribute('tabindex', '0');
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', 'Orders table');
+    } else {
+      wrapper.removeAttribute('tabindex');
+      wrapper.removeAttribute('role');
+      wrapper.removeAttribute('aria-label');
+    }
+  }
 }
 
 window.fetchCustomerOrders = fetchCustomerOrders;

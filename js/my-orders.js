@@ -58,10 +58,10 @@
           <table class="table table-sm align-middle mb-0">
             <thead class="table-light">
               <tr class="small text-uppercase tracking-wider">
-                <th>Item</th>
-                <th>Variant</th>
-                <th class="text-end">Qty &times; Price</th>
-                <th class="text-end">Total</th>
+                <th scope="col">Item</th>
+                <th scope="col">Variant</th>
+                <th scope="col" class="text-end">Qty &times; Price</th>
+                <th scope="col" class="text-end">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -308,6 +308,33 @@
     }
   }
 
+  function syncScrollableTableRegion() {
+    const wrapper = el('ordersList')?.querySelector('.table-responsive');
+    if (!wrapper) return;
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      wrapper.setAttribute('tabindex', '0');
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', 'Orders table');
+    } else {
+      wrapper.removeAttribute('tabindex');
+      wrapper.removeAttribute('role');
+      wrapper.removeAttribute('aria-label');
+    }
+  }
+
+  function syncNavBadgeLabels() {
+    const wishLink = el('navWishlistLink');
+    if (wishLink) {
+      const count = wishLink.querySelector('.wishlist-count')?.textContent?.trim() || '0';
+      wishLink.setAttribute('aria-label', `Wishlist (${count} item${count === '1' ? '' : 's'})`);
+    }
+    const cartLink = el('navCartLink');
+    if (cartLink) {
+      const count = cartLink.querySelector('.cart-count')?.textContent?.trim() || '0';
+      cartLink.setAttribute('aria-label', `Cart (${count} item${count === '1' ? '' : 's'})`);
+    }
+  }
+
   function applyFilterAndRender() {
     const filtered = activeStatus === 'All'
       ? allOrders
@@ -317,7 +344,13 @@
 
     const countEl = el('ordersCountLabel');
     if (countEl) {
-      countEl.textContent = `${filtered.length} order${filtered.length === 1 ? '' : 's'}`;
+      if (filtered.length > slice.length) {
+        countEl.textContent = `Showing ${slice.length} of ${filtered.length} orders`;
+      } else if (visibleCount > PAGE_SIZE && filtered.length > PAGE_SIZE) {
+        countEl.textContent = `Showing all ${filtered.length} orders`;
+      } else {
+        countEl.textContent = `${filtered.length} order${filtered.length === 1 ? '' : 's'}`;
+      }
     }
 
     const filterBar = el('orderStatusFilters');
@@ -330,6 +363,7 @@
         variant: 'full',
         filtered: activeStatus !== 'All',
       });
+      syncScrollableTableRegion();
     }
 
     const loadMoreWrap = el('ordersLoadMoreWrap');
@@ -406,9 +440,34 @@
     });
 
     el('ordersLoadMoreBtn')?.addEventListener('click', () => {
+      const listEl = el('ordersList');
+      const prevVisible = listEl
+        ? Array.from(listEl.querySelectorAll('[data-view-order]')).filter((b) => b.offsetParent !== null).length
+        : 0;
       visibleCount += PAGE_SIZE;
       applyFilterAndRender();
+
+      const loadMoreWrap = el('ordersLoadMoreWrap');
+      if (loadMoreWrap && loadMoreWrap.classList.contains('d-none')) {
+        const nextButtons = listEl
+          ? Array.from(listEl.querySelectorAll('[data-view-order]')).filter((b) => b.offsetParent !== null)
+          : [];
+        const target = nextButtons[prevVisible] || el('ordersCountLabel');
+        if (target && typeof target.focus === 'function') {
+          target.focus();
+        }
+      }
     });
+
+    window.addEventListener('resize', syncScrollableTableRegion);
+
+    syncNavBadgeLabels();
+    if (typeof MutationObserver === 'function') {
+      const obs = new MutationObserver(syncNavBadgeLabels);
+      [el('navWishlistLink'), el('navCartLink')].forEach((link) => {
+        if (link) obs.observe(link, { childList: true, subtree: true, characterData: true });
+      });
+    }
 
     el('ordersList')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-view-order]');
@@ -439,7 +498,16 @@
       return;
     }
 
+    let authResolved = false;
+    const authTimeout = setTimeout(() => {
+      if (!authResolved) {
+        setViewState('signed-out');
+      }
+    }, 6000);
+
     firebase.auth().onAuthStateChanged((user) => {
+      authResolved = true;
+      clearTimeout(authTimeout);
       currentUser = user || null;
       allOrders = [];
       detailCache.clear();

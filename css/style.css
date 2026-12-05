@@ -1643,3 +1643,105 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
   text-align: center;
   line-height: 1.25;
 }
+
+/* ===== My Orders: responsive header, touch targets, badge contrast, dark polish ===== */
+.badge.badge-status-pending {
+  background-color: #ffc107 !important;
+  color: #141414 !important;
+}
+.badge.badge-status-paid {
+  background-color: #0f5132 !important;
+  color: #ffffff !important;
+}
+.badge.badge-status-shipped {
+  background-color: #084298 !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .page-my-orders #ordersList thead.table-light,
+[data-theme="dark"] .page-my-orders #orderDetailBody thead.table-light {
+  --bs-table-bg: var(--soft);
+  --bs-table-color: var(--ink);
+  --bs-table-border-color: var(--line);
+}
+[data-theme="dark"] .page-my-orders #orderDetailBody thead.table-light th {
+  background-color: var(--soft) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+[data-theme="dark"] .page-my-orders #orderDetailBody .bg-light-subtle {
+  background-color: var(--soft) !important;
+  color: var(--ink);
+}
+
+@media (max-width: 991.98px) {
+  .page-my-orders .navbar {
+    padding: 0.2rem 0;
+  }
+  .page-my-orders .navbar > .container {
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+    row-gap: 0.25rem;
+  }
+  .page-my-orders .header-actions {
+    margin: 0 0 0 auto;
+  }
+  .page-my-orders .my-orders-nav-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.5rem !important;
+  }
+  .page-my-orders .nav-action-btn {
+    padding: 8px 12px;
+    font-size: 0.72rem;
+  }
+  .page-my-orders .my-orders-shop-link {
+    min-height: 44px;
+    display: inline-flex !important;
+    align-items: center;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* .nav-action-btn sets display: inline-flex !important later than Bootstrap, so restore .d-none */
+  .page-my-orders .nav-action-btn.d-none {
+    display: none !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .page-my-orders .my-orders-shop-link {
+    display: none !important;
+  }
+  .page-my-orders .nav-action-btn {
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 991.98px), (pointer: coarse) {
+  .page-my-orders #themeToggleBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .page-my-orders .nav-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .page-my-orders main .btn,
+  .page-my-orders #orderDetailModal .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .page-my-orders #ordersResendVerifyBtn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 6px !important;
+  }
+  .page-my-orders .modal .btn-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
