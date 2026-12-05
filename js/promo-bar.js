@@ -4,7 +4,7 @@
   var root = document.getElementById('promoBar');
   if (!root || typeof fetch !== 'function') return;
 
-  var API_BASE = (window.SUPIRI_API_BASE || 'https://changelog-mpg-coming-engineering.trycloudflare.com').replace(/\/+$/, '');
+  var API_BASE = (window.SUPIRI_API_BASE || 'https://vatican-ashley-never-brass.trycloudflare.com').replace(/\/+$/, '');
   // Only these link forms are used. The server already checks this, so this is a second guard.
   var SAFE_LINK = /^(https?:\/\/|\/|[A-Za-z0-9_-]+\.html([?#]|$))/i;
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
