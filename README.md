@@ -63,3 +63,9 @@ Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }]
 - **Status changes (`PATCH /api/restocks/:id/status`)**: state-only (`Active` or `Cancelled`); passing `Notified` returns `422` so email delivery can never be bypassed.
 - **Automatic notify**: raising a product's stock from `<= 0` to `> 0` emails all `Active` `Email` subscribers for that product once and marks only successfully sent alerts as `Notified`.
 - Run `npm run test:restocks` in `server/` to verify manual and automatic restock notification behaviour.
+
+### Storefront images
+- **WebP siblings, originals kept**: `npm run images:optimize` (repo root, uses the `sharp` devDependency) generates a `.webp` beside every catalogue and cutout photo in `assets/products/` (quality 80, alpha quality 90, long edge capped at 1000px). Source PNG/JPG files are never overwritten or deleted, and re-running the script is a no-op unless a source changed. Measured result: cutouts 7291 KB → 732 KB.
+- **Logos**: `logo-on-light.png` / `logo-on-dark.png` are resized to 432×176 and recompressed as palette PNG (they render at most 88px tall, so this is still 2×); the favicon gets a palette recompress only.
+- **How WebP gets served**: static references point at `.webp` directly (`js/catalog.js` cutout resolver, `js/home-hero.js`, `js/app.js`, seed data). Stored database paths are rewritten at serialisation time by `webpIfAvailable` in `server/utils/images.js` for both the main product photo and colour images, only when the `.webp` file exists; remote (Firebase) URLs pass through. Email templates intentionally keep the raster originals.
+- **Loading priorities**: the home hero image is eager with `fetchpriority="high"`, explicit dimensions and a preload link; every other storefront image is lazy-loaded with `decoding="async"`, and all images declare `width`/`height`. Page design and CSS layout are unchanged.
