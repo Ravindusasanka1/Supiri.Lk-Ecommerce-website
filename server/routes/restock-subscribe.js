@@ -35,6 +35,7 @@ router.post('/', subscribeLimiter, validate({ body: schemas.createRestock }), as
       productId: product.legacyId,
       size: body.size,
       color,
+      channel,
       contact,
       status: 'Active',
     }).lean();
