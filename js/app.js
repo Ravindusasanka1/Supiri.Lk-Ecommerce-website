@@ -1763,7 +1763,7 @@ function ensureRestockModalHTML() {
               <label class="form-label small text-uppercase fw-bold" for="restockEmailInput">Email Address <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text bg-light rounded-0 border-end-0"><i class="bi bi-envelope text-muted"></i></span>
-                <input id="restockEmailInput" type="email" class="form-control rounded-0 border-start-0" placeholder="yourname@example.com" required>
+                <input id="restockEmailInput" type="email" class="form-control rounded-0 border-start-0" placeholder="yourname@example.com" aria-describedby="restockFormError" required>
               </div>
             </div>
 
@@ -1834,6 +1834,7 @@ function setupRestockModalEvents() {
       const contact = (emailEl?.value || '').trim();
 
       setRestockError('');
+      if (emailEl) emailEl.setAttribute('aria-invalid', 'false');
 
       if (!Number.isInteger(productId) || productId <= 0 || !size) {
         setRestockError('Please select a valid product and size before subscribing.');
@@ -1842,6 +1843,7 @@ function setupRestockModalEvents() {
 
       if (!RESTOCK_EMAIL_PATTERN.test(contact)) {
         setRestockError('Please enter a valid email address.');
+        if (emailEl) emailEl.setAttribute('aria-invalid', 'true');
         emailEl?.focus();
         return;
       }
@@ -1853,6 +1855,7 @@ function setupRestockModalEvents() {
       }
 
       isSubmitting = true;
+      form.setAttribute('aria-busy', 'true');
       const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '';
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -1898,6 +1901,7 @@ function setupRestockModalEvents() {
         setRestockError(safeRestockError(err));
       } finally {
         isSubmitting = false;
+        form.removeAttribute('aria-busy');
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.innerHTML = originalBtnHtml;
