@@ -344,7 +344,13 @@
 
     const countEl = el('ordersCountLabel');
     if (countEl) {
-      countEl.textContent = `${filtered.length} order${filtered.length === 1 ? '' : 's'}`;
+      if (filtered.length > slice.length) {
+        countEl.textContent = `Showing ${slice.length} of ${filtered.length} orders`;
+      } else if (visibleCount > PAGE_SIZE && filtered.length > PAGE_SIZE) {
+        countEl.textContent = `Showing all ${filtered.length} orders`;
+      } else {
+        countEl.textContent = `${filtered.length} order${filtered.length === 1 ? '' : 's'}`;
+      }
     }
 
     const filterBar = el('orderStatusFilters');
