@@ -56,7 +56,25 @@ function renderRestock(){
     const msg=filterVal?`No ${escapeHtml(filterVal.toLowerCase())} restock alert subscriptions.`:'No active restock alert subscriptions yet.';
     restockEl.innerHTML=`<tr><td colspan="8" class="text-center py-4 text-muted">${msg}</td></tr>`;
   }else{
-    restockEl.innerHTML=pg.items.map(a=>`<tr><td><strong>${escapeHtml(a.productName)}</strong></td><td><span class="badge bg-dark">${escapeHtml(a.size)}</span></td><td>${escapeHtml(a.color)}</td><td><span class="badge bg-secondary">${escapeHtml(a.channel)}</span></td><td class="font-monospace">${escapeHtml(a.contact)}</td><td><small class="text-muted">${escapeHtml(a.date)}</small></td><td><span class="badge ${restockBadgeClass(a.status)}">${escapeHtml(a.status||'Active')}</span></td><td></td></tr>`).join('');
+    restockEl.innerHTML=pg.items.map(a=>{
+      const status=a.status||'Active';
+      const isActive=status==='Active';
+      const isEmail=a.channel==='Email';
+      const canNotify=isActive&&isEmail;
+      let notifyReason='Send restock notification email';
+      if(!isActive)notifyReason='Only active alerts can be notified';
+      else if(!isEmail)notifyReason='Only Email alerts can be notified';
+      const notifiedTxt=a.notifiedAt?formatRestockTime(a.notifiedAt):'';
+      const cancelledTxt=a.cancelledAt?formatRestockTime(a.cancelledAt):'';
+      const timeDetail=status==='Notified'&&notifiedTxt
+        ?`<br><small class="text-muted">Sent ${escapeHtml(notifiedTxt)}</small>`
+        :(status==='Cancelled'&&cancelledTxt?`<br><small class="text-muted">Cancelled ${escapeHtml(cancelledTxt)}</small>`:'');
+      const safeId=escapeHtml(a.id);
+      const notifyBtn=`<button type="button" class="btn btn-sm btn-dark-custom" data-restock-action="notify" data-id="${safeId}"${canNotify?'':' disabled'} title="${escapeHtml(notifyReason)}" aria-label="${escapeHtml(notifyReason)}">Notify</button>`;
+      const cancelBtn=isActive?`<button type="button" class="btn btn-sm btn-outline-secondary" data-restock-action="cancel" data-id="${safeId}">Cancel</button>`:'';
+      const deleteBtn=`<button type="button" class="btn btn-sm btn-outline-danger" data-restock-action="delete" data-id="${safeId}">Delete</button>`;
+      return `<tr><td><strong>${escapeHtml(a.productName)}</strong></td><td><span class="badge bg-dark">${escapeHtml(a.size)}</span></td><td>${escapeHtml(a.color)}</td><td><span class="badge bg-secondary">${escapeHtml(a.channel)}</span></td><td class="font-monospace">${escapeHtml(a.contact)}</td><td><small class="text-muted">${escapeHtml(a.date)}</small></td><td><span class="badge ${restockBadgeClass(status)}">${escapeHtml(status)}</span>${timeDetail}</td><td><div class="d-flex flex-wrap gap-1">${notifyBtn}${cancelBtn}${deleteBtn}</div></td></tr>`;
+    }).join('');
   }
   renderPager(document.getElementById('restockPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{restockPage=n;renderRestock()}});
 }
