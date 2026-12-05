@@ -405,3 +405,13 @@ test('13. Automatic notify failure on 0 -> 5 keeps Active Email alerts Active', 
   assert.strictEqual(secondEmail.status, 'Active');
   assert.strictEqual(secondEmail.notifiedAt, undefined);
 });
+
+test('14. Automatic notify without SMTP on 0 -> 5 sends nothing and keeps alerts Active', async () => {
+  delete process.env.SMTP_HOST;
+  const res = await api('/api/products/1/stock', { method: 'PATCH', body: { stock: 5 } });
+
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(sendCalls.length, 0);
+  assert.strictEqual(alertsStore[0].status, 'Active');
+  assert.strictEqual(alertsStore[0].notifiedAt, undefined);
+});
