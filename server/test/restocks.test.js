@@ -292,3 +292,16 @@ test('6. Cancelled alert returns 409 and sends nothing', async () => {
   assert.strictEqual(res.status, 409);
   assert.strictEqual(sendCalls.length, 0);
 });
+
+test('7. Cancel via PATCH sets Cancelled and cancelledAt without sending email', async () => {
+  const id = '660000000000000000000001';
+  const res = await api(`/api/restocks/${id}/status`, {
+    method: 'PATCH',
+    body: { status: 'Cancelled' },
+  });
+
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.data.status, 'Cancelled');
+  assert.ok(res.data.cancelledAt);
+  assert.strictEqual(sendCalls.length, 0);
+});
