@@ -25,6 +25,7 @@ function formatDateTime(value) {
 
 function toProductDTO(p) {
   const dto = normalizeProduct(p);
+  dto.image = webpIfAvailable(dto.image);
   if (Array.isArray(dto.colors)) {
     dto.colors = dto.colors.map((c) => ({ ...c, image: webpIfAvailable(c.image) }));
   }
