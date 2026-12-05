@@ -1549,6 +1549,56 @@ function setupStripeCheckout() {
   });
 }
 
+/**
+ * Renders a Cash on Delivery confirmation. The order details come from
+ * sessionStorage because the COD endpoint returns only the reference and total.
+ * Every value is escaped: it contains customer-supplied text.
+ */
+function renderCodConfirmation(box, orderRef, order) {
+  const total = order && Number.isFinite(Number(order.totalAmount)) ? money(Number(order.totalAmount)) : '';
+  const items = order && Array.isArray(order.items) ? order.items : [];
+  const customer = (order && order.customer) || {};
+
+  const itemsHtml = items.length
+    ? `<div class="border-top pt-3 mt-3 text-start small">
+         <div class="text-uppercase tracking-wider fw-bold mb-2" style="font-size:.7rem">Items</div>
+         ${items.map(i => `<div class="d-flex justify-content-between gap-3 mb-1">
+           <span>${escapeHtml(i.name)} <span class="text-muted">(${escapeHtml(i.size)} / ${escapeHtml(i.color)}) × ${Number(i.qty) || 1}</span></span>
+           <span class="text-nowrap">${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</span>
+         </div>`).join('')}
+       </div>`
+    : '';
+
+  const address = [
+    customer.name,
+    customer.address,
+    customer.address2,
+    [customer.city, customer.district].filter(Boolean).join(', '),
+    customer.postalCode,
+    customer.phone
+  ].filter(Boolean).map(escapeHtml);
+
+  const addressHtml = address.length
+    ? `<div class="border-top pt-3 mt-3 text-start small">
+         <div class="text-uppercase tracking-wider fw-bold mb-2" style="font-size:.7rem">Deliver To</div>
+         ${address.map(line => `<div>${line}</div>`).join('')}
+       </div>`
+    : '';
+
+  box.innerHTML = `
+    <div class="d-inline-flex align-items-center justify-content-center bg-cream rounded-circle mb-3" style="width:70px;height:70px;"><i class="bi bi-bag-check text-gold display-5"></i></div>
+    <h1 class="serif h3 mt-1">Order placed</h1>
+    <p class="text-secondary small mb-4">Pay in cash when your order arrives. We will call you to confirm.</p>
+    <div class="bg-paper p-3 border mb-4 text-start small">
+      <div class="d-flex justify-content-between mb-2"><span class="text-muted">Order Reference:</span><strong class="font-monospace">${escapeHtml(orderRef)}</strong></div>
+      <div class="d-flex justify-content-between mb-2"><span class="text-muted">Payment Method:</span><strong>Cash on Delivery</strong></div>
+      ${total ? `<div class="d-flex justify-content-between"><span class="text-muted">Total to Pay:</span><strong class="text-gold">${total}</strong></div>` : ''}
+      ${itemsHtml}
+      ${addressHtml}
+    </div>
+    <p class="text-secondary small mb-0">Keep this reference for any questions about your order.</p>`;
+}
+
 // checkout-success.html: confirm with the server (which confirms with Stripe) before showing "paid".
 async function setupCheckoutSuccess() {
   const box = document.getElementById('checkoutResult');
