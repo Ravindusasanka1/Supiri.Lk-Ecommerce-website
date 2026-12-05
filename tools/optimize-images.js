@@ -117,25 +117,16 @@ async function optimizeLogos() {
     const origW = meta.width || 0;
     const origH = meta.height || 0;
 
-    // Skip when already at/below target height and already palette-encoded.
-    const heightOk = item.maxHeight ? origH <= item.maxHeight : true;
-    const isPalette = Boolean(meta.paletteBitDepth);
-    if (heightOk && isPalette) {
-      skipped += 1;
-      beforeTotal += srcBuf.length;
-      afterTotal += srcBuf.length;
-      continue;
-    }
-
     let pipeline = sharp(srcBuf);
-    if (item.maxHeight && origH > item.maxHeight) {
+    const needsResize = Boolean(item.maxHeight && origH > item.maxHeight);
+    if (needsResize) {
       pipeline = pipeline.resize({ height: item.maxHeight, fit: 'inside', withoutEnlargement: true });
     }
     const { data, info } = await pipeline
       .png({ compressionLevel: 9, palette: true })
       .toBuffer({ resolveWithObject: true });
 
-    if (data.length < srcBuf.length || (item.maxHeight && origH > item.maxHeight)) {
+    if (needsResize || data.length < srcBuf.length - 256) {
       fs.writeFileSync(absPath, data);
       count += 1;
       beforeTotal += srcBuf.length;
@@ -147,7 +138,6 @@ async function optimizeLogos() {
       skipped += 1;
       beforeTotal += srcBuf.length;
       afterTotal += srcBuf.length;
-      console.log(`${item.rel}: skipped (already optimal at ${kb(srcBuf.length)} ${origW}x${origH})`);
     }
   }
 
