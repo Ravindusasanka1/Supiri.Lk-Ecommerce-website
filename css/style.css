@@ -1643,3 +1643,18 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
   text-align: center;
   line-height: 1.25;
 }
+
+/* ===== My Orders: responsive header, touch targets, badge contrast, dark polish ===== */
+.badge.badge-status-pending {
+  background-color: #ffc107 !important;
+  color: #141414 !important;
+}
+.badge.badge-status-paid {
+  background-color: #0f5132 !important;
+  color: #ffffff !important;
+}
+.badge.badge-status-shipped {
+  background-color: #084298 !important;
+  color: #ffffff !important;
+}
+
