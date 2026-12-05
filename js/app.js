@@ -1603,13 +1603,24 @@ function renderCodConfirmation(box, orderRef, order) {
 async function setupCheckoutSuccess() {
   const box = document.getElementById('checkoutResult');
   if (!box) return;
-  const sessionId = new URLSearchParams(location.search).get('session_id') || '';
+  const params = new URLSearchParams(location.search);
+  const sessionId = params.get('session_id') || '';
+  const orderRef = params.get('order') || '';
+
+  // Cash on Delivery: the order already exists, so render it without polling Stripe.
+  if (orderRef) {
+    const stored = readLastOrder();
+    const order = stored && stored.orderRef === orderRef ? stored : null;
+    clearCart();
+    renderCodConfirmation(box, orderRef, order);
+    return;
+  }
   const show = (icon, title, text, extra = '') => {
     box.innerHTML = `<div class="d-inline-flex align-items-center justify-content-center bg-cream rounded-circle mb-3" style="width:70px;height:70px;"><i class="bi ${icon} text-gold display-5"></i></div>
       <h1 class="serif h3 mt-1">${title}</h1><p class="text-secondary small mb-4">${text}</p>${extra}`;
   };
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) {
-    show('bi-question-lg', 'No payment found', 'This link is not valid. If you were charged, please contact support.');
+    show('bi-question-lg', 'No order found', 'This link is not valid. If you were charged, please contact support.');
     return;
   }
   for (let attempt = 0; attempt < 8; attempt++) {
