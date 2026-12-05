@@ -1,0 +1,13 @@
+{
+  "name": "supiri-lk-storefront",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Supiri.Lk storefront assets and developer tooling",
+  "scripts": {
+    "images:optimize": "node tools/optimize-images.js",
+    "perf:lighthouse": "node tools/run-lighthouse.js"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

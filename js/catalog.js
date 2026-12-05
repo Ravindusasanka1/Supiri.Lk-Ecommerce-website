@@ -60,8 +60,8 @@
   ];
 
   function cutout(path) {
-    var match = /^assets\/products\/(.+)\.jpg$/.exec(path || '');
-    return match && CUTOUTS.indexOf(match[1]) !== -1 ? 'assets/products/cutout/' + match[1] + '.png' : path;
+    var match = /^assets\/products\/(.+)\.(?:jpe?g|png|webp)$/.exec(path || '');
+    return match && CUTOUTS.indexOf(match[1]) !== -1 ? 'assets/products/cutout/' + match[1] + '.webp' : path;
   }
 
   function useCutouts(product) {

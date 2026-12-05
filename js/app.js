@@ -2,7 +2,79 @@
  * Supiri.Lk Gents Collection — Customer Storefront JavaScript
  */
 
-const DEFAULT_PRODUCT_IMAGE = 'assets/products/cutout/user-images/oxford-white.png';
+const DEFAULT_PRODUCT_IMAGE = 'assets/products/cutout/user-images/oxford-white.webp';
+
+const PRODUCT_IMAGE_DIMS = {
+  'assets/products/cutout/p1-black.webp': [635, 737],
+  'assets/products/cutout/p1-light-blue.webp': [1000, 600],
+  'assets/products/cutout/p1-white.webp': [386, 438],
+  'assets/products/cutout/p2-black.webp': [388, 430],
+  'assets/products/cutout/p2-navy.webp': [575, 632],
+  'assets/products/cutout/p2-white.webp': [665, 725],
+  'assets/products/cutout/p3-beige.webp': [845, 1000],
+  'assets/products/cutout/p3-black.webp': [426, 901],
+  'assets/products/cutout/p3-cream.webp': [423, 921],
+  'assets/products/cutout/p4-sand.webp': [1000, 600],
+  'assets/products/cutout/p5-black.webp': [1000, 550],
+  'assets/products/cutout/p5-white.webp': [1000, 610],
+  'assets/products/cutout/p7-belt-black.webp': [391, 473],
+  'assets/products/cutout/p7-belt-brown.webp': [736, 906],
+  'assets/products/cutout/p7-belt-tan.webp': [654, 977],
+  'assets/products/cutout/user-images/basic-cream.webp': [715, 810],
+  'assets/products/cutout/user-images/basic-white.webp': [736, 957],
+  'assets/products/cutout/user-images/liner-cream.webp': [702, 1000],
+  'assets/products/cutout/user-images/liner-white.webp': [544, 623],
+  'assets/products/cutout/user-images/oxford-black.webp': [635, 737],
+  'assets/products/cutout/user-images/oxford-blue.webp': [693, 788],
+  'assets/products/cutout/user-images/oxford-white.webp': [386, 438],
+  'assets/products/cutout/user-images/polo-black.webp': [388, 430],
+  'assets/products/cutout/user-images/polo-blue.webp': [575, 632],
+  'assets/products/cutout/user-images/polo-white.webp': [664, 725],
+  'assets/products/cutout/user-images/smart-trouser-cream.webp': [371, 999],
+  'assets/products/cutout/user-images/smart-trouser-navy.webp': [349, 1000],
+  'assets/products/cutout/user-images/smart-trouser-stone.webp': [359, 1000],
+  'assets/products/p1-black.webp': [736, 873],
+  'assets/products/p1-light-blue.webp': [1000, 560],
+  'assets/products/p1-white.webp': [440, 616],
+  'assets/products/p2-black.webp': [440, 616],
+  'assets/products/p2-navy.webp': [736, 681],
+  'assets/products/p2-white.webp': [736, 799],
+  'assets/products/p3-beige.webp': [1000, 829],
+  'assets/products/p3-black.webp': [671, 1000],
+  'assets/products/p3-cream.webp': [720, 989],
+  'assets/products/p4-sand.webp': [1000, 560],
+  'assets/products/p5-black.webp': [1000, 605],
+  'assets/products/p5-white.webp': [1000, 791],
+  'assets/products/p7-belt-black.webp': [474, 474],
+  'assets/products/p7-belt-brown-alt.webp': [500, 500],
+  'assets/products/p7-belt-brown.webp': [736, 922],
+  'assets/products/p7-belt-tan.webp': [736, 981],
+  'assets/products/user-images/basic-cream.webp': [735, 979],
+  'assets/products/user-images/basic-white.webp': [667, 1000],
+  'assets/products/user-images/liner-cream.webp': [714, 1000],
+  'assets/products/user-images/liner-white.webp': [667, 1000],
+  'assets/products/user-images/oxford-black.webp': [736, 873],
+  'assets/products/user-images/oxford-blue.webp': [736, 981],
+  'assets/products/user-images/oxford-white.webp': [440, 616],
+  'assets/products/user-images/polo-black.webp': [440, 616],
+  'assets/products/user-images/polo-blue.webp': [736, 681],
+  'assets/products/user-images/polo-white.webp': [736, 799],
+  'assets/products/user-images/smart-trouser-cream.webp': [667, 1000],
+  'assets/products/user-images/smart-trouser-navy.webp': [513, 1000],
+  'assets/products/user-images/smart-trouser-stone.webp': [667, 1000]
+};
+
+function imageSizeAttrs(src) {
+  const [w, h] = PRODUCT_IMAGE_DIMS[src] || [600, 800];
+  return `width="${w}" height="${h}"`;
+}
+
+function setImageDimensions(el, src) {
+  if (!el) return;
+  const [w, h] = PRODUCT_IMAGE_DIMS[src] || [600, 800];
+  el.width = w;
+  el.height = h;
+}
 
 function resolveColorImage(product, colorName) {
   const colors = (product && product.colors) || [];
@@ -334,7 +406,7 @@ function renderWishlist() {
         <article class="product-card wishlist-card">
           <div class="product-image">
             <a href="${unavailable ? '#' : 'product.html?id=' + item.id}" class="product-image-link">
-              <img src="${displayImage}" alt="${displayName}">
+              <img src="${displayImage}" alt="${displayName}" ${imageSizeAttrs(displayImage)} loading="lazy" decoding="async">
             </a>
             <button type="button" class="wishlist-btn active" data-wishlist-toggle="${item.id}" aria-pressed="true" aria-label="Remove ${displayName} from wishlist" title="Remove from wishlist">
               <i class="bi bi-heart-fill"></i>
@@ -418,7 +490,7 @@ function renderCart() {
 
     box.innerHTML = resolved.map((x, i) => `
       <div class="cart-item d-flex gap-3 align-items-center">
-        <img class="cart-item-image" src="${x.image}" alt="${x.name}">
+        <img class="cart-item-image" src="${x.image}" alt="${x.name}" ${imageSizeAttrs(x.image)} loading="lazy" decoding="async">
         <div class="flex-grow-1">
           <div class="small text-uppercase text-gold font-monospace" style="font-size: 0.65rem;">SUPIRI.LK</div>
           <div class="fw-semibold text-uppercase" style="font-size: 0.88rem; letter-spacing: 0.05em;">${x.name}</div>
@@ -691,13 +763,16 @@ function renderProductCards(list = Catalog.all(), targetId = 'productGrid') {
     return;
   }
 
-  target.innerHTML = list.map(p => `
+  target.innerHTML = list.map((p, i) => {
+    const imgSrc = resolveColorImage(p);
+    const loadingMode = target.id === 'shopGrid' && i < 3 ? 'eager' : 'lazy';
+    return `
     <div class="col-12 col-sm-6 col-lg-4">
       <article class="product-card">
         <div class="product-image">
           ${p.tag ? `<span class="badge badge-gold position-absolute top-0 start-0 mt-3 ms-3 z-2">${p.tag}</span>` : ''}
           <a href="product.html?id=${p.id}" class="product-image-link">
-            <img src="${resolveColorImage(p)}" alt="${p.name}">
+            <img src="${imgSrc}" alt="${p.name}" ${imageSizeAttrs(imgSrc)} loading="${loadingMode}" decoding="async">
           </a>
           <button type="button" class="wishlist-btn ${isInWishlist(p.id) ? 'active' : ''}" data-wishlist-toggle="${p.id}" aria-pressed="${isInWishlist(p.id) ? 'true' : 'false'}" aria-label="Save ${p.name} to wishlist" title="${isInWishlist(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}">
             <i class="bi ${isInWishlist(p.id) ? 'bi-heart-fill' : 'bi-heart'}"></i>
@@ -715,7 +790,8 @@ function renderProductCards(list = Catalog.all(), targetId = 'productGrid') {
         </div>
       </article>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 // Product Details Page Handler
@@ -756,6 +832,7 @@ function loadProductDetail() {
 
   if (mainImage) {
     mainImage.src = primaryImage;
+    setImageDimensions(mainImage, primaryImage);
   }
 
   if (thumbsBox && p.colors) {
@@ -763,7 +840,7 @@ function loadProductDetail() {
       const img = c.image || primaryImage;
       return `
       <button class="thumb ${i === 0 ? 'active' : ''}" data-image="${img}" title="${c.name}">
-        <img src="${img}" alt="${c.name}">
+        <img src="${img}" alt="${c.name}" ${imageSizeAttrs(img)} decoding="async">
       </button>
     `;
     }).join('');
@@ -772,7 +849,10 @@ function loadProductDetail() {
       b.addEventListener('click', () => {
         thumbsBox.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
         b.classList.add('active');
-        if (mainImage) mainImage.src = b.dataset.image;
+        if (mainImage) {
+          mainImage.src = b.dataset.image;
+          setImageDimensions(mainImage, b.dataset.image);
+        }
       });
     });
   }
@@ -884,7 +964,10 @@ function loadProductDetail() {
       btn.addEventListener('click', () => {
         colorBox.querySelectorAll('.color-option').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        if (mainImage) mainImage.src = btn.dataset.image;
+        if (mainImage) {
+          mainImage.src = btn.dataset.image;
+          setImageDimensions(mainImage, btn.dataset.image);
+        }
 
         // Sync gallery thumbnail active state
         thumbsBox?.querySelectorAll('.thumb').forEach(t => {
@@ -986,7 +1069,7 @@ function renderShopTheLook(mainProduct) {
           <div class="bg-white p-3 border">
             <!-- Main Item Row -->
             <div class="look-item-row d-flex align-items-center gap-3">
-              <img src="${resolveColorImage(mainProduct)}" class="look-thumb" alt="${mainProduct.name}">
+              <img src="${resolveColorImage(mainProduct)}" class="look-thumb" alt="${mainProduct.name}" ${imageSizeAttrs(resolveColorImage(mainProduct))} loading="lazy" decoding="async">
               <div class="flex-grow-1">
                 <span class="badge bg-dark text-white rounded-0 px-2 py-1 mb-1" style="font-size:0.6rem;">SELECTED PIECE</span>
                 <div class="fw-semibold">${mainProduct.name}</div>
@@ -998,7 +1081,7 @@ function renderShopTheLook(mainProduct) {
             <!-- Complementary Items -->
             ${lookItems.map(item => `
               <div class="look-item-row d-flex align-items-center gap-3">
-                <img src="${item.image}" class="look-thumb" alt="${item.name}">
+                <img src="${item.image}" class="look-thumb" alt="${item.name}" ${imageSizeAttrs(item.image)} loading="lazy" decoding="async">
                 <div class="flex-grow-1">
                   <div class="fw-semibold">${item.name}</div>
                   <div class="small text-secondary">${money(item.price)} · Size ${item.size}</div>
@@ -1695,7 +1778,10 @@ function openRestockModal(product, size, color, showModal = true) {
   if (colorEl) colorEl.textContent = colorName;
   if (sizeBadgeEl) sizeBadgeEl.textContent = size;
   if (sizeNoticeEl) sizeNoticeEl.textContent = `Size ${size}`;
-  if (imgEl) imgEl.src = imgSrc;
+  if (imgEl) {
+    imgEl.src = imgSrc;
+    setImageDimensions(imgEl, imgSrc);
+  }
   const errEl = document.getElementById('restockFormError');
   if (errEl) errEl.textContent = '';
 
@@ -1741,7 +1827,7 @@ function ensureRestockModalHTML() {
         </div>
         <div class="modal-body p-4 p-md-4">
           <div class="d-flex align-items-center gap-3 p-3 bg-paper border mb-4">
-            <img id="restockProductImg" src="assets/products/cutout/user-images/oxford-white.png" alt="Product thumbnail" class="restock-modal-thumb">
+            <img id="restockProductImg" src="assets/products/cutout/user-images/oxford-white.webp" alt="Product thumbnail" class="restock-modal-thumb" width="386" height="438" loading="lazy" decoding="async">
             <div>
               <span class="out-of-stock-pill mb-1 d-inline-block">OUT OF STOCK</span>
               <div id="restockProductName" class="fw-bold text-dark fs-6">Product Name</div>

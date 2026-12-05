@@ -15,13 +15,13 @@
   var IMG = 'assets/products/cutout/';
 
   var SLIDES = [
-    { id: 1, name: 'Oxford Casual Shirt', type: 'Shirts', img: IMG + 'p1-white.png' },
-    { id: 2, name: 'Classic Polo', type: 'T-Shirts', img: IMG + 'user-images/polo-black.png' },
-    { id: 4, name: 'Linen Shirt', type: 'Shirts', img: IMG + 'user-images/liner-white.png' },
-    { id: 6, name: 'Smart Trouser', type: 'Trousers', img: IMG + 'user-images/smart-trouser-navy.png' },
-    { id: 3, name: 'Slim Chino', type: 'Trousers', img: IMG + 'p3-cream.png' },
-    { id: 5, name: 'Basic Tee', type: 'T-Shirts', img: IMG + 'user-images/basic-cream.png' },
-    { id: 7, name: 'Handcrafted Leather Belt', type: 'Accessories', img: IMG + 'p7-belt-brown.png' }
+    { id: 1, name: 'Oxford Casual Shirt', type: 'Shirts', img: IMG + 'p1-white.webp', w: 386, h: 438 },
+    { id: 2, name: 'Classic Polo', type: 'T-Shirts', img: IMG + 'user-images/polo-black.webp', w: 388, h: 430 },
+    { id: 4, name: 'Linen Shirt', type: 'Shirts', img: IMG + 'user-images/liner-white.webp', w: 544, h: 623 },
+    { id: 6, name: 'Smart Trouser', type: 'Trousers', img: IMG + 'user-images/smart-trouser-navy.webp', w: 349, h: 1000 },
+    { id: 3, name: 'Slim Chino', type: 'Trousers', img: IMG + 'p3-cream.webp', w: 423, h: 921 },
+    { id: 5, name: 'Basic Tee', type: 'T-Shirts', img: IMG + 'user-images/basic-cream.webp', w: 715, h: 810 },
+    { id: 7, name: 'Handcrafted Leather Belt', type: 'Accessories', img: IMG + 'p7-belt-brown.webp', w: 736, h: 906 }
   ];
 
   function HeroShowcase() {
@@ -68,8 +68,12 @@
             key: s.id,
             src: s.img,
             alt: i === index ? s.name : '',
+            width: s.w,
+            height: s.h,
             className: i === index ? 'is-active' : '',
-            loading: i === 0 ? 'eager' : 'lazy'
+            loading: i === 0 ? 'eager' : 'lazy',
+            decoding: 'async',
+            fetchpriority: i === 0 ? 'high' : undefined
           });
         })
       ),
