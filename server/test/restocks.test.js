@@ -274,3 +274,13 @@ test('4. Non-Email (SMS) alert is rejected with 400 and stays Active', async () 
   assert.strictEqual(alertsStore[1].status, 'Active');
   assert.strictEqual(sendCalls.length, 0);
 });
+
+test('5. Already Notified alert returns 409, sends nothing, and keeps original notifiedAt', async () => {
+  const id = '660000000000000000000003';
+  const beforeIso = alertsStore[2].notifiedAt.toISOString();
+  const res = await api(`/api/restocks/${id}/notify`, { method: 'POST' });
+
+  assert.strictEqual(res.status, 409);
+  assert.strictEqual(sendCalls.length, 0);
+  assert.strictEqual(alertsStore[2].notifiedAt.toISOString(), beforeIso);
+});
