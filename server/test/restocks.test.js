@@ -345,3 +345,40 @@ test('11. Auth: POST /:id/notify returns 401 without token and 403 for non-admin
   assert.strictEqual(nonAdmin.status, 403);
   assert.strictEqual(sendCalls.length, 0);
 });
+
+test('12. Automatic notify on 0 -> >0 stock sends once per Active Email alert and skips repeats', async () => {
+  const secondEmail = wrapAlert({
+    _id: new mongoose.Types.ObjectId('660000000000000000000005'),
+    product: productsStore[0]._id,
+    productId: 1,
+    productName: 'Oxford Casual Shirt',
+    size: 'S',
+    color: 'Black',
+    channel: 'Email',
+    contact: 'bob@example.com',
+    status: 'Active',
+  });
+  alertsStore.push(secondEmail);
+  const alreadyNotifiedIso = alertsStore[2].notifiedAt.toISOString();
+
+  const res1 = await api('/api/products/1/stock', { method: 'PATCH', body: { stock: 5 } });
+  assert.strictEqual(res1.status, 200);
+  assert.strictEqual(sendCalls.length, 2);
+  assert.strictEqual(alertsStore[0].status, 'Notified');
+  assert.ok(alertsStore[0].notifiedAt);
+  assert.strictEqual(secondEmail.status, 'Notified');
+  assert.ok(secondEmail.notifiedAt);
+  assert.strictEqual(alertsStore[1].status, 'Active'); // SMS untouched
+  assert.strictEqual(alertsStore[2].notifiedAt.toISOString(), alreadyNotifiedIso); // previously Notified untouched
+
+  // Repeat save with stock > 0 sends nothing
+  const res2 = await api('/api/products/1/stock', { method: 'PATCH', body: { stock: 6 } });
+  assert.strictEqual(res2.status, 200);
+  assert.strictEqual(sendCalls.length, 2);
+
+  // Drop to 0 then back to 5: still no new sends because no Active Email alerts remain
+  await api('/api/products/1/stock', { method: 'PATCH', body: { stock: 0 } });
+  const res3 = await api('/api/products/1/stock', { method: 'PATCH', body: { stock: 5 } });
+  assert.strictEqual(res3.status, 200);
+  assert.strictEqual(sendCalls.length, 2);
+});
