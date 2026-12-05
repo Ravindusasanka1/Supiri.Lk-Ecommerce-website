@@ -284,3 +284,11 @@ test('5. Already Notified alert returns 409, sends nothing, and keeps original n
   assert.strictEqual(sendCalls.length, 0);
   assert.strictEqual(alertsStore[2].notifiedAt.toISOString(), beforeIso);
 });
+
+test('6. Cancelled alert returns 409 and sends nothing', async () => {
+  const id = '660000000000000000000004';
+  const res = await api(`/api/restocks/${id}/notify`, { method: 'POST' });
+
+  assert.strictEqual(res.status, 409);
+  assert.strictEqual(sendCalls.length, 0);
+});
