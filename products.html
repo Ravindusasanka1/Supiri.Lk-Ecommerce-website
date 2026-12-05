@@ -56,7 +56,7 @@ async function uploadImage(file, statusEl, targetId) {
     // apiFetch, so the upload goes to the API server (not the page's own host) with the admin token.
     const data = await apiFetch('/uploads/image', { method: 'POST', body: formData });
     document.getElementById(targetId).value = data.url;
-    statusEl.innerHTML = `<img src="${escapeHtml(data.url)}" style="max-width:50px;max-height:50px;border-radius:4px;">`;
+    statusEl.innerHTML = `<img src="${escapeHtml(data.url)}" width="600" height="800" loading="lazy" decoding="async" style="max-width:50px;max-height:50px;border-radius:4px;">`;
   } catch (err) {
     statusEl.innerHTML = `<small class="text-danger">${escapeHtml(err.message)}</small>`;
   }
@@ -73,7 +73,7 @@ document.getElementById('productImageFile').addEventListener('change', (e) => {
 });
 // Shows the saved photo (edit mode) or clears the preview.
 function showProductPhoto(url) {
-  document.getElementById('productImageStatus').innerHTML = url ? `<img src="${escapeHtml(url)}" style="max-width:50px;max-height:50px;border-radius:4px;">` : '';
+  document.getElementById('productImageStatus').innerHTML = url ? `<img src="${escapeHtml(url)}" width="600" height="800" loading="lazy" decoding="async" style="max-width:50px;max-height:50px;border-radius:4px;">` : '';
 }
 function currentQuery(){ return (document.getElementById('search').value || '').trim(); }
 async function load(){
