@@ -8,6 +8,12 @@ const schemas = require('../validation/schemas');
 
 const router = express.Router();
 
+// Escape a value before using it inside a RegExp (email addresses and phone numbers
+// both contain characters such as "." and "+").
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 const subscribeLimiter = rateLimit({
   windowMs: 60_000,
   limit: 10,
@@ -36,7 +42,8 @@ router.post('/', subscribeLimiter, validate({ body: schemas.createRestock }), as
       size: body.size,
       color,
       channel,
-      contact,
+      // Alerts created elsewhere keep the original case, so compare case-insensitively.
+      contact: { $regex: `^${escapeRegExp(contact)}$`, $options: 'i' },
       status: 'Active',
     }).lean();
 
