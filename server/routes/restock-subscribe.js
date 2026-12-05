@@ -31,6 +31,18 @@ router.post('/', subscribeLimiter, validate({ body: schemas.createRestock }), as
     const channel = body.channel || 'Email';
     const contact = String(body.contact).trim().toLowerCase();
 
+    const existing = await RestockAlert.findOne({
+      productId: product.legacyId,
+      size: body.size,
+      color,
+      contact,
+      status: 'Active',
+    }).lean();
+
+    if (existing) {
+      return res.status(200).json({ ok: true, status: 'Active', duplicate: true });
+    }
+
     await RestockAlert.create({
       product: product._id,
       productId: product.legacyId,
