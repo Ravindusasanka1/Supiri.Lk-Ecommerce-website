@@ -5,7 +5,7 @@ const { toLegacyRestock } = require('../utils/serializers');
 const { toPublicError, logServerError } = require('../utils/errors');
 const validate = require('../middleware/validate');
 const schemas = require('../validation/schemas');
-const { notifyRestockAlert } = require('../utils/notify');
+const { sendRestockAlertEmail, notifyRestockAlert } = require('../utils/notify');
 
 const router = express.Router();
 const restockIdOptions = { params: { status: 404, message: 'Restock alert not found' } };
