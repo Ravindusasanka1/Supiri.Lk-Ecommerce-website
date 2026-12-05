@@ -111,6 +111,19 @@ async function handleRestockAction(action,id,btn){
     }
     return;
   }
+  if(action==='delete'){
+    if(!confirm('Permanently delete this restock alert? This cannot be undone.'))return;
+    btn.disabled=true;
+    try{
+      await apiFetch('/restocks/'+encodeURIComponent(id),{method:'DELETE'});
+      await load();
+      showRestockToast('Restock alert deleted.','success');
+    }catch(e){
+      console.error(e);
+      showRestockToast(safeErrorMessage(e),'danger');
+      btn.disabled=false;
+    }
+  }
 }
 async function clearRestockAlerts(){if(!confirm('Clear all restock alert subscriptions?'))return;try{await apiFetch('/restocks',{method:'DELETE'});await load();}catch(e){showError(e)}}
 </script>
