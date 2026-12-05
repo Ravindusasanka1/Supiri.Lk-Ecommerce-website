@@ -9,6 +9,26 @@ const { sendRestockAlertEmail, notifyRestockAlert } = require('../utils/notify')
 
 const router = express.Router();
 const restockIdOptions = { params: { status: 404, message: 'Restock alert not found' } };
+const inFlightNotifyIds = new Set();
+
+function mapSendFailure(result) {
+  if (result && result.reason === 'no-smtp') {
+    return {
+      status: 503,
+      message: 'Email is not configured. Add the SMTP settings on the server and try again.',
+    };
+  }
+  if (result && result.reason === 'channel') {
+    return { status: 400, message: 'Only Email restock alerts can be notified.' };
+  }
+  if (result && result.reason === 'contact') {
+    return { status: 400, message: 'This restock alert has no valid email contact.' };
+  }
+  return {
+    status: 502,
+    message: 'The restock email could not be sent. The alert is still Active; try again shortly.',
+  };
+}
 
 router.get('/', validate({ query: schemas.restockQuery }), async (req, res) => {
   try {
