@@ -54,6 +54,20 @@ function saveCart(c) {
   renderCart();
 }
 
+/**
+ * Empties the cart after a confirmed order. Storage can be blocked in private
+ * mode, so a failed write must not stop the confirmation screen from loading.
+ */
+function clearCart() {
+  try {
+    saveCart([]);
+  } catch (e) {
+    try { localStorage.removeItem('supiriCart'); } catch (e2) { /* storage blocked */ }
+    updateCartBadge();
+    renderCart();
+  }
+}
+
 function updateCartBadge() {
   const cart = getCart();
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
