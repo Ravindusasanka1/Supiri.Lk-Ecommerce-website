@@ -461,6 +461,14 @@
 
     window.addEventListener('resize', syncScrollableTableRegion);
 
+    syncNavBadgeLabels();
+    if (typeof MutationObserver === 'function') {
+      const obs = new MutationObserver(syncNavBadgeLabels);
+      [el('navWishlistLink'), el('navCartLink')].forEach((link) => {
+        if (link) obs.observe(link, { childList: true, subtree: true, characterData: true });
+      });
+    }
+
     el('ordersList')?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-view-order]');
       if (!btn) return;
