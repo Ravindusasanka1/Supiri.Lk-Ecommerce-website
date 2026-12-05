@@ -1,4 +1,5 @@
 const { normalizeProduct } = require('../../shared/product-schema');
+const { webpIfAvailable } = require('./images');
 
 const colomboDateTimeFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Colombo',
@@ -23,7 +24,11 @@ function formatDateTime(value) {
 }
 
 function toProductDTO(p) {
-  return normalizeProduct(p);
+  const dto = normalizeProduct(p);
+  if (Array.isArray(dto.colors)) {
+    dto.colors = dto.colors.map((c) => ({ ...c, image: webpIfAvailable(c.image) }));
+  }
+  return dto;
 }
 
 function toLegacyCustomer(c) {
