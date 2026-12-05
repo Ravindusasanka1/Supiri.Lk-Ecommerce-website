@@ -60,6 +60,8 @@ function toLegacyRestock(a) {
     contact: a.contact,
     date: formatDateTime(a.requestedAt),
     status: a.status,
+    notifiedAt: toIsoString(a.notifiedAt),
+    cancelledAt: toIsoString(a.cancelledAt),
   };
 }
 

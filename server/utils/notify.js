@@ -52,26 +52,26 @@ async function notifyOrderStatus(order, status) {
 }
 
 /**
- * Send a restock notification email for a single alert and mark it Notified.
+ * Send a restock email without mutating or saving the alert document.
  * @param {object} alert
  * @param {object|null} product
- * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', error?: string }>}
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', reason?: string, error?: string }>}
  */
-async function notifyRestockAlert(alert, product) {
+async function sendRestockAlertEmail(alert, product) {
   if (!alert) {
-    return { ok: false, status: 'Skipped', error: 'Restock alert is required' };
+    return { ok: false, status: 'Skipped', reason: 'alert', error: 'Restock alert is required' };
   }
   if (alert.channel !== 'Email') {
-    return { ok: false, status: 'Skipped', error: 'Channel is not Email' };
+    return { ok: false, status: 'Skipped', reason: 'channel', error: 'Channel is not Email' };
   }
 
   const to = String(alert.contact || '').trim();
   if (!to.includes('@')) {
-    return { ok: false, status: 'Skipped', error: 'Alert has no email contact' };
+    return { ok: false, status: 'Skipped', reason: 'contact', error: 'Alert has no email contact' };
   }
 
   if (!process.env.SMTP_HOST || !process.env.SMTP_HOST.trim()) {
-    return { ok: false, status: 'Skipped', error: 'SMTP is not configured' };
+    return { ok: false, status: 'Skipped', reason: 'no-smtp', error: 'SMTP is not configured' };
   }
 
   const mail = restockEmail(alert, product);
@@ -84,7 +84,27 @@ async function notifyRestockAlert(alert, product) {
       text: mail.text,
     });
   } catch (err) {
-    return { ok: false, status: 'Failed', error: err.message };
+    const msg = String((err && err.message) || 'Failed to send email');
+    if (msg.startsWith('SMTP is not configured') || msg.startsWith('Invalid SMTP_PORT')) {
+      return { ok: false, status: 'Skipped', reason: 'no-smtp', error: msg };
+    }
+    return { ok: false, status: 'Failed', reason: 'send-failed', error: msg };
+  }
+
+  return { ok: true, status: 'Sent' };
+}
+
+/**
+ * Send a restock notification email for a single alert and mark it Notified
+ * only after delivery succeeds and persists.
+ * @param {object} alert
+ * @param {object|null} product
+ * @returns {Promise<{ ok: boolean, status: 'Sent'|'Skipped'|'Failed', reason?: string, error?: string }>}
+ */
+async function notifyRestockAlert(alert, product) {
+  const sendResult = await sendRestockAlertEmail(alert, product);
+  if (!sendResult.ok) {
+    return sendResult;
   }
 
   if (alert.status !== 'Notified') {
@@ -94,6 +114,11 @@ async function notifyRestockAlert(alert, product) {
       await alert.save();
     } catch (saveErr) {
       console.error('Failed to mark restock alert as Notified:', saveErr.message);
+      return {
+        ok: false,
+        status: 'Failed',
+        error: 'The alert was sent but could not be marked Notified',
+      };
     }
   }
 
@@ -170,6 +195,7 @@ async function notifyAdminNewOrder(order) {
 
 module.exports = {
   notifyOrderStatus,
+  sendRestockAlertEmail,
   notifyRestockAlert,
   notifyRestockSubscribers,
   notifyAdminNewOrder,

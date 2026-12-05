@@ -58,4 +58,8 @@ Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }]
 - The endpoint is public, limited to 10 requests a minute per IP, and can only create a subscription.
 - Body: `{ productId, size, color?, contact, channel? }`. The size must be one the product lists (sold-out sizes included).
 - Repeating the same product, size, colour, channel and contact returns `200 { duplicate: true }` instead of creating a second active alert. Contact matching is case-insensitive.
-- `GET`, `PATCH` and `DELETE` on `/api/restocks` stay admin-only because they expose every subscriber's contact details.
+- `GET`, `PATCH`, `POST` and `DELETE` on `/api/restocks` stay admin-only because they expose every subscriber's contact details.
+- **Admin Notify (`POST /api/restocks/:id/notify`)**: sends the restock email for a single `Active` `Email` alert (`SMS` and `WhatsApp` return `400`; already `Notified` or `Cancelled` return `409`). The alert is marked `Notified` with `notifiedAt` only after `sendMail` succeeds; SMTP misconfiguration (`503`) or send failure (`502`) leaves the alert `Active`.
+- **Status changes (`PATCH /api/restocks/:id/status`)**: state-only (`Active` or `Cancelled`); passing `Notified` returns `422` so email delivery can never be bypassed.
+- **Automatic notify**: raising a product's stock from `<= 0` to `> 0` emails all `Active` `Email` subscribers for that product once and marks only successfully sent alerts as `Notified`.
+- Run `npm run test:restocks` in `server/` to verify manual and automatic restock notification behaviour.

@@ -1,5 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supiri.Lk — Inventory</title>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="assets/logo/favicon.png">
+<title>Supiri.Lk — Inventory</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"></head><body><div class="container-fluid"><div class="row">
 <aside class="col-md-3 col-lg-2 admin-sidebar p-3">
 <a href="index.html" class="brand-lockup brand-lockup--light" aria-label="the supiri.lk — admin panel">
@@ -20,15 +21,132 @@
 <main class="col-md-9 col-lg-10 p-4 p-lg-5"><div class="admin-topbar d-flex justify-content-end align-items-center gap-2">
 <a href="index.html" class="btn btn-outline-custom">Store</a>
 </div><h1 class="fw-bold">Inventory</h1><p class="text-secondary">Live stock & customer restock alert subscriptions.</p><div class="row g-3 mb-4" id="stats"></div><div class="table-card mb-5"><div class="p-3 border-bottom"><h5 class="mb-0 fw-semibold">Product Stock Levels</h5></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Stock</th><th>Status</th><th>Update</th></tr></thead><tbody id="rows"></tbody></table></div><div id="stockPager" class="p-3"></div></div>
-<div class="table-card"><div class="p-3 border-bottom d-flex justify-content-between align-items-center"><h5 class="mb-0 fw-semibold"><i class="bi bi-bell text-gold me-2"></i> Restock Alert Subscriptions</h5><button class="btn btn-sm btn-outline-danger" onclick="clearRestockAlerts()">Clear All</button></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Product</th><th>Size</th><th>Colour</th><th>Channel</th><th>Contact</th><th>Requested Date</th><th>Status</th></tr></thead><tbody id="restockRows"></tbody></table></div><div id="restockPager" class="p-3"></div></div></main></div></div>
+<div class="table-card"><div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2"><h5 class="mb-0 fw-semibold"><i class="bi bi-bell text-gold me-2"></i> Restock Alert Subscriptions</h5><div class="d-flex flex-wrap align-items-center gap-2"><select id="restockStatusFilter" class="form-select form-select-sm" style="width:auto" aria-label="Filter restock alerts by status"><option value="">All statuses</option><option value="Active">Active</option><option value="Notified">Notified</option><option value="Cancelled">Cancelled</option></select><button id="clearRestockBtn" type="button" class="btn btn-sm btn-outline-danger" onclick="clearRestockAlerts()" disabled>Clear All</button></div></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Product</th><th>Size</th><th>Colour</th><th>Channel</th><th>Contact</th><th>Requested Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="restockRows"></tbody></table></div><div id="restockPager" class="p-3"></div></div></main></div></div>
+<div id="restockToast" role="status" aria-live="polite" hidden></div>
 <script src="js/api.js"></script><script src="js/table.js"></script><script>
-let stockItems=[],stockThreshold=10,stockPage=1,restockAlerts=[],restockPage=1;
+let stockItems=[],stockThreshold=10,stockPage=1,restockAlerts=[],restockPage=1,restockToastTimer=null;
+function showRestockToast(message,kind){
+  const el=document.getElementById('restockToast');
+  if(!el)return;
+  const type=kind==='danger'?'danger':'success';
+  el.className='position-fixed bottom-0 end-0 m-3 shadow alert alert-'+type;
+  el.style.zIndex='1080';
+  el.textContent=message;
+  el.hidden=false;
+  clearTimeout(restockToastTimer);
+  restockToastTimer=setTimeout(()=>{el.hidden=true;},5000);
+}
+function formatRestockTime(iso){
+  if(!iso)return '';
+  const d=new Date(iso);
+  if(Number.isNaN(d.getTime()))return '';
+  return d.toLocaleString('en-LK',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
 function renderStock(){const pg=paginate(stockItems,stockPage,10);stockPage=pg.page;document.getElementById('rows').innerHTML=pg.items.length?pg.items.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.sku)}</td><td>${escapeHtml(x.category)}</td><td><input id="q${x.id}" type="number" min="0" value="${x.stock}" class="form-control" style="max-width:120px"></td><td>${x.stock<=stockThreshold?'<span class="badge text-bg-warning">Low Stock</span>':'<span class="badge text-bg-success">In Stock</span>'}</td><td><button class="btn btn-sm btn-dark-custom" onclick="updateStock(${x.id})">Save</button></td></tr>`).join(''):'<tr><td colspan="6" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('stockPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{stockPage=n;renderStock()}})}
 function restockBadgeClass(status){if(status==='Notified')return 'text-bg-success';if(status==='Cancelled')return 'text-bg-secondary';return 'text-bg-info';}
-function renderRestock(){const pg=paginate(restockAlerts,restockPage,10);restockPage=pg.page;const restockEl=document.getElementById('restockRows');if(pg.items.length===0){restockEl.innerHTML='<tr><td colspan="7" class="text-center py-4 text-muted">No active restock alert subscriptions yet.</td></tr>';}else{restockEl.innerHTML=pg.items.map(a=>`<tr><td><strong>${escapeHtml(a.productName)}</strong></td><td><span class="badge bg-dark">${escapeHtml(a.size)}</span></td><td>${escapeHtml(a.color)}</td><td><span class="badge bg-secondary">${escapeHtml(a.channel)}</span></td><td class="font-monospace">${escapeHtml(a.contact)}</td><td><small class="text-muted">${escapeHtml(a.date)}</small></td><td><span class="badge ${restockBadgeClass(a.status)}">${escapeHtml(a.status||'Active')}</span></td></tr>`).join('');}renderPager(document.getElementById('restockPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{restockPage=n;renderRestock()}})}
+function renderRestock(){
+  const filterVal=document.getElementById('restockStatusFilter').value;
+  const filtered=filterVal?restockAlerts.filter(a=>a.status===filterVal):restockAlerts;
+  const clearBtn=document.getElementById('clearRestockBtn');
+  if(clearBtn)clearBtn.disabled=restockAlerts.length===0;
+  const pg=paginate(filtered,restockPage,10);
+  restockPage=pg.page;
+  const restockEl=document.getElementById('restockRows');
+  if(pg.items.length===0){
+    const msg=filterVal?`No ${escapeHtml(filterVal.toLowerCase())} restock alert subscriptions.`:'No active restock alert subscriptions yet.';
+    restockEl.innerHTML=`<tr><td colspan="8" class="text-center py-4 text-muted">${msg}</td></tr>`;
+  }else{
+    restockEl.innerHTML=pg.items.map(a=>{
+      const status=a.status||'Active';
+      const isActive=status==='Active';
+      const isEmail=a.channel==='Email';
+      const canNotify=isActive&&isEmail;
+      let notifyReason='Send restock notification email';
+      if(!isActive)notifyReason='Only active alerts can be notified';
+      else if(!isEmail)notifyReason='Only Email alerts can be notified';
+      const notifiedTxt=a.notifiedAt?formatRestockTime(a.notifiedAt):'';
+      const cancelledTxt=a.cancelledAt?formatRestockTime(a.cancelledAt):'';
+      const timeDetail=status==='Notified'&&notifiedTxt
+        ?`<br><small class="text-muted">Sent ${escapeHtml(notifiedTxt)}</small>`
+        :(status==='Cancelled'&&cancelledTxt?`<br><small class="text-muted">Cancelled ${escapeHtml(cancelledTxt)}</small>`:'');
+      const safeId=escapeHtml(a.id);
+      const notifyBtn=`<button type="button" class="btn btn-sm btn-dark-custom" data-restock-action="notify" data-id="${safeId}"${canNotify?'':' disabled'} title="${escapeHtml(notifyReason)}" aria-label="${escapeHtml(notifyReason)}">Notify</button>`;
+      const cancelBtn=isActive?`<button type="button" class="btn btn-sm btn-outline-secondary" data-restock-action="cancel" data-id="${safeId}">Cancel</button>`:'';
+      const deleteBtn=`<button type="button" class="btn btn-sm btn-outline-danger" data-restock-action="delete" data-id="${safeId}">Delete</button>`;
+      return `<tr><td><strong>${escapeHtml(a.productName)}</strong></td><td><span class="badge bg-dark">${escapeHtml(a.size)}</span></td><td>${escapeHtml(a.color)}</td><td><span class="badge bg-secondary">${escapeHtml(a.channel)}</span></td><td class="font-monospace">${escapeHtml(a.contact)}</td><td><small class="text-muted">${escapeHtml(a.date)}</small></td><td><span class="badge ${restockBadgeClass(status)}">${escapeHtml(status)}</span>${timeDetail}</td><td><div class="d-flex flex-wrap gap-1">${notifyBtn}${cancelBtn}${deleteBtn}</div></td></tr>`;
+    }).join('');
+  }
+  renderPager(document.getElementById('restockPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{restockPage=n;renderRestock()}});
+}
 async function load(){try{const [p,s,alerts]=await Promise.all([apiFetch('/products?all=1'),apiFetch('/settings'),apiFetch('/restocks')]);const activeAlerts=Array.isArray(alerts)?alerts.filter(a=>a.status==='Active').length:0;document.getElementById('stats').innerHTML=`<div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold">${p.length}</div><div class="text-secondary">Products</div></div></div><div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold">${p.reduce((a,x)=>a+Number(x.stock),0)}</div><div class="text-secondary">Units in Stock</div></div></div><div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold text-danger">${p.filter(x=>x.stock<=s.threshold).length}</div><div class="text-secondary">Low Stock</div></div></div><div class="col-md-3"><div class="stat-card"><div class="display-6 fw-bold text-gold">${activeAlerts}</div><div class="text-secondary">Restock Alerts</div></div></div>`;stockItems=p;stockThreshold=s.threshold;restockAlerts=Array.isArray(alerts)?alerts:[];renderStock();renderRestock();}catch(e){showError(e)}}
 async function updateStock(id){try{await apiFetch('/products/'+id+'/stock',{method:'PATCH',body:JSON.stringify({stock:Number(document.getElementById('q'+id).value)})});load()}catch(e){showError(e)}}
-async function clearRestockAlerts(){if(!confirm('Clear all restock alert subscriptions?'))return;try{await apiFetch('/restocks',{method:'DELETE'});await load();}catch(e){showError(e)}}
+async function handleRestockAction(action,id,btn){
+  const alertItem=restockAlerts.find(a=>a.id===id);
+  if(!alertItem)return;
+  if(action==='notify'){
+    if(!confirm(`Send restock email to ${alertItem.contact}?`))return;
+    btn.disabled=true;
+    try{
+      await apiFetch('/restocks/'+encodeURIComponent(id)+'/notify',{method:'POST'});
+      await load();
+      showRestockToast('Restock notification email sent.','success');
+    }catch(e){
+      console.error(e);
+      showRestockToast(safeErrorMessage(e),'danger');
+      await load().catch(()=>{});
+    }
+    return;
+  }
+  if(action==='cancel'){
+    if(!confirm(`Cancel restock alert for ${alertItem.contact}?`))return;
+    btn.disabled=true;
+    try{
+      await apiFetch('/restocks/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status:'Cancelled'})});
+      await load();
+      showRestockToast('Restock alert cancelled.','success');
+    }catch(e){
+      console.error(e);
+      showRestockToast(safeErrorMessage(e),'danger');
+      btn.disabled=false;
+    }
+    return;
+  }
+  if(action==='delete'){
+    if(!confirm('Permanently delete this restock alert? This cannot be undone.'))return;
+    btn.disabled=true;
+    try{
+      await apiFetch('/restocks/'+encodeURIComponent(id),{method:'DELETE'});
+      await load();
+      showRestockToast('Restock alert deleted.','success');
+    }catch(e){
+      console.error(e);
+      showRestockToast(safeErrorMessage(e),'danger');
+      btn.disabled=false;
+    }
+  }
+}
+async function clearRestockAlerts(){
+  if(restockAlerts.length===0)return;
+  const count=restockAlerts.length;
+  if(!confirm(`Clear all ${count} restock alert subscription${count===1?'':'s'}? This cannot be undone.`))return;
+  const btn=document.getElementById('clearRestockBtn');
+  if(btn)btn.disabled=true;
+  try{
+    await apiFetch('/restocks',{method:'DELETE'});
+    await load();
+    showRestockToast('All restock alerts cleared.','success');
+  }catch(e){
+    console.error(e);
+    showRestockToast(safeErrorMessage(e),'danger');
+    if(btn)btn.disabled=restockAlerts.length===0;
+  }
+}
+document.getElementById('restockStatusFilter').addEventListener('change',function(){restockPage=1;renderRestock();});
+document.getElementById('restockRows').addEventListener('click',function(e){
+  const btn=e.target.closest('[data-restock-action]');
+  if(!btn||btn.disabled)return;
+  handleRestockAction(btn.dataset.restockAction,btn.dataset.id,btn);
+});
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
