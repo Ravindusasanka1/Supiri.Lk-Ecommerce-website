@@ -71,6 +71,12 @@ customer routes need a customer ID token.
 | TC-63 | Related Products | Deterministic order across reloads | 1. Note the 3 card titles and order on `product.html?id=1`<br>2. Reload the page | Exact same 3 cards appear in the exact same order; clicking a card opens its `product.html?id=N` |
 | TC-64 | Related Products | Hidden when no candidates or API fails | 1. Load with only 1 active product or stop API | `#relatedProductsSection` remains hidden (`d-none`) and grid is empty |
 | TC-65 | Related Products | Mobile layout (375px) | 1. Resize `product.html?id=1` to 375px width | Related product cards stack in a single column with zero horizontal overflow |
+| TC-70 | EER-79 | COD order shows the confirmation screen | 1. Add items to the cart<br>2. Check out with Cash on Delivery | Redirects to `checkout-success.html?order=...`; shows the order reference, "Cash on Delivery", total, item lines and delivery address |
+| TC-71 | EER-79 | Cart is cleared after a COD order | 1. Place a COD order<br>2. Check the header badge and `cart.html` | Badge reads 0 and the cart page is empty; the order still exists in admin Orders |
+| TC-72 | EER-79 | Refreshing the confirmation keeps the details | 1. Place a COD order<br>2. Refresh the confirmation page | Same reference, total, items and address remain visible |
+| TC-73 | EER-79 | Confirmation link opened in a new tab | 1. Copy the confirmation URL<br>2. Open it in a new tab | Shows the order reference and "Cash on Delivery"; no item or address data is exposed |
+| TC-74 | EER-79 | Stripe confirmation still works | 1. Complete a Stripe test payment<br>2. Return to `checkout-success.html?session_id=...` | Shows the paid receipt and clears the cart, unchanged from A2 |
+| TC-75 | EER-79 | Confirmation layout and accessibility | 1. Open a COD confirmation at 320px and 1440px<br>2. Inspect `#checkoutResult` | No horizontal overflow at either width; `#checkoutResult` keeps `aria-live="polite"` |
 
 ## C. Automated suites
 
