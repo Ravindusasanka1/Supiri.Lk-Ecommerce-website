@@ -1,0 +1,231 @@
+/**
+ * Tests for admin Restock Alert Notify flow & automatic restock notifications.
+ * Run from server/: npm run test:restocks
+ */
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const express = require('express');
+const mongoose = require('mongoose');
+
+// 1. Fake ../firebase before anything loads requireAdmin.
+const TOKENS = {
+  admin: { uid: 'u-admin', email: 'admin@example.com', email_verified: true, admin: true },
+  user: { uid: 'u-user', email: 'user@example.com', email_verified: true, admin: false },
+};
+const firebasePath = require.resolve('../firebase');
+require.cache[firebasePath] = {
+  id: firebasePath,
+  filename: firebasePath,
+  loaded: true,
+  exports: {
+    auth: {
+      verifyIdToken: async (t) => {
+        if (!TOKENS[t]) throw new Error('bad token');
+        return TOKENS[t];
+      },
+    },
+  },
+};
+
+// 2. Fake ../services/email before ../utils/notify loads and destructures sendMail.
+let sendCalls = [];
+let sendMode = 'ok'; // 'ok' | 'fail' | 'slow'
+let slowRelease = null;
+const emailPath = require.resolve('../services/email');
+require.cache[emailPath] = {
+  id: emailPath,
+  filename: emailPath,
+  loaded: true,
+  exports: {
+    sendMail: async (mail) => {
+      if (sendMode === 'fail') throw new Error('SMTP connection refused');
+      if (sendMode === 'slow') {
+        await new Promise((resolve) => {
+          slowRelease = resolve;
+        });
+      }
+      sendCalls.push(mail);
+      return { messageId: 'test-' + sendCalls.length };
+    },
+  },
+};
+
+const RestockAlert = require('../models/RestockAlert');
+const Product = require('../models/Product');
+const requireAdmin = require('../middleware/requireAdmin');
+const restocksRouter = require('../routes/restocks');
+const productsRouter = require('../routes/products');
+
+let server;
+let base;
+let alertsStore;
+let productsStore;
+const originalSmtpHost = process.env.SMTP_HOST;
+
+function wrapAlert(data) {
+  return {
+    _id: new mongoose.Types.ObjectId(),
+    requestedAt: new Date('2026-10-01T10:00:00.000Z'),
+    status: 'Active',
+    color: 'Standard',
+    channel: 'Email',
+    ...data,
+    save: async function () {
+      return this;
+    },
+  };
+}
+
+function wrapProduct(data) {
+  return {
+    _id: new mongoose.Types.ObjectId(),
+    legacyId: 1,
+    sku: 'SH-OXF-01',
+    name: 'Oxford Casual Shirt',
+    category: 'Shirts',
+    price: 4990,
+    stock: 0,
+    sizes: ['M', 'L'],
+    outOfStockSizes: ['S'],
+    colors: [{ name: 'White', hex: '#ffffff', image: 'assets/products/p1-white.jpg' }],
+    active: true,
+    ...data,
+    save: async function () {
+      return this;
+    },
+  };
+}
+
+before(async () => {
+  RestockAlert.find = (filter = {}) => {
+    const matches = alertsStore.filter((a) => {
+      if (filter.status !== undefined && a.status !== filter.status) return false;
+      if (filter.channel !== undefined && a.channel !== filter.channel) return false;
+      if (filter.product !== undefined && String(a.product) !== String(filter.product)) return false;
+      return true;
+    });
+    return {
+      then: (resolve, reject) => Promise.resolve(matches.slice()).then(resolve, reject),
+      sort: async () => matches.slice(),
+    };
+  };
+
+  RestockAlert.findById = async (id) =>
+    alertsStore.find((a) => String(a._id) === String(id)) || null;
+
+  RestockAlert.create = async (payload) => {
+    const doc = wrapAlert(payload);
+    alertsStore.push(doc);
+    return doc;
+  };
+
+  RestockAlert.deleteMany = async () => {
+    const deletedCount = alertsStore.length;
+    alertsStore = [];
+    return { deletedCount };
+  };
+
+  RestockAlert.findByIdAndDelete = async (id) => {
+    const idx = alertsStore.findIndex((a) => String(a._id) === String(id));
+    if (idx === -1) return null;
+    const [removed] = alertsStore.splice(idx, 1);
+    return removed;
+  };
+
+  Product.findById = async (id) =>
+    productsStore.find((p) => String(p._id) === String(id)) || null;
+
+  Product.findOne = async (query = {}) => {
+    if (query.legacyId !== undefined) {
+      return productsStore.find((p) => String(p.legacyId) === String(query.legacyId)) || null;
+    }
+    return null;
+  };
+
+  const app = express();
+  app.use(express.json());
+  app.use('/api/restocks', requireAdmin, restocksRouter);
+  app.use('/api/products', productsRouter);
+  await new Promise((resolve) => {
+    server = app.listen(0, resolve);
+  });
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(() => {
+  if (originalSmtpHost === undefined) delete process.env.SMTP_HOST;
+  else process.env.SMTP_HOST = originalSmtpHost;
+  return server && server.close();
+});
+
+beforeEach(() => {
+  sendCalls = [];
+  sendMode = 'ok';
+  slowRelease = null;
+  process.env.SMTP_HOST = 'smtp.test';
+
+  const prod1 = wrapProduct({ legacyId: 1, name: 'Oxford Casual Shirt', stock: 0 });
+  productsStore = [prod1];
+
+  alertsStore = [
+    wrapAlert({
+      _id: new mongoose.Types.ObjectId('660000000000000000000001'),
+      product: prod1._id,
+      productId: 1,
+      productName: 'Oxford Casual Shirt',
+      size: 'S',
+      color: 'White',
+      channel: 'Email',
+      contact: 'alice@example.com',
+      status: 'Active',
+    }),
+    wrapAlert({
+      _id: new mongoose.Types.ObjectId('660000000000000000000002'),
+      product: prod1._id,
+      productId: 1,
+      productName: 'Oxford Casual Shirt',
+      size: 'M',
+      color: 'Black',
+      channel: 'SMS',
+      contact: '+94 77 123 4567',
+      status: 'Active',
+    }),
+    wrapAlert({
+      _id: new mongoose.Types.ObjectId('660000000000000000000003'),
+      product: prod1._id,
+      productId: 1,
+      productName: 'Oxford Casual Shirt',
+      size: 'L',
+      color: 'White',
+      channel: 'Email',
+      contact: 'already@example.com',
+      status: 'Notified',
+      notifiedAt: new Date('2026-09-25T08:00:00.000Z'),
+    }),
+    wrapAlert({
+      _id: new mongoose.Types.ObjectId('660000000000000000000004'),
+      product: prod1._id,
+      productId: 1,
+      productName: 'Oxford Casual Shirt',
+      size: 'XL',
+      color: 'White',
+      channel: 'Email',
+      contact: 'cancelled@example.com',
+      status: 'Cancelled',
+      cancelledAt: new Date('2026-09-26T08:00:00.000Z'),
+    }),
+  ];
+});
+
+async function api(path, { method = 'GET', token = 'admin', body } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(base + path, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data };
+}
