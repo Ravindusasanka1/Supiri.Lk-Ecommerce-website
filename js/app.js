@@ -54,6 +54,42 @@ function saveCart(c) {
   renderCart();
 }
 
+/**
+ * Empties the cart after a confirmed order. Storage can be blocked in private
+ * mode, so a failed write must not stop the confirmation screen from loading.
+ */
+function clearCart() {
+  try {
+    saveCart([]);
+  } catch (e) {
+    try { localStorage.removeItem('supiriCart'); } catch (e2) { /* storage blocked */ }
+    updateCartBadge();
+    renderCart();
+  }
+}
+
+const LAST_ORDER_KEY = 'supiriLastOrder';
+
+/**
+ * Saves the confirmed order so checkout-success.html can show it after the
+ * redirect. sessionStorage is per-tab and disappears when the tab closes.
+ */
+function saveLastOrder(order) {
+  try {
+    sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+  } catch (e) { /* storage blocked: the page falls back to the URL reference */ }
+}
+
+/** Reads the confirmed order for this tab, or null when there is none. */
+function readLastOrder() {
+  try {
+    const raw = sessionStorage.getItem(LAST_ORDER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function updateCartBadge() {
   const cart = getCart();
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -1461,12 +1497,25 @@ function setupStripeCheckout() {
 
     if (method === 'cod') {
       submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Placing order…';
+      let redirectTo = '';
       try {
         const data = await submitCodOrder(items, customer);
         const totalLabel = Number.isFinite(Number(data.totalAmount)) ? money(Number(data.totalAmount)) : currentTotalText;
         codOrderPlaced = true;
+        saveLastOrder({
+          orderRef: data.orderRef,
+          totalAmount: data.totalAmount,
+          paymentMethod: 'Cash on Delivery',
+          placedAt: new Date().toISOString(),
+          items: getCart().map(resolveCartItem).map(x => ({
+            name: x.name, size: x.size, color: x.color, qty: x.qty, price: x.price
+          })),
+          customer
+        });
+        clearCart();
         successBox.textContent = `Order ${data.orderRef} placed (Cash on Delivery). Total: ${totalLabel}.`;
         successBox.classList.remove('d-none');
+        redirectTo = `checkout-success.html?order=${encodeURIComponent(data.orderRef)}&method=cod`;
       } catch (err) {
         errorBox.textContent = safeCheckoutError(err.message, 'Could not place your Cash on Delivery order. Please try again.');
         errorBox.classList.remove('d-none');
@@ -1476,6 +1525,7 @@ function setupStripeCheckout() {
         methodRadios.forEach(r => { r.disabled = false; });
         syncPaymentMethodUI();
       }
+      if (redirectTo) window.location.assign(redirectTo);
       return;
     }
 
@@ -1513,17 +1563,80 @@ function setupStripeCheckout() {
   });
 }
 
+/**
+ * Renders a Cash on Delivery confirmation. The order details come from
+ * sessionStorage because the COD endpoint returns only the reference and total.
+ * Every value is escaped: it contains customer-supplied text.
+ */
+function renderCodConfirmation(box, orderRef, order) {
+  const total = order && Number.isFinite(Number(order.totalAmount)) ? money(Number(order.totalAmount)) : '';
+  const items = order && Array.isArray(order.items) ? order.items : [];
+  const customer = (order && order.customer) || {};
+
+  const itemsHtml = items.length
+    ? `<div class="border-top pt-3 mt-3 text-start small">
+         <div class="text-uppercase tracking-wider fw-bold mb-2" style="font-size:.7rem">Items</div>
+         ${items.map(i => `<div class="d-flex justify-content-between gap-3 mb-1">
+           <span>${escapeHtml(i.name)} <span class="text-muted">(${escapeHtml(i.size)} / ${escapeHtml(i.color)}) × ${Number(i.qty) || 1}</span></span>
+           <span class="text-nowrap">${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</span>
+         </div>`).join('')}
+       </div>`
+    : '';
+
+  const address = [
+    customer.name,
+    customer.address,
+    customer.address2,
+    [customer.city, customer.district].filter(Boolean).join(', '),
+    customer.postalCode,
+    customer.phone
+  ].filter(Boolean).map(escapeHtml);
+
+  const addressHtml = address.length
+    ? `<div class="border-top pt-3 mt-3 text-start small">
+         <div class="text-uppercase tracking-wider fw-bold mb-2" style="font-size:.7rem">Deliver To</div>
+         ${address.map(line => `<div>${line}</div>`).join('')}
+       </div>`
+    : '';
+
+  box.innerHTML = `
+    <div class="d-inline-flex align-items-center justify-content-center bg-cream rounded-circle mb-3" style="width:70px;height:70px;"><i class="bi bi-bag-check text-gold display-5"></i></div>
+    <h1 class="serif h3 mt-1">Order placed</h1>
+    <p class="text-secondary small mb-4">Pay in cash when your order arrives. We will call you to confirm.</p>
+    <div class="bg-paper p-3 border mb-4 text-start small">
+      <div class="d-flex justify-content-between mb-2"><span class="text-muted">Order Reference:</span><strong class="font-monospace">${escapeHtml(orderRef)}</strong></div>
+      <div class="d-flex justify-content-between mb-2"><span class="text-muted">Payment Method:</span><strong>Cash on Delivery</strong></div>
+      ${total ? `<div class="d-flex justify-content-between"><span class="text-muted">Total to Pay:</span><strong class="text-gold">${total}</strong></div>` : ''}
+      ${itemsHtml}
+      ${addressHtml}
+    </div>
+    <p class="text-secondary small mb-0">Keep this reference for any questions about your order.</p>`;
+}
+
 // checkout-success.html: confirm with the server (which confirms with Stripe) before showing "paid".
 async function setupCheckoutSuccess() {
   const box = document.getElementById('checkoutResult');
   if (!box) return;
-  const sessionId = new URLSearchParams(location.search).get('session_id') || '';
+  const params = new URLSearchParams(location.search);
+  const sessionId = params.get('session_id') || '';
+  const orderRef = params.get('order') || '';
+
+  // Cash on Delivery: the order already exists, so render it without polling Stripe.
+  if (orderRef) {
+    const stored = readLastOrder();
+    const order = stored && stored.orderRef === orderRef ? stored : null;
+    // Only the tab that placed the order clears its cart; opening an old link in a
+    // new tab must not wipe the customer's current cart.
+    if (order) clearCart();
+    renderCodConfirmation(box, orderRef, order);
+    return;
+  }
   const show = (icon, title, text, extra = '') => {
     box.innerHTML = `<div class="d-inline-flex align-items-center justify-content-center bg-cream rounded-circle mb-3" style="width:70px;height:70px;"><i class="bi ${icon} text-gold display-5"></i></div>
       <h1 class="serif h3 mt-1">${title}</h1><p class="text-secondary small mb-4">${text}</p>${extra}`;
   };
   if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) {
-    show('bi-question-lg', 'No payment found', 'This link is not valid. If you were charged, please contact support.');
+    show('bi-question-lg', 'No order found', 'This link is not valid. If you were charged, please contact support.');
     return;
   }
   for (let attempt = 0; attempt < 8; attempt++) {
