@@ -43,18 +43,8 @@
     show(0);
     root.hidden = false;
 
-    var prev = root.querySelector('.promo-nav--prev');
-    var next = root.querySelector('.promo-nav--next');
-    if (items.length < 2) {
-      prev.hidden = true;
-      next.hidden = true;
-      return;
-    }
-    prev.addEventListener('click', function () { show(current - 1); });
-    next.addEventListener('click', function () { show(current + 1); });
-
-    // Rotation is paused while the visitor is on the bar, and not run for people who ask for less motion.
-    if (reduceMotion) return;
+    // One offer does not rotate. Rotation is paused while the visitor is on the bar, and not run for people who ask for less motion.
+    if (items.length < 2 || reduceMotion) return;
     var timer = setInterval(function () { show(current + 1); }, (promo.rotateSeconds || 5) * 1000);
     root.addEventListener('mouseenter', function () { clearInterval(timer); });
     root.addEventListener('mouseleave', function () {
