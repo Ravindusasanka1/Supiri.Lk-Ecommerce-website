@@ -2,7 +2,7 @@
  * Supiri.Lk Gents Collection — Customer Storefront JavaScript
  */
 
-const DEFAULT_PRODUCT_IMAGE = 'assets/products/cutout/user-images/oxford-white.png';
+const DEFAULT_PRODUCT_IMAGE = 'assets/products/cutout/user-images/oxford-white.webp';
 
 function resolveColorImage(product, colorName) {
   const colors = (product && product.colors) || [];
@@ -1741,7 +1741,7 @@ function ensureRestockModalHTML() {
         </div>
         <div class="modal-body p-4 p-md-4">
           <div class="d-flex align-items-center gap-3 p-3 bg-paper border mb-4">
-            <img id="restockProductImg" src="assets/products/cutout/user-images/oxford-white.png" alt="Product thumbnail" class="restock-modal-thumb">
+            <img id="restockProductImg" src="assets/products/cutout/user-images/oxford-white.webp" alt="Product thumbnail" class="restock-modal-thumb">
             <div>
               <span class="out-of-stock-pill mb-1 d-inline-block">OUT OF STOCK</span>
               <div id="restockProductName" class="fw-bold text-dark fs-6">Product Name</div>
