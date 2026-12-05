@@ -382,3 +382,26 @@ test('12. Automatic notify on 0 -> >0 stock sends once per Active Email alert an
   assert.strictEqual(res3.status, 200);
   assert.strictEqual(sendCalls.length, 2);
 });
+
+test('13. Automatic notify failure on 0 -> 5 keeps Active Email alerts Active', async () => {
+  const secondEmail = wrapAlert({
+    _id: new mongoose.Types.ObjectId('660000000000000000000005'),
+    product: productsStore[0]._id,
+    productId: 1,
+    productName: 'Oxford Casual Shirt',
+    size: 'S',
+    color: 'Black',
+    channel: 'Email',
+    contact: 'bob@example.com',
+    status: 'Active',
+  });
+  alertsStore.push(secondEmail);
+  sendMode = 'fail';
+
+  const res = await api('/api/products/1/stock', { method: 'PATCH', body: { stock: 5 } });
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(alertsStore[0].status, 'Active');
+  assert.strictEqual(alertsStore[0].notifiedAt, undefined);
+  assert.strictEqual(secondEmail.status, 'Active');
+  assert.strictEqual(secondEmail.notifiedAt, undefined);
+});
