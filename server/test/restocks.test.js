@@ -317,3 +317,13 @@ test('8. PATCH /:id/status rejects Notified with 422 and sends nothing', async (
   assert.strictEqual(alertsStore[0].status, 'Active');
   assert.strictEqual(sendCalls.length, 0);
 });
+
+test('9. Delete one removes only that alert', async () => {
+  const id = '660000000000000000000001';
+  const res = await api(`/api/restocks/${id}`, { method: 'DELETE' });
+
+  assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(res.data, { ok: true });
+  assert.strictEqual(alertsStore.length, 3);
+  assert.strictEqual(alertsStore.some((a) => String(a._id) === id), false);
+});
