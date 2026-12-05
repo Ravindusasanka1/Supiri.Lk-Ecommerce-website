@@ -450,13 +450,14 @@ async function run() {
       'emailAlerts',
       'guestCheckout',
       'maintenance',
+      'promoBar',
       'storeName',
       'threshold',
     ];
     const getSettings = await request('/api/settings');
     const actualSettingsKeys = getSettings.data ? Object.keys(getSettings.data).sort() : [];
     check(
-      'GET /api/settings returns 200 with exactly the 7 contract fields',
+      'GET /api/settings returns 200 with exactly the 8 contract fields',
       getSettings.status === 200 &&
         JSON.stringify(actualSettingsKeys) === JSON.stringify(expectedSettingsKeys)
     );
