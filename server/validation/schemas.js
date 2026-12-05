@@ -77,6 +77,22 @@ const updateProduct = Joi.object(productFields).min(1).label('request body');
 const updateStock = Joi.object({ stock: Joi.number().required() });
 
 // Settings -----------------------------------------------------------------
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+// A link must be https, a site-relative path, or a page of this site. This blocks javascript: links.
+const PROMO_LINK = /^(https?:\/\/|\/|[A-Za-z0-9_-]+\.html([?#]|$))/i;
+
+const promoBar = Joi.object({
+  enabled: Joi.boolean(),
+  backgroundColor: Joi.string().pattern(HEX_COLOR),
+  textColor: Joi.string().pattern(HEX_COLOR),
+  rotateSeconds: Joi.number().integer().min(2).max(30),
+  slides: Joi.array().items(Joi.object({
+    text: Joi.string().trim().max(160).allow(''),
+    linkText: Joi.string().trim().max(40).allow(''),
+    linkUrl: Joi.string().trim().max(300).pattern(PROMO_LINK).allow(''),
+  })).max(4),
+}).min(1).label('promo bar');
+
 const updateSettings = Joi.object({
   storeName: Joi.string().trim().min(1).max(120),
   adminEmail: Joi.string().trim().email().max(160),
@@ -85,6 +101,7 @@ const updateSettings = Joi.object({
   emailAlerts: Joi.boolean(),
   maintenance: Joi.boolean(),
   guestCheckout: Joi.boolean(),
+  promoBar,
 }).min(1).label('request body');
 
 // Orders / restocks --------------------------------------------------------
