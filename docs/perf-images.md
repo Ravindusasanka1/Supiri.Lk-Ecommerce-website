@@ -80,6 +80,48 @@ Index image payload in the baseline is dominated by cutout PNGs
 (`p7-belt-brown.png` 971 KB, `p7-belt-tan.png` 659 KB,
 `smart-trouser-stone.png` 359 KB, `basic-cream.png` 299 KB).
 
-## After results
+## After results (this branch)
 
-_Pending the after-set on this branch — filled in by the next commit._
+Raw runs (score / FCP / LCP / Speed Index / CLS / TBT / transfer):
+
+| Page | Run 1 | Run 2 | Run 3 | Median |
+|---|---|---|---|---|
+| `index.html` | 58 / 2.74s / 5.30s / 3.98s / 0.001 / 659ms / 1203 KiB | 41 / 2.79s / 5.03s / 6.70s / 0.001 / 4633ms / 1111 KiB | 46 / 2.86s / 6.21s / 5.28s / 0.009 / 1122ms / 1204 KiB | **46 / 2.79s / 5.30s / 5.28s / 0.001 / 1122ms / 1203 KiB** |
+| `shop.html` | 70 / 2.59s / 2.59s / 3.76s / 0.054 / 928ms / 771 KiB | 73 / 2.62s / 2.62s / 3.37s / 0.002 / 783ms / 771 KiB | 93 / 2.59s / 2.59s / 2.66s / 0.000 / 96ms / 772 KiB | **73 / 2.59s / 2.59s / 3.37s / 0.002 / 783ms / 771 KiB** |
+| `product.html?id=1` | 70 / 2.59s / 5.57s / 2.68s / 0.000 / 269ms / 778 KiB | 80 / 2.67s / 4.10s / 2.67s / 0.000 / 193ms / 778 KiB | 54 / 3.10s / 3.10s / 3.97s / 0.469 / 492ms / 778 KiB | **70 / 2.67s / 4.10s / 2.68s / 0.000 / 269ms / 778 KiB** |
+
+### Comparison (median of 3, before → after)
+
+| Page | Score | FCP | LCP | Speed Index | CLS | Transfer |
+|---|---|---|---|---|---|---|
+| `index.html` | 34 → 46 | 2.74s → 2.79s (+1.6%) | 6.78s → 5.30s (−21.8%) | 9.77s → 5.28s (−45.9%) | 0.001 → 0.001 | 3923 → 1203 KiB (−69.3%) |
+| `shop.html` | 66 → 73 | 2.60s → 2.59s (−0.3%) | 2.60s → 2.59s (−0.3%) | 3.77s → 3.37s (−10.6%) | 0.001 → 0.002 | 815 → 771 KiB (−5.4%) |
+| `product.html?id=1` | 75 → 70 | 2.64s → 2.67s (+1.2%) | 4.82s → 4.10s (−14.9%) | 2.81s → 2.68s (−4.3%) | 0.000 → 0.000 | 889 → 778 KiB (−12.5%) |
+
+Honest reading of these numbers:
+
+- **FCP did not measurably change** in this controlled same-session A/B
+  (+1.6% / −0.3% / +1.2%, all inside the run-to-run bands above). First paint
+  on these pages is gated by CSS, JS and fonts, not by images. An earlier
+  cross-session comparison (2026-12-05, different machine load) suggested an
+  FCP improvement; this controlled test supersedes it — do not quote that
+  figure. The image work's measured wins are **LCP (−22% index, −15%
+  product), Speed Index (−46% index), transfer size (−69% index) and the
+  index performance score (34 → 46)**.
+- `shop.html` barely moves because, with the backend down, the product grid
+  never renders; only the logos are lighter. With a live catalogue the grid
+  images are the resized WebPs verified in the asset table above.
+- Product CLS median is 0.000, but one of three after-runs scored 0.469 from
+  a single `body > footer.mt-0` shift. Mechanism (pre-existing, error path
+  only): with the API unreachable, `loadProductDetail()` replaces the detail
+  container with the catalogue-error card (`js/app.js`); if that replacement
+  lands after first paint while the short error-state page leaves the footer
+  in the viewport, the footer moves. The error-path code is unchanged by this
+  branch; lighter images paint sooner, which makes the race easier to lose.
+  Worth a follow-up ticket (reserve space / render the error state earlier);
+  it does not occur with a live backend in the same way.
+
+## Verification
+
+_Pending Playwright + screenshot checks on this branch — filled in by the
+next commit._
