@@ -58,10 +58,10 @@
           <table class="table table-sm align-middle mb-0">
             <thead class="table-light">
               <tr class="small text-uppercase tracking-wider">
-                <th>Item</th>
-                <th>Variant</th>
-                <th class="text-end">Qty &times; Price</th>
-                <th class="text-end">Total</th>
+                <th scope="col">Item</th>
+                <th scope="col">Variant</th>
+                <th scope="col" class="text-end">Qty &times; Price</th>
+                <th scope="col" class="text-end">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -305,6 +305,33 @@
     el('ordersContent')?.classList.toggle('d-none', state !== 'ready');
     if (state === 'error' && el('ordersErrorText')) {
       el('ordersErrorText').textContent = errorMessage || 'Your orders could not be loaded right now.';
+    }
+  }
+
+  function syncScrollableTableRegion() {
+    const wrapper = el('ordersList')?.querySelector('.table-responsive');
+    if (!wrapper) return;
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      wrapper.setAttribute('tabindex', '0');
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', 'Orders table');
+    } else {
+      wrapper.removeAttribute('tabindex');
+      wrapper.removeAttribute('role');
+      wrapper.removeAttribute('aria-label');
+    }
+  }
+
+  function syncNavBadgeLabels() {
+    const wishLink = el('navWishlistLink');
+    if (wishLink) {
+      const count = wishLink.querySelector('.wishlist-count')?.textContent?.trim() || '0';
+      wishLink.setAttribute('aria-label', `Wishlist (${count} item${count === '1' ? '' : 's'})`);
+    }
+    const cartLink = el('navCartLink');
+    if (cartLink) {
+      const count = cartLink.querySelector('.cart-count')?.textContent?.trim() || '0';
+      cartLink.setAttribute('aria-label', `Cart (${count} item${count === '1' ? '' : 's'})`);
     }
   }
 
