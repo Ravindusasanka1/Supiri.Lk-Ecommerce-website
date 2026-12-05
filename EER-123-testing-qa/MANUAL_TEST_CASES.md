@@ -101,6 +101,7 @@ customer routes need a customer ID token.
 | TC-103 | Restock Notify | Admin Delete alert & Clear All | 1. Click `Delete` on a row and confirm<br>2. Click `Clear All` when alerts exist vs when empty | `Delete` removes only that row; `Clear All` warns with alert count, deletes all rows, and disables when table is empty |
 | TC-104 | Restock Notify | Status filter & pagination reset | 1. Switch `#restockStatusFilter` between `All statuses`, `Active`, `Notified`, `Cancelled` | Rows filter client-side, `restockPage` resets to 1, and top "Restock Alerts" stat continues to count all `Active` alerts |
 | TC-105 | Restock Notify | Automatic `0 -> >0` stock notify | 1. Have product stock `0` with Active Email + Active SMS + Notified Email alerts<br>2. Update stock to `5`, then update to `6` | First save sends once per Active Email alert and marks them `Notified`; SMS stays `Active`; second save sends nothing |
+| TC-106 | Restock Notify | Desktop (1440px) & mobile (320px) layout | 1. View `inventory.html` restock card at 1440px and 320px | At 320px table scrolls inside `.table-responsive` with no page-level horizontal overflow; action buttons wrap cleanly and no `alert()` dialogs appear for API errors |
 
 ## C. Automated suites
 
