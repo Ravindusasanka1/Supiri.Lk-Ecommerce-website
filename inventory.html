@@ -36,6 +36,12 @@ function showRestockToast(message,kind){
   clearTimeout(restockToastTimer);
   restockToastTimer=setTimeout(()=>{el.hidden=true;},5000);
 }
+function formatRestockTime(iso){
+  if(!iso)return '';
+  const d=new Date(iso);
+  if(Number.isNaN(d.getTime()))return '';
+  return d.toLocaleString('en-LK',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
 function renderStock(){const pg=paginate(stockItems,stockPage,10);stockPage=pg.page;document.getElementById('rows').innerHTML=pg.items.length?pg.items.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.sku)}</td><td>${escapeHtml(x.category)}</td><td><input id="q${x.id}" type="number" min="0" value="${x.stock}" class="form-control" style="max-width:120px"></td><td>${x.stock<=stockThreshold?'<span class="badge text-bg-warning">Low Stock</span>':'<span class="badge text-bg-success">In Stock</span>'}</td><td><button class="btn btn-sm btn-dark-custom" onclick="updateStock(${x.id})">Save</button></td></tr>`).join(''):'<tr><td colspan="6" class="text-center py-4 text-muted">No results</td></tr>';renderPager(document.getElementById('stockPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{stockPage=n;renderStock()}})}
 function restockBadgeClass(status){if(status==='Notified')return 'text-bg-success';if(status==='Cancelled')return 'text-bg-secondary';return 'text-bg-info';}
 function renderRestock(){const pg=paginate(restockAlerts,restockPage,10);restockPage=pg.page;const restockEl=document.getElementById('restockRows');if(pg.items.length===0){restockEl.innerHTML='<tr><td colspan="7" class="text-center py-4 text-muted">No active restock alert subscriptions yet.</td></tr>';}else{restockEl.innerHTML=pg.items.map(a=>`<tr><td><strong>${escapeHtml(a.productName)}</strong></td><td><span class="badge bg-dark">${escapeHtml(a.size)}</span></td><td>${escapeHtml(a.color)}</td><td><span class="badge bg-secondary">${escapeHtml(a.channel)}</span></td><td class="font-monospace">${escapeHtml(a.contact)}</td><td><small class="text-muted">${escapeHtml(a.date)}</small></td><td><span class="badge ${restockBadgeClass(a.status)}">${escapeHtml(a.status||'Active')}</span></td></tr>`).join('');}renderPager(document.getElementById('restockPager'),{page:pg.page,totalPages:pg.totalPages,total:pg.total,pageSize:10,onChange:n=>{restockPage=n;renderRestock()}})}
