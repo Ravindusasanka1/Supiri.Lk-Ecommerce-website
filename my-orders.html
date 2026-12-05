@@ -54,9 +54,9 @@
       </div>
 
       <!-- Signed-out Prompt -->
-      <div id="ordersSignedOut" class="border bg-white p-4 p-md-5 text-center">
-        <i class="bi bi-person-lock display-4 text-muted mb-3 d-block"></i>
-        <h3 class="serif mb-2">Please log in to see your orders</h3>
+      <div id="ordersSignedOut" class="border bg-white p-4 p-md-5 text-center d-none">
+        <i class="bi bi-person-lock display-4 text-muted mb-3 d-block" aria-hidden="true"></i>
+        <h2 class="serif h3 mb-2">Please log in to see your orders</h2>
         <p class="small text-secondary mb-4">Sign in with your Supiri.Lk account to track your recent and past orders.</p>
         <button type="button" class="btn btn-dark-custom px-5 py-3" data-bs-toggle="modal" data-bs-target="#authModal">
           Log In / Register
@@ -65,16 +65,21 @@
 
       <!-- Unverified Email Notice -->
       <div id="ordersUnverified" class="alert alert-warning d-none" role="alert">
-        <i class="bi bi-exclamation-triangle me-2"></i>
+        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
         Please verify your email using the link we sent you to view your orders.
         <button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" id="ordersResendVerifyBtn">Send the link again</button>
       </div>
 
       <!-- Loading State -->
-      <div id="ordersLoading" class="border bg-white p-5 text-center d-none">
+      <div id="ordersLoading" class="border bg-white p-5 text-center">
         <div class="spinner-border text-dark mb-3" role="status"><span class="visually-hidden">Loading...</span></div>
         <p class="small text-secondary mb-0">Loading your orders…</p>
       </div>
+      <noscript>
+        <div class="alert alert-warning mt-3" role="alert">
+          JavaScript is required to view and filter your orders.
+        </div>
+      </noscript>
 
       <!-- Error State -->
       <div id="ordersError" class="alert alert-danger d-none" role="alert">
