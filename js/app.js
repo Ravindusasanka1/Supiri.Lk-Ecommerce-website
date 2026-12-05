@@ -2,7 +2,7 @@
  * Supiri.Lk Gents Collection — Customer Storefront JavaScript
  */
 
-const DEFAULT_PRODUCT_IMAGE = 'assets/products/user-images/oxford-white.jpg';
+const DEFAULT_PRODUCT_IMAGE = 'assets/products/cutout/user-images/oxford-white.png';
 
 function resolveColorImage(product, colorName) {
   const colors = (product && product.colors) || [];
@@ -1468,7 +1468,7 @@ function ensureRestockModalHTML() {
         </div>
         <div class="modal-body p-4 p-md-4">
           <div class="d-flex align-items-center gap-3 p-3 bg-paper border mb-4">
-            <img id="restockProductImg" src="assets/products/user-images/oxford-white.jpg" alt="Product thumbnail" class="restock-modal-thumb">
+            <img id="restockProductImg" src="assets/products/cutout/user-images/oxford-white.png" alt="Product thumbnail" class="restock-modal-thumb">
             <div>
               <span class="out-of-stock-pill mb-1 d-inline-block">OUT OF STOCK</span>
               <div id="restockProductName" class="fw-bold text-dark fs-6">Product Name</div>
@@ -1574,28 +1574,6 @@ function setupRestockModalEvents() {
 
 
 // Support UI shared across storefront pages.
-/**
- * Accessibility for the homepage hero slideshow (index.html).
- * Bootstrap already plays the slides automatically and pauses on mouse hover.
- * This adds two things Bootstrap does not do by itself:
- *   1. If the visitor's device asks for reduced motion, the slides do not move on their own
- *      (they can still use the arrows and dots).
- *   2. Keyboard users: the slideshow pauses while focus is inside it, so a slide does not
- *      change under them while they are about to press Enter on it.
- */
-function setupHeroSlideshow() {
-  const el = document.getElementById('heroSlideshow');
-  if (!el || !window.bootstrap) return;
-  const carousel = bootstrap.Carousel.getOrCreateInstance(el);
-
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    carousel.pause();
-    return;
-  }
-  el.addEventListener('focusin', () => carousel.pause());
-  el.addEventListener('focusout', () => carousel.cycle());
-}
-
 function setupSupiriSupportUI() {
   document.querySelectorAll('[data-open-contact]').forEach(el => {
     el.addEventListener('click', (e) => {
@@ -1640,5 +1618,4 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupCheckoutSuccess();
   setupRestockModalEvents();
   setupSupiriSupportUI();
-  setupHeroSlideshow();
 });

@@ -146,6 +146,29 @@ function customerAuthMessage(err) {
   return messages[err && err.code] || 'Something went wrong. Please try again.';
 }
 
+/**
+ * Puts a show/hide (eye) button beside a password box.
+ * Returns a function that hides the password again.
+ */
+function addPasswordEye(input) {
+  const group = document.createElement('div');
+  group.className = 'input-group';
+  input.replaceWith(group);
+  group.append(input);
+  group.insertAdjacentHTML('beforeend', '<button type="button" class="password-eye"></button>');
+  const button = group.lastElementChild;
+
+  function show(visible) {
+    input.type = visible ? 'text' : 'password';
+    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    button.setAttribute('aria-pressed', String(visible));
+    button.innerHTML = `<i class="bi ${visible ? 'bi-eye-slash' : 'bi-eye'}" aria-hidden="true"></i>`;
+  }
+  button.addEventListener('click', () => show(input.type === 'password'));
+  show(false);
+  return () => show(false);
+}
+
 function setupCustomerAuth() {
   const modalEl = document.getElementById('authModal');
   if (!modalEl) return;
@@ -161,6 +184,18 @@ function setupCustomerAuth() {
   loginPassword.autocomplete = 'current-password';
   regPassword.autocomplete = 'new-password';
   regPassword.minLength = 8;
+
+  // Registration asks for the password twice, so a typing mistake cannot lock the customer out.
+  regPassword.closest('.mb-4').classList.replace('mb-4', 'mb-3');
+  regPassword.closest('.mb-3').insertAdjacentHTML('afterend', `
+    <div class="mb-4">
+      <label class="form-label small text-uppercase fw-bold" for="regConfirm">Confirm Password</label>
+      <input id="regConfirm" type="password" class="form-control rounded-0" placeholder="Type the password again" autocomplete="new-password" required>
+    </div>`);
+  const regConfirm = registerForm.querySelector('#regConfirm');
+  const eyeResets = [loginPassword, regPassword, regConfirm].map(addPasswordEye);
+  const hidePasswords = () => eyeResets.forEach((reset) => reset());
+  modalEl.addEventListener('hidden.bs.modal', hidePasswords);
 
   // One message box and one signed-in panel are added here, so the six HTML pages stay the same.
   body.insertAdjacentHTML('afterbegin', '<div id="authMessage" class="alert py-2 small d-none" role="alert"></div>');
@@ -181,6 +216,13 @@ function setupCustomerAuth() {
       <button type="button" class="btn btn-dark-custom w-100 py-3" id="logoutBtn">Log Out</button>
     </div>`);
   const el = (id) => document.getElementById(id);
+
+  // Way in for store staff. It sits below both the login form and the signed-in panel.
+  // It is only a link: admin-login.html still checks that the person really is an admin.
+  body.insertAdjacentHTML('beforeend', `
+    <a href="admin-login.html" class="btn btn-outline-custom w-100 py-2 mt-3" id="adminDashboardLink">
+      <i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Admin Dashboard
+    </a>`);
 
   function showMessage(text, type = 'danger') {
     const box = el('authMessage');
@@ -229,12 +271,14 @@ function setupCustomerAuth() {
   registerForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = el('regName').value.trim();
-    const problem = name ? passwordProblem(regPassword.value) : 'Please enter your name.';
+    let problem = name ? passwordProblem(regPassword.value) : 'Please enter your name.';
+    if (!problem && regPassword.value !== regConfirm.value) problem = 'The two passwords do not match.';
     if (problem) return showMessage(problem);
     run(e.submitter, async () => {
       const { user } = await auth.createUserWithEmailAndPassword(el('regEmail').value.trim(), regPassword.value);
       await user.updateProfile({ displayName: name });
       registerForm.reset();
+      hidePasswords();
       render(user); // the name was saved after Firebase announced the new user, so draw again
       // The account exists even if this email fails; the panel has a "send again" button.
       await user.sendEmailVerification().catch(() => {});
