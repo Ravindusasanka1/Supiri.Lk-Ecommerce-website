@@ -20,6 +20,7 @@ const {
   reserveStock, releaseStock, StockShortageError,
 } = require('../services/stripe');
 const { toPublicError, logServerError } = require('../utils/errors');
+const { notifyCodOrderConfirmation } = require('../utils/notify');
 
 const router = express.Router();        // mounted at /api/checkout
 const intentRouter = express.Router();  // mounted at /api/payments (public part only)
@@ -85,6 +86,8 @@ router.post('/cod', limiter(10, 10), async (req, res) => {
   try {
     reserved = await reserveStock(priced.items);
     const order = await createPendingOrder(priced, customer, 'Cash on Delivery', { stockReserved: true });
+    // Email the customer in the background. It never throws and cannot change the order or this response.
+    notifyCodOrderConfirmation(order);
     return res.status(201).json({ orderRef: order.orderRef, totalAmount: order.totalAmount });
   } catch (err) {
     if (err instanceof StockShortageError) return res.status(400).json({ error: err.message });
