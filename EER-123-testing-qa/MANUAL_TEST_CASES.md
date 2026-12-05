@@ -97,6 +97,7 @@ customer routes need a customer ID token.
 | TC-99 | Restock Notify | SMTP unset stays Active | 1. Clear `SMTP_HOST` in `server/.env`<br>2. Click `Notify` and confirm | API returns `503` with explicit "Email is not configured" message; danger toast appears; alert remains `Active` |
 | TC-100 | Restock Notify | SMS / WhatsApp Notify rejected | 1. Inspect an `Active` `SMS` or `WhatsApp` row on `inventory.html`<br>2. Call `POST /api/restocks/:id/notify` directly | `Notify` button is disabled with `title`/`aria-label` "Only Email alerts can be notified"; direct API call returns `400` and alert stays `Active` |
 | TC-101 | Restock Notify | Already Notified duplicate guard | 1. Inspect a `Notified` row on `inventory.html`<br>2. Call `POST /api/restocks/:id/notify` directly | `Notify` button is disabled ("Only active alerts can be notified"); direct API call returns `409` and sends nothing |
+| TC-102 | Restock Notify | Admin Cancel alert | 1. Click `Cancel` on an `Active` row and confirm | `PATCH /api/restocks/:id/status` sends `{ "status": "Cancelled" }`; badge becomes `Cancelled` with `Cancelled` timestamp; `Cancel` button disappears; 0 emails sent |
 
 ## C. Automated suites
 
