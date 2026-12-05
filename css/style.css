@@ -1718,3 +1718,30 @@ footer h6.text-gold, .admin-sidebar .text-gold { color: var(--brand) !important;
   }
 }
 
+@media (max-width: 991.98px), (pointer: coarse) {
+  .page-my-orders #themeToggleBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .page-my-orders .nav-action-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .page-my-orders main .btn,
+  .page-my-orders #orderDetailModal .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .page-my-orders #ordersResendVerifyBtn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 6px !important;
+  }
+  .page-my-orders .modal .btn-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
