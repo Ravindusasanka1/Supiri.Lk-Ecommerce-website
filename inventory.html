@@ -141,6 +141,12 @@ async function clearRestockAlerts(){
     if(btn)btn.disabled=restockAlerts.length===0;
   }
 }
+document.getElementById('restockStatusFilter').addEventListener('change',function(){restockPage=1;renderRestock();});
+document.getElementById('restockRows').addEventListener('click',function(e){
+  const btn=e.target.closest('[data-restock-action]');
+  if(!btn||btn.disabled)return;
+  handleRestockAction(btn.dataset.restockAction,btn.dataset.id,btn);
+});
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
