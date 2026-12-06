@@ -12,7 +12,6 @@
 
   var h = React.createElement;
   var SLIDE_MS = 4000;
-  var IMG = 'assets/products/cutout/';
 
   // Turns a catalogue product into one slide: its photo, name and category.
   function toSlide(p) {
