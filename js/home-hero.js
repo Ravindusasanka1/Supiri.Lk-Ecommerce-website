@@ -108,7 +108,7 @@
         )
       ),
       h('div', { className: 'lux-dots' },
-        SLIDES.map(function (s, i) {
+        slides.map(function (s, i) {
           return h('button', {
             key: s.id,
             type: 'button',
