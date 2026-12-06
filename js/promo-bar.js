@@ -4,7 +4,7 @@
   var root = document.getElementById('promoBar');
   if (!root || typeof fetch !== 'function') return;
 
-  var API_BASE = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+  var API_BASE = (window.SUPIRI_API_BASE || 'https://supiri-lk-ecommerce-website.onrender.com').replace(/\/+$/, '');
   // Only these link forms are used. The server already checks this, so this is a second guard.
   var SAFE_LINK = /^(https?:\/\/|\/|[A-Za-z0-9_-]+\.html([?#]|$))/i;
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

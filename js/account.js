@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const ACCOUNT_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+  const ACCOUNT_API = (window.SUPIRI_API_BASE || 'https://supiri-lk-ecommerce-website.onrender.com').replace(/\/+$/, '');
   const FALLBACK_DISTRICTS = [
     'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo', 'Galle', 'Gampaha', 'Hambantota',
     'Jaffna', 'Kalutara', 'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar', 'Matale',
