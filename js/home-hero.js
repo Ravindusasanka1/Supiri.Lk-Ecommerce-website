@@ -1,5 +1,6 @@
 /**
  * Home page hero showcase, written in React.
+ * The slides are the active products from the catalogue API (see js/catalog.js).
  * React is used only for this one interactive part; the rest of the site stays plain HTML.
  * We call React.createElement directly (no JSX) so the project needs no build step.
  */
