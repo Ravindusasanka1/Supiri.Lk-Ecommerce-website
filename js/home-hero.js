@@ -37,6 +37,12 @@
       .map(toSlide);
   }
 
+  // Reads the active catalogue from the products API. An empty or failed load gives [].
+  function loadSlides() {
+    if (!window.Catalog) return Promise.resolve([]);
+    return window.Catalog.load().then(slidesFrom);
+  }
+
   function HeroShowcase() {
     var indexState = React.useState(0);
     var index = indexState[0], setIndex = indexState[1];
