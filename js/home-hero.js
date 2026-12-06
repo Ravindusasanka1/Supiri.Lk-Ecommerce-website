@@ -121,5 +121,9 @@
     );
   }
 
-  ReactDOM.createRoot(root).render(h(HeroShowcase));
+  // With no products to show, the static photo in index.html stays in place.
+  loadSlides().then(function (slides) {
+    if (slides.length === 0) return;
+    ReactDOM.createRoot(root).render(h(HeroShowcase, { slides: slides }));
+  });
 })();
