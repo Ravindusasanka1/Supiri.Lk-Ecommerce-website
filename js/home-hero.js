@@ -83,7 +83,7 @@
       onBlur: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }
     },
       h('a', { className: 'lux-stage', href: 'product.html?id=' + current.id },
-        SLIDES.map(function (s, i) {
+        slides.map(function (s, i) {
           return h('img', {
             key: s.id,
             src: s.img,
