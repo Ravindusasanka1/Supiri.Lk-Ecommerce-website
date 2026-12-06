@@ -43,7 +43,8 @@
     return window.Catalog.load().then(slidesFrom);
   }
 
-  function HeroShowcase() {
+  function HeroShowcase(props) {
+    var slides = props.slides;
     var indexState = React.useState(0);
     var index = indexState[0], setIndex = indexState[1];
     var hoverState = React.useState(false);
@@ -58,11 +59,11 @@
 
     React.useEffect(function () {
       if (!playing) return undefined;
-      var timer = setTimeout(function () { setIndex((index + 1) % SLIDES.length); }, SLIDE_MS);
+      var timer = setTimeout(function () { setIndex((index + 1) % slides.length); }, SLIDE_MS);
       return function () { clearTimeout(timer); };
     }, [index, playing]);
 
-    function step(by) { setIndex((index + by + SLIDES.length) % SLIDES.length); }
+    function step(by) { setIndex((index + by + slides.length) % slides.length); }
 
     function arrow(by, label, icon) {
       return h('button', { type: 'button', className: 'lux-arrow', 'aria-label': label, onClick: function () { step(by); } },
