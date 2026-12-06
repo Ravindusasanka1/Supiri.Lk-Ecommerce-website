@@ -188,14 +188,39 @@ function showToast(msg) {
 }
 
 // Cart Operations
+// A product with no units left cannot be bought in any size, whatever its
+// size lists say: the aggregate stock figure is what checkout enforces
+// server-side, so the storefront must agree with it.
+function isProductSoldOut(p) {
+  return !p || Number(p.stock) <= 0;
+}
+
+function getAvailableSizes(p) {
+  if (isProductSoldOut(p)) return [];
+  const outOfStock = new Set(p.outOfStockSizes || []);
+  return (p.sizes || []).filter((s) => !outOfStock.has(s));
+}
+
+window.isProductSoldOut = isProductSoldOut;
+window.getAvailableSizes = getAvailableSizes;
+
 function addToCart(id, size = 'M', color = 'Black', qty = 1) {
   const p = Catalog.get(id);
-  if (!p) return;
+  if (!p) return false;
+  if (isProductSoldOut(p)) {
+    showToast(`<strong>${escapeHtml(p.name)}</strong> is out of stock`);
+    return false;
+  }
   const cart = getCart();
   const colorObj = (p.colors || []).find(c => c.name.toLowerCase() === String(color).toLowerCase()) || p.colors[0];
   const colorName = colorObj ? colorObj.name : color;
 
   const existing = cart.find(x => x.id == p.id && x.size == size && x.color == colorName);
+  const stockLeft = Number(p.stock);
+  if (!Number.isNaN(stockLeft) && (existing ? existing.qty : 0) + qty > stockLeft) {
+    showToast(`Only <strong>${stockLeft}</strong> left in stock for <strong>${escapeHtml(p.name)}</strong>`);
+    return false;
+  }
   if (existing) {
     existing.qty += qty;
   } else {
@@ -211,21 +236,23 @@ function addToCart(id, size = 'M', color = 'Black', qty = 1) {
 
   // Open offcanvas drawer if available
   openOffcanvasCart();
+  return true;
 }
 
 function addLookToCart(mainId, lookItems = []) {
+  let allAdded = true;
   const mainP = Catalog.get(mainId);
   if (mainP) {
-    addToCart(mainP.id, (mainP.sizes && mainP.sizes[0]) || 'M', mainP.colors[0]?.name || 'White', 1);
+    if (addToCart(mainP.id, (mainP.sizes && mainP.sizes[0]) || 'M', mainP.colors[0]?.name || 'White', 1) === false) allAdded = false;
   }
   lookItems.forEach(item => {
     const targetId = item.productId !== undefined ? item.productId : item.id;
     const p = Catalog.get(targetId);
     if (p) {
-      addToCart(p.id, item.size || (p.sizes && p.sizes[0]) || 'M', item.color || p.colors[0]?.name || 'Black', 1);
+      if (addToCart(p.id, item.size || (p.sizes && p.sizes[0]) || 'M', item.color || p.colors[0]?.name || 'Black', 1) === false) allAdded = false;
     }
   });
-  showToast(`Entire outfit look added to your cart!`);
+  if (allAdded) showToast(`Entire outfit look added to your cart!`);
 }
 
 function removeFromCart(index) {
@@ -237,6 +264,14 @@ function removeFromCart(index) {
 function changeQty(index, delta) {
   const cart = getCart();
   if (cart[index]) {
+    if (delta > 0) {
+      const prod = Catalog.get(cart[index].id);
+      const maxQty = prod ? Number(prod.stock) : NaN;
+      if (!Number.isNaN(maxQty) && cart[index].qty + delta > maxQty) {
+        showToast(`Only <strong>${maxQty}</strong> left in stock for this item`);
+        return;
+      }
+    }
     cart[index].qty += delta;
     if (cart[index].qty <= 0) {
       cart.splice(index, 1);
@@ -859,8 +894,13 @@ function loadProductDetail() {
 
   // Size Options & Restock Alerts Integration
   const sizeBox = document.getElementById('sizeOptions');
-  const inStockSizes = p.sizes || [];
-  const outOfStockSizes = p.outOfStockSizes || [];
+  // Zero aggregate stock means every size is unavailable, whatever the size
+  // lists say — render them all as out-of-stock (restock alert) options.
+  const soldOut = isProductSoldOut(p);
+  const inStockSizes = soldOut ? [] : (p.sizes || []);
+  const outOfStockSizes = soldOut
+    ? Array.from(new Set([...(p.sizes || []), ...(p.outOfStockSizes || [])]))
+    : (p.outOfStockSizes || []);
 
   const standardOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '28', '30', '32', '34', '36', '38'];
   const allSizesList = Array.from(new Set([...inStockSizes, ...outOfStockSizes]));
@@ -985,7 +1025,8 @@ function loadProductDetail() {
     if (qtyVal) qtyVal.textContent = currentQty;
   });
   document.getElementById('qtyPlus')?.addEventListener('click', () => {
-    currentQty++;
+    const maxQty = Number(p.stock);
+    if (Number.isNaN(maxQty) || currentQty < maxQty) currentQty++;
     if (qtyVal) qtyVal.textContent = currentQty;
   });
 
