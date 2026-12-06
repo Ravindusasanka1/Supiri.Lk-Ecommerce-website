@@ -1216,7 +1216,7 @@ function setupSmartSizeFinder() {
 // Stripe Payment Modal & Checkout Handler
 // Card details are entered ONLY on Stripe's hosted checkout page (checkout.stripe.com).
 // This site never sees, sends or stores card numbers, expiry dates or CVCs.
-const PAYMENT_API = (window.SUPIRI_API_BASE || 'https://supiri-api.onrender.com').replace(/\/+$/, '');
+const PAYMENT_API = (window.SUPIRI_API_BASE || 'https://supiri-lk-ecommerce-website.onrender.com').replace(/\/+$/, '');
 
 /** fetch with a short timeout, so a dead API never blocks the storefront from rendering. */
 async function fetchWithTimeout(url, ms = 4000, options = {}) {
