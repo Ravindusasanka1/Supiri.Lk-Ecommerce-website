@@ -70,7 +70,7 @@
         h('i', { className: 'bi ' + icon, 'aria-hidden': true }));
     }
 
-    var current = SLIDES[index];
+    var current = slides[index];
 
     return h('div', {
       className: 'lux-show' + (playing ? ' is-playing' : ''),
