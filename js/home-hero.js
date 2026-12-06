@@ -16,7 +16,7 @@
   // Turns a catalogue product into one slide: its photo, name and category.
   function toSlide(p) {
     var photo = p.image || (p.colors && p.colors[0] && p.colors[0].image) || '';
-    return { id: p.id, name: p.name, type: p.category, img: photo };
+    return { id: p.id, name: p.name || 'Product', type: p.category, img: photo };
   }
 
   // Only active products with a photo can appear in the slideshow.
