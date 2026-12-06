@@ -189,6 +189,23 @@
     box.textContent = 'Orders unavailable right now.';
   }
 
+  // Reload the signed-in user and force-refresh the ID token so a
+  // just-clicked email-verification link is reflected by this page and by
+  // the server (which reads email_verified from the token claim). Returns
+  // the refreshed emailVerified flag. Never throws.
+  async function refreshVerificationState(user) {
+    if (!user) return false;
+    if (typeof user.reload === 'function') {
+      await user.reload().catch(() => {});
+    }
+    if (typeof user.getIdToken === 'function') {
+      await user.getIdToken(true).catch(() => {});
+    }
+    return Boolean(user.emailVerified);
+  }
+
+  window.refreshVerificationState = refreshVerificationState;
+
   async function loadAccount() {
     if (!currentUser) {
       setViewState('signed-out');
@@ -197,12 +214,7 @@
 
     setViewState('loading');
     try {
-      if (!currentUser.emailVerified && typeof currentUser.reload === 'function') {
-        await currentUser.reload().catch(() => {});
-        if (currentUser.emailVerified) {
-          await currentUser.getIdToken(true).catch(() => {});
-        }
-      }
+      await refreshVerificationState(currentUser);
       const profile = await meFetch('');
       renderProfile(profile);
       renderAddresses(profile.addresses);
