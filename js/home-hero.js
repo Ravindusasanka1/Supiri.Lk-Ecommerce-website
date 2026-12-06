@@ -44,7 +44,7 @@
     // Visitors who ask their device for less motion get no automatic sliding.
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Pause while someone is pointing at or tabbing through the slideshow, so it does not change under them.
-    var playing = !hovered && !focused && !reduceMotion;
+    var playing = !hovered && !focused && !reduceMotion && slides.length > 1;
 
     React.useEffect(function () {
       if (!playing) return undefined;
