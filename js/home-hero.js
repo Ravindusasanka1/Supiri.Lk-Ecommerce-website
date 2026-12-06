@@ -35,7 +35,8 @@
   function HeroShowcase(props) {
     var slides = props.slides;
     var indexState = React.useState(0);
-    var index = indexState[0], setIndex = indexState[1];
+    // Keeps the position valid if the product list gets shorter while the page is open.
+    var index = indexState[0] % slides.length, setIndex = indexState[1];
     var hoverState = React.useState(false);
     var hovered = hoverState[0], setHovered = hoverState[1];
     var focusState = React.useState(false);
