@@ -2,7 +2,7 @@
 // Handles sign-up, login, password reset, logout and "My orders" inside the #authModal popup.
 // Passwords go straight from the browser to Firebase: this site and our server never store them.
 
-const AUTH_API = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+const AUTH_API = (window.SUPIRI_API_BASE || 'https://supiri-api.onrender.com').replace(/\/+$/, '');
 
 function orderStatusBadgeClass(status) {
   const map = {

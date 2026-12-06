@@ -74,3 +74,29 @@ Both customer endpoints take the same body: `{ items: [{ id, size, color, qty }]
 - **Harness**: `npm run perf:lighthouse` at the repo root runs `tools/run-lighthouse.js`, which serves the repo locally and runs Lighthouse 13.7.0 (performance category, mobile/simulated throttling) on `index.html`, `shop.html` and `product.html?id=1`. It needs Chrome installed; it finds the standard Windows Chrome path automatically (`CHROME_PATH` overrides).
 - **Options**: `--prefix=after` (output file prefix), `--compare=before` (print a before→after median comparison, same `--outDir`), `--port=5503`, `--runs=3`, `--outDir=<dir>` (defaults to a temp `supiri-lighthouse` folder, outside the repo), `--summary-only` (re-print medians from existing JSON without re-running).
 - **Method**: always compare medians of at least 3 runs taken back-to-back on an idle machine, with the backend in the same state for both sets — single runs vary by seconds on a loaded machine. The measured before/after evidence for the image work is in [`docs/perf-images.md`](docs/perf-images.md).
+
+## Deployment (Render API + GitHub Pages frontend)
+
+The API deploys free on Render (see `render.yaml` at the repo root); the static
+frontend deploys free on GitHub Pages. MongoDB Atlas (free tier) and Firebase
+(Spark) already cover the database and authentication.
+
+1. **Render** — create a web service from this repo (or apply the Blueprint),
+   root directory `server`, build `npm install`, start `npm start`, **Free**
+   instance. If the service name `supiri-api` is taken, Render assigns a
+   suffixed URL — update the frontend API defaults (see `js/api.js` and
+   friends) to match before merging.
+2. **Environment variables** (Render dashboard, values from `server/.env` —
+   never commit them): `MONGO_URI`, `FIREBASE_API_KEY`, `SMTP_HOST`,
+   `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, and
+   `CORS_ORIGIN=https://ravindusasanka1.github.io`.
+3. **Firebase key** — upload `firebase-service-account.json` as a Render
+   Secret File and set `FIREBASE_SERVICE_ACCOUNT=/etc/secrets/firebase-service-account.json`.
+4. **Atlas** — allow network access (`0.0.0.0/0`) so Render can reach the cluster.
+5. **Firebase console** — Authentication → Settings → Authorized domains:
+   add `ravindusasanka1.github.io`.
+6. **GitHub Pages** — repo Settings → Pages, serve from the `main` branch.
+
+Local development still works: set `window.SUPIRI_API_BASE` before the app
+scripts load (e.g. in the browser console or a local override), or point the
+defaults back to `http://localhost:5000`.

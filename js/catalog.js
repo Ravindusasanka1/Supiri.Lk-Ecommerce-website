@@ -8,7 +8,7 @@
 
   var CACHE_KEY = 'supiriCatalogCache_v1';
   var CACHE_TTL_MS = 60 * 1000;
-  var API_BASE = (window.SUPIRI_API_BASE || 'http://localhost:5000').replace(/\/+$/, '');
+  var API_BASE = (window.SUPIRI_API_BASE || 'https://supiri-api.onrender.com').replace(/\/+$/, '');
 
   var state = {
     items: [],

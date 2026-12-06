@@ -1,0 +1,36 @@
+# Render Blueprint for the Supiri.Lk API service.
+# Secrets are NOT stored here: values marked sync:false are entered in the
+# Render dashboard (Environment tab) or via the .env file on the server machine.
+# The Firebase service-account key is uploaded manually as a Render Secret File
+# named firebase-service-account.json (mounted at /etc/secrets/...).
+services:
+  - type: web
+    name: supiri-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/products
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: https://ravindusasanka1.github.io
+      - key: FIREBASE_SERVICE_ACCOUNT
+        value: /etc/secrets/firebase-service-account.json
+      - key: MONGO_URI
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
