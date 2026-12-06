@@ -1,5 +1,6 @@
 const express = require('express');
 const Product = require('../models/Product');
+const Image = require('../models/Image');
 const { toProductDTO } = require('../utils/serializers');
 const { readSearchTerm, textFilter } = require('../utils/search');
 const { toPublicError, logServerError } = require('../utils/errors');
@@ -197,9 +198,31 @@ router.delete(
     try {
       const legacyId = req.params.id;
 
+      const product = await Product.findOne({ legacyId });
+      if (!product) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+
       const deleted = await Product.findOneAndDelete({ legacyId });
       if (!deleted) {
         return res.status(404).json({ error: 'Product not found' });
+      }
+
+      // Remove this product's uploaded photos from the images collection so
+      // they do not orphan in storage. Catalogue files under assets/ are not
+      // database documents, so only /api/uploads/image/<id> URLs are collected.
+      try {
+        const refs = [product.image, ...(product.colors || []).map((c) => c.image)];
+        const ids = new Set();
+        for (const ref of refs) {
+          const match = typeof ref === 'string' && ref.match(/\/api\/uploads\/image\/([0-9a-fA-F]{24})/);
+          if (match) ids.add(match[1]);
+        }
+        if (ids.size > 0) {
+          await Image.deleteMany({ _id: { $in: [...ids] } });
+        }
+      } catch (cleanupErr) {
+        logServerError('DELETE /api/products/:id image cleanup', cleanupErr);
       }
 
       return res.status(200).json({ ok: true });
