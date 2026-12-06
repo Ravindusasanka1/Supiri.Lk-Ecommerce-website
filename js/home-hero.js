@@ -30,6 +30,13 @@
     return { id: p.id, name: p.name, type: p.category, img: photo };
   }
 
+  // Only active products with a photo can appear in the slideshow.
+  function slidesFrom(products) {
+    return products
+      .filter(function (p) { return p.active !== false && toSlide(p).img; })
+      .map(toSlide);
+  }
+
   function HeroShowcase() {
     var indexState = React.useState(0);
     var index = indexState[0], setIndex = indexState[1];
