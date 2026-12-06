@@ -24,6 +24,12 @@
     { id: 7, name: 'Handcrafted Leather Belt', type: 'Accessories', img: IMG + 'p7-belt-brown.webp', w: 736, h: 906 }
   ];
 
+  // Turns a catalogue product into one slide: its photo, name and category.
+  function toSlide(p) {
+    var photo = p.image || (p.colors && p.colors[0] && p.colors[0].image) || '';
+    return { id: p.id, name: p.name, type: p.category, img: photo };
+  }
+
   function HeroShowcase() {
     var indexState = React.useState(0);
     var index = indexState[0], setIndex = indexState[1];
