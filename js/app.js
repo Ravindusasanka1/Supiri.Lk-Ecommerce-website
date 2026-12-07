@@ -1230,6 +1230,14 @@ function trouserSizeFromWaist(waistCm) {
   return Math.min(38, Math.max(28, inches));
 }
 
+// Turns an inseam in cm into a leg length. Returns '' when no inseam was given, since it is optional.
+function trouserLengthFromInseam(inseamCm) {
+  if (!inseamCm) return '';
+  if (inseamCm <= 78) return 'Short';
+  if (inseamCm <= 83) return 'Regular';
+  return 'Long';
+}
+
 // Smart Size Finder Formula Calculator
 function setupSmartSizeFinder() {
   const form = document.getElementById('smartSizeForm');
