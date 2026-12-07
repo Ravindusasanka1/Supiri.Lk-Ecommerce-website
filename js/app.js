@@ -1217,8 +1217,14 @@ function setupSizeChoice() {
     });
   }
 
+  // Changing the choice clears an old result, so it never shows items the shopper no longer picked.
+  const resultCard = document.getElementById('sizeResultCard');
+  const placeholder = resultCard ? resultCard.innerHTML : '';
   form.querySelectorAll('input[name="sizeChoice"]').forEach(radio => {
-    radio.addEventListener('change', applyChoice);
+    radio.addEventListener('change', () => {
+      applyChoice();
+      if (resultCard) resultCard.innerHTML = placeholder;
+    });
   });
   applyChoice();
 }
