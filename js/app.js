@@ -1303,6 +1303,19 @@ function setupSmartSizeFinder() {
       detailMsg = 'Maximized comfort cut suited for broader shoulder profiles.';
     }
 
+    let trouserBlock = '';
+    if (choice === 'both') {
+      const trouserSize = trouserSizeFromWaist(waist);
+      trouserBlock = `
+        <div class="border-top border-secondary pt-4 mt-4">
+          <div class="small text-uppercase text-gold font-monospace mb-2">Trousers</div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="serif fs-3 text-white">Size ${trouserSize}</span>
+            <a href="shop.html?cat=Trousers" class="small text-gold">Shop trousers <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>`;
+    }
+
     resultCard.innerHTML = `
       <div class="small text-uppercase text-gold font-monospace tracking-widest mb-2">Personalised Recommendation</div>
       <div class="display-1 fw-bold serif mb-2 text-white">${size}</div>
@@ -1323,6 +1336,7 @@ function setupSmartSizeFinder() {
       <a href="shop.html?size=${encodeURIComponent(size)}" class="btn btn-gold w-100 py-3">
         Shop Items in Size ${size} <i class="bi bi-arrow-right ms-2"></i>
       </a>
+      ${trouserBlock}
     `;
   });
 }
