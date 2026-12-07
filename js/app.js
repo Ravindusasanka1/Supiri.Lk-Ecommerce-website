@@ -1194,11 +1194,41 @@ function renderRelatedProducts(mainProduct) {
   renderProductCards(related, 'relatedProductsGrid');
 }
 
+// Shows only the measurement fields the chosen item needs: shirts use height, chest and shoulder,
+// trousers use the inseam. Waist is needed for both, so it always stays visible.
+function setupSizeChoice() {
+  const form = document.getElementById('smartSizeForm');
+  if (!form) return;
+
+  function applyChoice() {
+    const choice = form.querySelector('input[name="sizeChoice"]:checked')?.value || 'both';
+    const show = {
+      heightInput: choice !== 'trousers',
+      chestInput: choice !== 'trousers',
+      shoulderInput: choice !== 'trousers',
+      inseamInput: choice !== 'shirt',
+    };
+    Object.keys(show).forEach(id => {
+      const input = document.getElementById(id);
+      const col = input?.closest('.col-6');
+      if (!input || !col) return;
+      col.classList.toggle('d-none', !show[id]);
+      input.required = show[id] && id !== 'inseamInput';
+    });
+  }
+
+  form.querySelectorAll('input[name="sizeChoice"]').forEach(radio => {
+    radio.addEventListener('change', applyChoice);
+  });
+  applyChoice();
+}
+
 // Smart Size Finder Formula Calculator
 function setupSmartSizeFinder() {
   const form = document.getElementById('smartSizeForm');
   const resultCard = document.getElementById('sizeResultCard');
   if (!form || !resultCard) return;
+  setupSizeChoice();
 
   form.addEventListener('submit', e => {
     e.preventDefault();
