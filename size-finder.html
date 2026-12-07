@@ -58,6 +58,17 @@
           </div>
 
           <form id="smartSizeForm" class="mt-4 bg-paper p-4 border">
+            <div class="mb-4">
+              <div class="small text-uppercase fw-bold mb-2">What are you buying?</div>
+              <div class="d-flex gap-2 w-100" role="group" aria-label="What are you buying?">
+                <input type="radio" class="btn-check" name="sizeChoice" id="choiceShirt" value="shirt">
+                <label class="btn btn-outline-dark rounded-0 flex-fill" for="choiceShirt">Shirt</label>
+                <input type="radio" class="btn-check" name="sizeChoice" id="choiceTrousers" value="trousers">
+                <label class="btn btn-outline-dark rounded-0 flex-fill" for="choiceTrousers">Trousers</label>
+                <input type="radio" class="btn-check" name="sizeChoice" id="choiceBoth" value="both" checked>
+                <label class="btn btn-outline-dark rounded-0 flex-fill" for="choiceBoth">Both</label>
+              </div>
+            </div>
             <div class="row g-3">
               <div class="col-6">
                 <label class="form-label small text-uppercase fw-bold">Height (cm)</label>
@@ -74,6 +85,10 @@
               <div class="col-6">
                 <label class="form-label small text-uppercase fw-bold">Shoulder Span (cm)</label>
                 <input id="shoulderInput" type="number" class="form-control rounded-0" placeholder="e.g. 44" min="30" max="70" required>
+              </div>
+              <div class="col-6" id="inseamField">
+                <label class="form-label small text-uppercase fw-bold">Inseam (cm, optional)</label>
+                <input id="inseamInput" type="number" class="form-control rounded-0" placeholder="e.g. 80" min="50" max="100">
               </div>
             </div>
 
@@ -92,7 +107,7 @@
             <div class="display-1 fw-bold serif text-white mb-2">?</div>
             <h4 class="serif text-white mb-3">Recommended Size</h4>
             <p class="text-white-50 mb-0" style="font-size:0.95rem;">
-              Enter your height, chest, waist, and shoulder span on the left to compute your tailored fit.
+              Choose what you are buying, then enter your measurements on the left to compute your tailored fit.
             </p>
           </div>
         </div>

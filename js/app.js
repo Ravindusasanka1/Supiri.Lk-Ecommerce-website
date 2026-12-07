@@ -1194,14 +1194,93 @@ function renderRelatedProducts(mainProduct) {
   renderProductCards(related, 'relatedProductsGrid');
 }
 
+// Shows only the measurement fields the chosen item needs: shirts use height, chest and shoulder,
+// trousers use the inseam. Waist is needed for both, so it always stays visible.
+function setupSizeChoice() {
+  const form = document.getElementById('smartSizeForm');
+  if (!form) return;
+
+  function applyChoice() {
+    const choice = form.querySelector('input[name="sizeChoice"]:checked')?.value || 'both';
+    const show = {
+      heightInput: choice !== 'trousers',
+      chestInput: choice !== 'trousers',
+      shoulderInput: choice !== 'trousers',
+      inseamInput: choice !== 'shirt',
+    };
+    Object.keys(show).forEach(id => {
+      const input = document.getElementById(id);
+      const col = input?.closest('.col-6');
+      if (!input || !col) return;
+      col.classList.toggle('d-none', !show[id]);
+      input.required = show[id] && id !== 'inseamInput';
+    });
+  }
+
+  // Changing the choice clears an old result, so it never shows items the shopper no longer picked.
+  const resultCard = document.getElementById('sizeResultCard');
+  const placeholder = resultCard ? resultCard.innerHTML : '';
+  form.querySelectorAll('input[name="sizeChoice"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      applyChoice();
+      if (resultCard) resultCard.innerHTML = placeholder;
+    });
+  });
+  applyChoice();
+}
+
+// Converts a waist in cm to a trouser waist size in inches (28 to 38), rounded to the nearest inch.
+// Example: 82 cm is about 32.3 inches, so size 32.
+function trouserSizeFromWaist(waistCm) {
+  const inches = Math.round(waistCm / 2.54);
+  return Math.min(38, Math.max(28, inches));
+}
+
+// Turns an inseam in cm into a leg length. Returns '' when no inseam was given, since it is optional.
+function trouserLengthFromInseam(inseamCm) {
+  if (!inseamCm) return '';
+  if (inseamCm <= 78) return 'Short';
+  if (inseamCm <= 83) return 'Regular';
+  return 'Long';
+}
+
 // Smart Size Finder Formula Calculator
 function setupSmartSizeFinder() {
   const form = document.getElementById('smartSizeForm');
   const resultCard = document.getElementById('sizeResultCard');
   if (!form || !resultCard) return;
+  setupSizeChoice();
 
   form.addEventListener('submit', e => {
     e.preventDefault();
+
+    const choice = form.querySelector('input[name="sizeChoice"]:checked')?.value || 'both';
+    if (choice === 'trousers') {
+      const waistCm = Number(document.getElementById('waistInput')?.value) || 82;
+      const inseamCm = Number(document.getElementById('inseamInput')?.value) || 0;
+      const trouserSize = trouserSizeFromWaist(waistCm);
+      const length = trouserLengthFromInseam(inseamCm);
+      resultCard.innerHTML = `
+        <div class="small text-uppercase text-gold font-monospace tracking-widest mb-2">Personalised Recommendation</div>
+        <div class="display-1 fw-bold serif mb-2 text-white">${trouserSize}</div>
+        <h4 class="serif mb-2 text-gold">Trouser Waist Size</h4>
+        <p class="text-white-50 mb-4" style="font-size:0.9rem;">Based on your waist measurement of ${waistCm} cm.</p>
+        <div class="border-top border-secondary pt-3 mb-4">
+          <div class="d-flex justify-content-between small text-white-50 mb-1">
+            <span>Waist</span>
+            <span class="text-white fw-semibold">${waistCm} cm</span>
+          </div>
+          <div class="d-flex justify-content-between small text-white-50">
+            <span>Leg length</span>
+            <span class="text-white fw-semibold">${length || 'Not given'}</span>
+          </div>
+        </div>
+        <a href="shop.html?cat=Trousers" class="btn btn-gold w-100 py-3">
+          Shop Trousers <i class="bi bi-arrow-right ms-2"></i>
+        </a>
+      `;
+      return;
+    }
 
     const height = Number(document.getElementById('heightInput')?.value) || 175;
     const chest = Number(document.getElementById('chestInput')?.value) || 96;
@@ -1230,6 +1309,19 @@ function setupSmartSizeFinder() {
       detailMsg = 'Maximized comfort cut suited for broader shoulder profiles.';
     }
 
+    let trouserBlock = '';
+    if (choice === 'both') {
+      const trouserSize = trouserSizeFromWaist(waist);
+      trouserBlock = `
+        <div class="border-top border-secondary pt-4 mt-4">
+          <div class="small text-uppercase text-gold font-monospace mb-2">Trousers</div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="serif fs-3 text-white">Size ${trouserSize}</span>
+            <a href="shop.html?cat=Trousers" class="small text-gold">Shop trousers <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>`;
+    }
+
     resultCard.innerHTML = `
       <div class="small text-uppercase text-gold font-monospace tracking-widest mb-2">Personalised Recommendation</div>
       <div class="display-1 fw-bold serif mb-2 text-white">${size}</div>
@@ -1250,6 +1342,7 @@ function setupSmartSizeFinder() {
       <a href="shop.html?size=${encodeURIComponent(size)}" class="btn btn-gold w-100 py-3">
         Shop Items in Size ${size} <i class="bi bi-arrow-right ms-2"></i>
       </a>
+      ${trouserBlock}
     `;
   });
 }
