@@ -1223,6 +1223,13 @@ function setupSizeChoice() {
   applyChoice();
 }
 
+// Converts a waist in cm to a trouser waist size in inches (28 to 38), rounded to the nearest inch.
+// Example: 82 cm is about 32.3 inches, so size 32.
+function trouserSizeFromWaist(waistCm) {
+  const inches = Math.round(waistCm / 2.54);
+  return Math.min(38, Math.max(28, inches));
+}
+
 // Smart Size Finder Formula Calculator
 function setupSmartSizeFinder() {
   const form = document.getElementById('smartSizeForm');
