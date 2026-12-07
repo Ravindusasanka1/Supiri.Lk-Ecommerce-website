@@ -1248,6 +1248,34 @@ function setupSmartSizeFinder() {
   form.addEventListener('submit', e => {
     e.preventDefault();
 
+    const choice = form.querySelector('input[name="sizeChoice"]:checked')?.value || 'both';
+    if (choice === 'trousers') {
+      const waistCm = Number(document.getElementById('waistInput')?.value) || 82;
+      const inseamCm = Number(document.getElementById('inseamInput')?.value) || 0;
+      const trouserSize = trouserSizeFromWaist(waistCm);
+      const length = trouserLengthFromInseam(inseamCm);
+      resultCard.innerHTML = `
+        <div class="small text-uppercase text-gold font-monospace tracking-widest mb-2">Personalised Recommendation</div>
+        <div class="display-1 fw-bold serif mb-2 text-white">${trouserSize}</div>
+        <h4 class="serif mb-2 text-gold">Trouser Waist Size</h4>
+        <p class="text-white-50 mb-4" style="font-size:0.9rem;">Based on your waist measurement of ${waistCm} cm.</p>
+        <div class="border-top border-secondary pt-3 mb-4">
+          <div class="d-flex justify-content-between small text-white-50 mb-1">
+            <span>Waist</span>
+            <span class="text-white fw-semibold">${waistCm} cm</span>
+          </div>
+          <div class="d-flex justify-content-between small text-white-50">
+            <span>Leg length</span>
+            <span class="text-white fw-semibold">${length || 'Not given'}</span>
+          </div>
+        </div>
+        <a href="shop.html?cat=Trousers" class="btn btn-gold w-100 py-3">
+          Shop Trousers <i class="bi bi-arrow-right ms-2"></i>
+        </a>
+      `;
+      return;
+    }
+
     const height = Number(document.getElementById('heightInput')?.value) || 175;
     const chest = Number(document.getElementById('chestInput')?.value) || 96;
     const waist = Number(document.getElementById('waistInput')?.value) || 82;
